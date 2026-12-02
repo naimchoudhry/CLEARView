@@ -1,0 +1,18 @@
+# CLEARView uses Apple frameworks (SwiftUI, AppKit, WebKit, UniformTypeIdentifiers), Swift Testing, and one
+# vendored dependency. Any other third-party code needs an Add delta with an approval.
+third_party: none
+vendored:
+  - name: MarkdownStudioScripts
+    path: vendor/
+    from: "Markdown Studio 2.0 (tag v2.0, commit 475afc5)"
+    delta: specs/markdown-view/deltas/CV-1-add.md
+    files:
+      vendor/MarkdownStudioScripts/Resources/markdown.js:
+        upstream: units/markdown-format/src/Resources/markdown.js
+        sha256: 183f922ea8cf85c68cf959e269d57eff255e24f6a8a4154cc4d8cb9627b23bab
+      vendor/MarkdownStudioScripts/Resources/syntax.js:
+        upstream: units/syntax-colouring/src/Resources/syntax.js
+        sha256: 93211c12875ee89053114370f1d47bc31ba9f0552d7b4fa90e9da5f62e72503f
+    policy: copied unmodified; any update is a delta that names the new upstream version
+policy:
+  apple_sdk_updates: approved-by-policy   # when the evidence still passes

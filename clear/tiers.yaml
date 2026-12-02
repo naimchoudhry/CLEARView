@@ -1,0 +1,9 @@
+# Risk tiers for CLEARView. A spec takes the tier of its most critical clause.
+# No regulated standard applies; this mapping is the process owner's judgement.
+mapping: {}
+overrides:
+  - spec: web-content-safety
+    tier: 2
+    reason: controls what document content and links can do inside the app's web view
+minimum: 3
+team: one person      # the owner holds spec owner and product owner; Tier 1 isn't available (it needs two people)

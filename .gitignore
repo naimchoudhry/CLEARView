@@ -1,0 +1,20 @@
+# Build output (install.sh builds into build/)
+build/
+build-*/
+DerivedData/
+
+# Xcode per-user state
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# Archives and exports
+*.xcarchive
+*.dmg
+
+# SwiftPM build output
+.build/
+.swiftpm/
+
+# macOS
+.DS_Store

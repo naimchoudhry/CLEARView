@@ -1,0 +1,1004 @@
+#!/usr/bin/env python3
+"""The clear command for CLEARView (CLEAR 1.3): every CLEAR check is one subcommand.
+
+Needs only git, Python 3.9's standard library and the Swift toolchain. Run from anywhere in the repository.
+
+  clear status [spec]                 fingerprints compared with the latest report on clear-records
+  clear fingerprint <spec>            the five fingerprints
+  clear ids [--base REF]              clause IDs: duplicates, removed without a tombstone, changed without a delta
+  clear tags                          tags cite live clauses, one clause per implements line, known needs only
+  clear radius <spec>                 units implementing the spec, plus consumers of their contracts
+  clear evidence [spec] [--seed N]    runs the evidence on a fresh (or given) seed, per clause
+  clear report [spec]                 runs the evidence and writes the report to clear-records
+  clear ledger <spec>                 the spec's deltas
+  clear approve <ticket> --spec S --as ROLE --gate N
+                                      records a person's approval on clear-records
+  clear handcheck <spec>#<id> --result pass|fail --note TEXT
+                                      records a person's check by hand of a NOT RUN clause on clear-records
+  clear worktree auditor <spec>... --export DIR
+                                      a sandbox for the evidence auditor: specs, contracts, evidence and stubs
+  clear check-pr [--base REF]         every check, and a summary
+
+Results per clause: PASS; FAIL; NOT RUN (a test declares a need, `// clear-needs: …`, that this runner lacks; it
+blocks the release until it passes where the need is met, or a person records a hand check); BACKLOG (no evidence
+yet; allowed at Tier 3 only). What the runner provides comes from CLEAR_PROVIDES when it is set, otherwise from
+this Mac: `display` in a logged-in desktop session, `network` when www.apple.com answers. `app` (the running app)
+is never provided: those clauses are checked by hand.
+"""
+import argparse, hashlib, json, os, random, re, shutil, socket, subprocess, sys, tempfile, time
+from pathlib import Path
+
+COMMAND_VERSION = "0.2.0"
+ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                           check=True).stdout.strip())
+UNITS = ROOT / "units"
+SPECS = ROOT / "specs"
+RECORDS = "clear-records"
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+CLAUSE = re.compile(r"^\s*- \[(\d+(?:\.\d+)+[a-z]?)\]\s+(.*)$")
+TOMBSTONE = re.compile(r"^(SUPERSEDED|RETIRED|MOVED)\b")
+TAG = re.compile(r"clear-(contract|implements|clause|budget|needs):\s*(.+)$")
+REF = re.compile(r"([a-z0-9-]+)#(\d+(?:\.\d+)+[a-z]?)")
+SOURCE_EXT = {".swift", ".js", ".html", ".css"}
+KNOWN_NEEDS = {"display", "network", "app"}
+TARGET_TIME_LIMIT = int(os.environ.get("CLEAR_TARGET_TIME_LIMIT", "900"))  # seconds per audit target, for hangs
+GATE1_ROLES = {0: ["spec", "product", "security", "quality"], 1: ["spec", "product", "security"],
+               2: ["spec", "product"], 3: ["spec"]}
+
+
+def git(*args, check=True, input=None):
+    return subprocess.run(["git", "-c", "core.quotepath=off", "-C", str(ROOT), *args], capture_output=True,
+                          text=True, check=check, input=input).stdout
+
+
+def resolves(ref):
+    return bool(git("rev-parse", "--verify", "-q", f"{ref}^{{commit}}", check=False).strip())
+
+
+def now():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Specs
+# ---------------------------------------------------------------------------------------------------------------
+
+def spec_dirs():
+    """spec name -> folder, including policy specs."""
+    return {req.parent.name: req.parent for req in sorted(SPECS.glob("**/requirements.md"))}
+
+
+def front_matter(text):
+    """A small reader for the flat YAML front matter CLEAR specs and deltas use."""
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    data = {}
+    if not m:
+        return data
+    for line in m.group(1).splitlines():
+        if not line.strip() or line.startswith((" ", "\t")) or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        value = value.split(" #")[0].strip()
+        if value.startswith("[") and value.endswith("]"):
+            value = [v.strip().strip("'\"") for v in value[1:-1].split(",") if v.strip()]
+        else:
+            value = value.strip("'\"")
+        data[key.strip()] = value
+    return data
+
+
+def delta_clauses(text):
+    """kind -> clause IDs, from a delta's `clauses: { add: ["1.1", …], … }` line."""
+    m = re.search(r"^clauses:\s*\{(.*)\}\s*$", text, re.M)
+    if not m:
+        return {}
+    return {k: re.findall(r'"([^"]+)"', v) for k, v in re.findall(r"(\w+):\s*\[([^\]]*)\]", m.group(1))}
+
+
+def clauses_in(text):
+    """id -> {'text', 'tombstone', 'lines'}; also returns duplicate IDs."""
+    result, duplicates, current = {}, [], None
+    for line in text.splitlines():
+        m = CLAUSE.match(line)
+        if m and not line.startswith("    "):
+            cid, body = m.group(1), m.group(2)
+            if cid in result:
+                duplicates.append(cid)
+            current = cid
+            result[cid] = {"text": body, "tombstone": bool(TOMBSTONE.match(body)), "lines": 1}
+        elif current and re.match(r"^\s{2,}- (Must not|Example|Budget):", line):
+            result[current]["lines"] += 1
+            result[current]["text"] += "\n" + line.strip()
+        elif current and re.match(r"^\s{2,}- Decided:", line):
+            result[current]["text"] += "\n" + line.strip()
+        elif current and line.strip() and line.startswith("  ") and not line.lstrip().startswith("- "):
+            result[current]["text"] += " " + line.strip()  # a wrapped line
+        elif line.startswith("#"):
+            current = None
+    return result, duplicates
+
+
+def clause_order(cid):
+    return [int(x) if x.isdigit() else x for x in re.split(r"[.]", cid)]
+
+
+def load_spec(name):
+    folder = spec_dirs().get(name)
+    if not folder:
+        sys.exit(f"clear: no spec named {name}")
+    text = (folder / "requirements.md").read_text()
+    meta = front_matter(text)
+    clauses, duplicates = clauses_in(text)
+    units = meta.get("units") or []
+    if isinstance(units, str):
+        units = [units]
+    return {"name": name, "folder": folder, "meta": meta, "clauses": clauses, "duplicates": duplicates,
+            "units": units, "tier": int(meta.get("tier", 3)), "time_limit": float(meta.get("time_limit", 60))}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Package structure
+# ---------------------------------------------------------------------------------------------------------------
+
+def package_targets():
+    """target name -> (path, dependencies) from units/Package.swift. A vendored product adds "vendor"."""
+    text = (UNITS / "Package.swift").read_text()
+    targets = {}
+    for m in re.finditer(r'\.(?:target|testTarget)\(name: "(\w+)", dependencies: \[([^\]]*)\], path: "([^"]+)"', text):
+        targets[m.group(1)] = (m.group(3), re.findall(r'"([\w-]+)"', m.group(2)))
+    return targets
+
+
+def unit_module(unit):
+    for name, (path, _) in package_targets().items():
+        if path == f"{unit}/src":
+            return name
+    return None
+
+
+def unit_uses_vendor(unit):
+    return any(path == f"{unit}/src" and "vendor" in deps for path, deps in package_targets().values())
+
+
+def contract_closure(units):
+    """Contract folders of the units and of every contract they depend on."""
+    targets = package_targets()
+    by_name = {name: path for name, (path, _) in targets.items()}
+    todo = [f"{unit_module(u)}Contract" for u in units if unit_module(u)]
+    seen = set()
+    while todo:
+        name = todo.pop()
+        if name in seen or name not in targets:
+            continue
+        seen.add(name)
+        todo += [d for d in targets[name][1] if d.endswith("Contract")]
+    return sorted(by_name[n] for n in seen)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Fingerprints
+# ---------------------------------------------------------------------------------------------------------------
+
+def files_under(rel, exclude=()):
+    base = ROOT / rel
+    if not base.exists():
+        return []
+    out = []
+    for p in sorted(base.rglob("*")):
+        r = p.relative_to(ROOT).as_posix()
+        if p.is_file() and p.name != ".DS_Store" and "/.build/" not in r and "/xcuserdata/" not in r \
+                and not any(r.startswith(e) for e in exclude):
+            out.append(r)
+    return out
+
+
+def fingerprint_of(paths):
+    if not paths:
+        return "empty"
+    hashes = subprocess.run(["git", "-C", str(ROOT), "hash-object", "--stdin-paths"], input="\n".join(paths),
+                            capture_output=True, text=True, check=True).stdout.split()
+    listing = "\n".join(f"{h} {p}" for p, h in sorted(zip(paths, hashes)))
+    return hashlib.sha1(listing.encode()).hexdigest()[:12]
+
+
+def fingerprints(spec):
+    s = load_spec(spec)
+    rel = s["folder"].relative_to(ROOT).as_posix()
+    spec_files = [f for f in files_under(rel) if "/findings/" not in f and not f.endswith(("tasks.md", "design.md"))]
+    contract = [f for c in contract_closure(s["units"]) for f in files_under(f"units/{c}")]
+    evidence, units = [], []
+    for u in s["units"]:
+        audit = f"units/{u}/tests/audit"
+        others = [f"{audit}/{d.name}/" for d in (ROOT / audit).glob("*")
+                  if d.is_dir() and d.name not in (spec, "oracles", "fixtures")] if (ROOT / audit).exists() else []
+        evidence += files_under(audit, exclude=others)
+        units += files_under(f"units/{u}", exclude=(f"units/{u}/tests/", f"units/{u}/contract/"))
+        if unit_uses_vendor(u):
+            units += files_under("vendor")
+    env = "\n".join([
+        subprocess.run(["swift", "--version"], capture_output=True, text=True).stdout.strip(),
+        subprocess.run(["xcodebuild", "-version"], capture_output=True, text=True).stdout.strip(),
+        (ROOT / "clear/VERSION").read_text().strip(),
+        (UNITS / "Package.swift").read_text(),
+    ])
+    return {"spec": fingerprint_of(spec_files), "contract": fingerprint_of(contract),
+            "evidence": fingerprint_of(evidence), "units": fingerprint_of(sorted(set(units))),
+            "environment": hashlib.sha1(env.encode()).hexdigest()[:12]}
+
+
+def app_fingerprint():
+    """The app shell: what a hand check of the running app also depends on."""
+    return fingerprint_of(files_under("app") + files_under("Support") + files_under("CLEARView.xcodeproj"))
+
+
+def handcheck_key(spec, fp=None):
+    fp = fp or fingerprints(spec)
+    return "-".join([fp["spec"], fp["contract"], fp["units"], app_fingerprint()])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Tags and evidence sources
+# ---------------------------------------------------------------------------------------------------------------
+
+def all_clauses():
+    return {name: load_spec(name)["clauses"] for name in spec_dirs()}
+
+
+def tags_in(path):
+    try:
+        lines = (ROOT / path).read_text(errors="replace").splitlines()
+    except OSError:
+        return []
+    return [(m.group(1), m.group(2), n) for n, line in enumerate(lines, 1) for m in [TAG.search(line)] if m]
+
+
+def audit_test_sources(unit):
+    """Every audit test of a unit: (name, file, line, cited refs, needs, disabled)."""
+    out = []
+    for f in files_under(f"units/{unit}/tests/audit"):
+        if not f.endswith(".swift"):
+            continue
+        lines = (ROOT / f).read_text(errors="replace").splitlines()
+        for k, line in enumerate(lines):
+            m = TAG.search(line)
+            if not m or m.group(1) != "clause":
+                continue
+            needs = set()
+            for nxt in lines[k + 1:k + 4]:
+                n = TAG.search(nxt)
+                if n and n.group(1) == "needs":
+                    needs |= {x.strip() for x in n.group(2).split(",") if x.strip()}
+            window = "\n".join(lines[k + 1:k + 9])
+            t = re.search(r'@Test\(\s*"((?:[^"\\]|\\.)*)"', window)
+            if not t:
+                continue
+            attributes = window[t.start():].split("func ")[0]
+            out.append((re.sub(r'\\(.)', r'\1', t.group(1)), f, k + 1, REF.findall(m.group(2)), needs,
+                        ".disabled(" in attributes))
+    return out
+
+
+def audit_tests(spec):
+    """Evidence tests citing `spec`: test name -> {'clauses', 'file', 'line', 'needs', 'disabled'}."""
+    tests = {}
+    for u in load_spec(spec)["units"]:
+        for name, f, line, refs, needs, disabled in audit_test_sources(u):
+            cited = [cid for sp, cid in refs if sp == spec]
+            if cited:
+                tests[name] = {"clauses": cited, "file": f, "line": line, "needs": needs, "disabled": disabled}
+    return tests
+
+
+def check_tags():
+    clauses = all_clauses()
+    problems = []
+
+    def cite_ok(text, where):
+        for sp, cid in REF.findall(text):
+            c = clauses.get(sp, {}).get(cid)
+            if c is None:
+                problems.append(f"{where}: cites unknown clause {sp}#{cid}")
+            elif c["tombstone"]:
+                problems.append(f"{where}: cites tombstoned clause {sp}#{cid}")
+
+    def implements_ok(path):
+        tags = [t for t in tags_in(path) if t[0] in ("implements", "budget")]
+        if not any(k == "implements" for k, _, _ in tags):
+            problems.append(f"{path}: no clear-implements tag")
+        cited = []
+        for kind, text, line in tags:
+            refs = REF.findall(text)
+            if kind == "implements" and len(refs) != 1:
+                problems.append(f"{path}:{line}: one clause per clear-implements line (found {len(refs)})")
+            cite_ok(text, f"{path}:{line}")
+            cited += [f"{sp}#{cid}" for sp, cid in refs if kind == "implements"]
+        ordered = sorted(cited, key=lambda r: (r.split("#")[0], clause_order(r.split("#")[1])))
+        if cited != ordered:
+            problems.append(f"{path}: clear-implements lines aren't in ID order")
+
+    names = {}
+    for unit in sorted(p.name for p in UNITS.iterdir() if (p / "contract").is_dir()):
+        for f in files_under(f"units/{unit}/contract"):
+            if f.endswith(".swift") and not any(k == "contract" for k, _, _ in tags_in(f)):
+                problems.append(f"{f}: no clear-contract tag")
+        for f in files_under(f"units/{unit}/src"):
+            if Path(f).suffix in SOURCE_EXT:
+                implements_ok(f)
+        for name, f, line, refs, needs, disabled in audit_test_sources(unit):
+            where = f"{f}:{line}"
+            cite_ok(" ".join(f"{sp}#{cid}" for sp, cid in refs), where)
+            if not any(name.startswith(f"{sp}#{cid}:") for sp, cid in refs):
+                problems.append(f"{where}: the test's name doesn't start with a clause it cites: {name!r}")
+            for need in sorted(needs - KNOWN_NEEDS):
+                problems.append(f"{where}: unknown need {need!r} (known: {', '.join(sorted(KNOWN_NEEDS))})")
+            if name in names:
+                problems.append(f"{where}: a second test named {name!r} (first at {names[name]})")
+            names.setdefault(name, where)
+    for f in files_under("app"):
+        if Path(f).suffix in SOURCE_EXT:
+            implements_ok(f)
+    return problems
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Running the evidence
+# ---------------------------------------------------------------------------------------------------------------
+
+def runner_provides():
+    """What this runner can give tests that declare needs."""
+    if "CLEAR_PROVIDES" in os.environ:
+        return {p.strip() for p in os.environ["CLEAR_PROVIDES"].split(",") if p.strip()}
+    provides = set()
+    session = subprocess.run(["launchctl", "managername"], capture_output=True, text=True).stdout.strip()
+    if session == "Aqua":  # a logged-in desktop session, with a window server
+        provides.add("display")
+    try:
+        socket.create_connection(("www.apple.com", 443), timeout=3).close()
+        provides.add("network")
+    except OSError:
+        pass
+    return provides
+
+
+def run_evidence(modules, seed, provides):
+    """Builds, then runs the audit targets one at a time and serially, so a hung test is named and timing evidence
+    has an unloaded main actor. Returns (results, durations, built, output)."""
+    env = dict(os.environ, CLEAR_SEED=str(seed), CLEAR_PROVIDES=",".join(sorted(provides)))
+    build = subprocess.run(["swift", "build", "--build-tests", "--package-path", str(UNITS)], capture_output=True,
+                           text=True, env=env)
+    if build.returncode != 0:
+        return {}, {}, False, build.stdout + build.stderr
+    out = ""
+    for module in modules:
+        with tempfile.TemporaryFile() as sink:  # a file, not a pipe: output can't block or be lost
+            proc = subprocess.Popen(["swift", "test", "--skip-build", "--no-parallel", "--package-path", str(UNITS),
+                                     "--filter", f"^{module}\\."], stdout=sink, stderr=subprocess.STDOUT, env=env)
+            try:
+                proc.wait(timeout=TARGET_TIME_LIMIT)
+                hung_out = False
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                hung_out = True
+            sink.seek(0)
+            text = sink.read().decode("utf-8", errors="replace")
+        if hung_out:
+            started = re.findall(r'Test "(.*)" started', text)
+            ended = set(re.findall(r'Test "(.*)" (?:passed|failed|skipped)', text))
+            text += "".join(f'Test "{n}" failed (hung: {module} gave no result within {TARGET_TIME_LIMIT} s)\n'
+                            for n in started if n not in ended)
+        out += text
+    if os.environ.get("CLEAR_LOG"):
+        Path(os.environ["CLEAR_LOG"]).write_text(out)
+    results, durations = {}, {}
+    for m in re.finditer(r'^.*?Test "(.*)" (passed|failed|skipped)\b(?: after ([\d.]+) seconds)?', out, re.M):
+        name, state, seconds = m.group(1), m.group(2), m.group(3)
+        if state == "failed" or name not in results:
+            results[name] = state
+        if seconds:
+            durations[name] = max(durations.get(name, 0.0), float(seconds))
+    return results, durations, True, out
+
+
+def hand_checks(spec, key):
+    """clause -> the latest hand check recorded for this key (spec, contract, units and app as they are now)."""
+    checks = {}
+    for cid in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/", check=False).split():
+        names = [n for n in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/", check=False).split()
+                 if n.startswith(key + "-")]
+        if names:
+            checks[cid] = json.loads(git("show", f"{RECORDS}:{spec}/handchecks/{cid}/{max(names)}"))
+    return checks
+
+
+def evaluate(spec, run, provides, key=None):
+    """One row per live clause: (id, result, tests, lines, notes)."""
+    s = load_spec(spec)
+    tests = audit_tests(spec)
+    results, durations, built, out = run
+    checks = hand_checks(spec, key or handcheck_key(spec))
+    rows = []
+    for cid, c in sorted(s["clauses"].items(), key=lambda kv: clause_order(kv[0])):
+        if c["tombstone"]:
+            continue
+        mine = {n: t for n, t in tests.items() if cid in t["clauses"]}
+        if not mine:
+            rows.append((cid, "BACKLOG", 0, c["lines"], "no evidence"))
+            continue
+        outcome = {}
+        for n, t in mine.items():
+            missing = sorted(t["needs"] - provides)
+            state = results.get(n)
+            if missing:
+                outcome[n] = ("notrun", f"needs {', '.join(missing)}")
+            elif t["disabled"]:
+                outcome[n] = ("backlog", "disabled")
+            elif not built:
+                outcome[n] = ("fail", "the evidence did not build")
+            elif state == "passed" and durations.get(n, 0.0) > s["time_limit"]:
+                outcome[n] = ("fail", f"took {durations[n]:.1f} s, over its {s['time_limit']:g} s limit")
+            elif state == "passed":
+                outcome[n] = ("pass", "")
+            elif state == "skipped":
+                outcome[n] = ("fail", "skipped, though this runner provides what it declares it needs")
+            else:
+                outcome[n] = ("fail", state or "did not run")
+        kinds = [k for k, _ in outcome.values()]
+        live = kinds.count("pass") + kinds.count("fail")
+        if "fail" in kinds:
+            notes = "; ".join(f"{n}: {why}" for n, (k, why) in outcome.items() if k == "fail")
+            rows.append((cid, "FAIL", len(mine), c["lines"], notes))
+        elif "notrun" in kinds:
+            reasons = "; ".join(sorted({why for k, why in outcome.values() if k == "notrun"}))
+            check = checks.get(cid)
+            if check and check["result"] == "pass":
+                rows.append((cid, "PASS", len(mine), c["lines"],
+                             f"checked by hand by {check['by']} on {check['at'][:10]} ({reasons})"))
+            elif check:
+                rows.append((cid, "FAIL", len(mine), c["lines"], f"hand check failed ({check['by']}): {check['note']}"))
+            else:
+                rows.append((cid, "NOT RUN", len(mine), c["lines"], reasons))
+        elif live == 0:
+            rows.append((cid, "BACKLOG", len(mine), c["lines"], "every test is disabled"))
+        else:
+            rows.append((cid, "PASS", len(mine), c["lines"],
+                         "" if live >= c["lines"] else f"{live} live tests for {c['lines']} lines"))
+    return rows
+
+
+def verdict_of(rows, tier):
+    fails = [r[0] for r in rows if r[1] == "FAIL"]
+    backlog = [r[0] for r in rows if r[1] == "BACKLOG"]
+    not_run = [r[0] for r in rows if r[1] == "NOT RUN"]
+    if fails:
+        return f"BLOCKED by {', '.join(fails[:8])}{'…' if len(fails) > 8 else ''}"
+    if backlog and tier <= 2:
+        return f"BLOCKED: Tier {tier} clauses without evidence: {', '.join(backlog)}"
+    return "PASS" + (f" · NOT RUN ×{len(not_run)}" if not_run else "") + (f" · BACKLOG ×{len(backlog)}" if backlog else "")
+
+
+def release_of(rows):
+    not_run = [r[0] for r in rows if r[1] == "NOT RUN"]
+    if not not_run:
+        return "ready"
+    return f"blocked until {', '.join(not_run)} pass where their needs are met, or a person checks them by hand"
+
+
+def print_rows(spec, tier, seed, provides, rows):
+    print(f"AUDIT  {spec}   Tier {tier}   seed {seed}   runner provides: {', '.join(sorted(provides)) or 'nothing'}")
+    print(f"{'Clause':8}{'Result':9}{'Tests':>6}{'Lines':>6}  Notes")
+    for cid, state, n, lines, note in rows:
+        print(f"{cid:8}{state:9}{n:>6}{lines:>6}  {note[:300]}")
+    print(f"Verdict   {verdict_of(rows, tier)}")
+    print(f"Release   {release_of(rows)}")
+
+
+def audit_modules(specs):
+    return sorted({f"{unit_module(u)}Audit" for sp in specs for u in load_spec(sp)["units"] if unit_module(u)})
+
+
+def build_errors(out):
+    return "\n".join(l for l in out.splitlines() if "error:" in l)[:4000]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Records
+# ---------------------------------------------------------------------------------------------------------------
+
+def write_record(path, content, message):
+    parent = git("rev-parse", "--verify", "-q", f"refs/heads/{RECORDS}", check=False).strip()
+    with tempfile.TemporaryDirectory() as folder:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(folder, "index"))
+        run = lambda *args, **kw: subprocess.run(["git", "-C", str(ROOT), *args], env=env, capture_output=True,
+                                                 text=True, check=True, **kw).stdout.strip()
+        if parent:
+            run("read-tree", parent)
+        blob = run("hash-object", "-w", "--stdin", input=content)
+        run("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+        tree = run("write-tree")
+        commit = run("commit-tree", tree, *(["-p", parent] if parent else []), "-m", message)
+        run("update-ref", f"refs/heads/{RECORDS}", commit, *( [parent] if parent else ["0" * 40]))
+    return commit
+
+
+def latest_report(spec):
+    names = git("ls-tree", "--name-only", f"{RECORDS}:{spec}/reports/", check=False).split()
+    if not names:
+        return None
+    reports = [json.loads(git("show", f"{RECORDS}:{spec}/reports/{n}")) for n in names]
+    return max(reports, key=lambda r: r.get("written_at", ""))
+
+
+def require_person(action):
+    role = git("config", "clear.role", check=False).strip()
+    if role != "person":
+        sys.exit(f"clear: only a person may {action}; this checkout's clear.role is {role or 'unset'}")
+    name = git("config", "user.name", check=False).strip()
+    if not name:
+        sys.exit("clear: set git's user.name first; records name who made them")
+    return name
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------------------------------------------
+
+def cmd_fingerprint(a):
+    print(json.dumps(fingerprints(a.spec), indent=2))
+
+
+def cmd_status(a):
+    for spec in ([a.spec] if a.spec else sorted(spec_dirs())):
+        current = fingerprints(spec)
+        report = latest_report(spec)
+        if not report:
+            print(f"{spec:28} UNCERTIFIED  no report on {RECORDS}")
+            continue
+        changed = [k for k, v in current.items() if report["fingerprints"].get(k) != v]
+        verdict = report.get("verdict", "?")
+        state = "CURRENT" if not changed and verdict.startswith("PASS") else "STALE" if changed else "BLOCKED"
+        line = f"{spec:28} {state:11}  verdict {verdict}" + (f"  changed: {', '.join(changed)}" if changed else "")
+        not_run = [c["id"] for c in report.get("clauses", []) if c["result"] == "NOT RUN"]
+        if not changed and not_run:
+            checked = hand_checks(spec, handcheck_key(spec, current))
+            waiting = [cid for cid in not_run if checked.get(cid, {}).get("result") != "pass"]
+            line += f"  release: {'ready (hand checks recorded)' if not waiting else 'waits for ' + ', '.join(waiting)}"
+        print(line)
+
+
+def check_ids(base):
+    problems = []
+    for name in spec_dirs():
+        s = load_spec(name)
+        problems += [f"{name}: clause {d} appears twice" for d in s["duplicates"]]
+        rel = (s["folder"] / "requirements.md").relative_to(ROOT).as_posix()
+        old = git("show", f"{base}:{rel}", check=False) if base and resolves(base) else ""
+        if not old:
+            continue
+        before, _ = clauses_in(old)
+        for cid, c in before.items():
+            now_ = s["clauses"].get(cid)
+            if not now_:
+                problems.append(f"{name}: clause {cid} was removed; leave a tombstone")
+            elif c["tombstone"] and not now_["tombstone"]:
+                problems.append(f"{name}: clause {cid} was a tombstone and has been reused")
+            elif not c["tombstone"] and not now_["tombstone"] and c["text"] != now_["text"]:
+                problems.append(f"{name}: clause {cid} changed (needs a clarify or supersede delta)")
+    return problems
+
+
+def cmd_ids(a):
+    problems = check_ids(a.base)
+    print("\n".join(problems) if problems else "ids: ok")
+    return 1 if problems else 0
+
+
+def cmd_tags(a):
+    problems = check_tags()
+    print("\n".join(problems) if problems else "tags: ok")
+    return 1 if problems else 0
+
+
+def cmd_radius(a):
+    s = load_spec(a.spec)
+    targets = package_targets()
+    contracts = {f"{unit_module(u)}Contract" for u in s["units"] if unit_module(u)}
+    consumers = sorted({path.split("/")[0] for name, (path, deps) in targets.items()
+                        if path.endswith("/src") and contracts & set(deps)} - set(s["units"]))
+    print(f"Spec         {a.spec} (Tier {s['tier']})")
+    print(f"Units        {', '.join(s['units'])}")
+    print(f"Contracts    {', '.join(sorted(contracts))}")
+    print(f"Consumers    {', '.join(consumers) or 'none'}  (+ app/)")
+
+
+def cmd_evidence(a):
+    seed = a.seed if a.seed is not None else random.getrandbits(48)
+    provides = runner_provides()
+    specs = sorted(spec_dirs()) if a.spec in (None, "--all") else [a.spec]
+    run = run_evidence(audit_modules(specs), seed, provides)
+    failed = 0
+    if len(specs) > 1:
+        print(f"EVIDENCE  all specs   seed {seed}   runner provides: {', '.join(sorted(provides)) or 'nothing'}")
+    for spec in specs:
+        s = load_spec(spec)
+        rows = evaluate(spec, run, provides)
+        v = verdict_of(rows, s["tier"])
+        failed += not v.startswith("PASS")
+        if len(specs) == 1 or a.verbose:
+            print_rows(spec, s["tier"], seed, provides, rows)
+            print()
+        else:
+            counts = {k: sum(1 for r in rows if r[1] == k) for k in ("PASS", "FAIL", "NOT RUN", "BACKLOG")}
+            print(f"{spec:22} T{s['tier']}  pass {counts['PASS']:3}  fail {counts['FAIL']:3}  not run "
+                  f"{counts['NOT RUN']:3}  backlog {counts['BACKLOG']:3}  {v}")
+    if not run[2]:
+        print("\nThe evidence did not build:\n" + build_errors(run[3]))
+    return 1 if failed else 0
+
+
+def write_report(spec, seed, run, provides):
+    s = load_spec(spec)
+    fp = fingerprints(spec)
+    rows = evaluate(spec, run, provides, handcheck_key(spec, fp))
+    folder = s["folder"] / "findings"
+    report = {
+        "spec": spec, "tier": s["tier"], "clear": "1.3", "command": COMMAND_VERSION, "written_at": now(),
+        "written_by": "clear/bin/clear report (local, unsigned)", "head": git("rev-parse", "HEAD", check=False).strip(),
+        "fingerprints": fp, "seed": seed, "provides": sorted(provides),
+        "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4]} for r in rows],
+        "findings": sorted(p.name for p in folder.glob("*.md")) if folder.exists() else [],
+        "verdict": verdict_of(rows, s["tier"]), "release": release_of(rows),
+    }
+    key = "-".join(fp[k] for k in ("spec", "contract", "evidence", "units", "environment"))
+    commit = write_record(f"{spec}/reports/{key}.json", json.dumps(report, indent=2) + "\n",
+                          f"Report {spec}: {report['verdict']}")
+    print_rows(spec, s["tier"], seed, provides, rows)
+    print(f"Written   {RECORDS}:{spec}/reports/{key}.json ({commit[:9]})\n")
+    return 0 if report["verdict"].startswith("PASS") else 1
+
+
+def cmd_report(a):
+    if git("status", "--porcelain").strip():
+        print("clear: note: the working tree has uncommitted changes; the report fingerprints the files as they are")
+    seed = random.getrandbits(48)
+    provides = runner_provides()
+    specs = sorted(spec_dirs()) if a.spec in (None, "--all") else [a.spec]
+    run = run_evidence(audit_modules(specs), seed, provides)
+    failed = sum(write_report(spec, seed, run, provides) for spec in specs)
+    if not run[2]:
+        print("The evidence did not build:\n" + build_errors(run[3]))
+    return 1 if failed else 0
+
+
+def cmd_ledger(a):
+    s = load_spec(a.spec)
+    print(f"{'#':3}{'Delta':24}{'Kind':12}{'Merged':12}Clauses")
+    for k, d in enumerate(sorted((s["folder"] / "deltas").glob("*.md")), 1):
+        text = d.read_text()
+        meta = front_matter(text)
+        merged = git("log", "--diff-filter=A", "--format=%as", "--", d.relative_to(ROOT).as_posix(),
+                     check=False).strip().splitlines()
+        listed = "; ".join(f"{kind} {', '.join(ids)}" for kind, ids in delta_clauses(text).items())
+        print(f"{k:<3}{d.stem:24}{str(meta.get('kind', '?')):12}{(merged[-1] if merged else 'uncommitted'):12}{listed}")
+
+
+def intent_fingerprint(spec):
+    """What Gate 1 approves: the spec's clauses and deltas, and the contracts they need."""
+    fp = fingerprints(spec)
+    return f"{fp['spec']}-{fp['contract']}"
+
+
+def cmd_approve(a):
+    by = require_person("approve")
+    s = load_spec(a.spec)
+    if not list((s["folder"] / "deltas").glob(f"{a.ticket}-*.md")):
+        sys.exit(f"clear: {a.spec} has no delta for {a.ticket}")
+    roles = GATE1_ROLES[s["tier"]] if a.gate == 1 else ["evidence"]
+    if a.gate == 2 and s["tier"] > 2:
+        sys.exit("clear: Gate 2 is for Tiers 0 to 2")
+    if a.role not in roles:
+        sys.exit(f"clear: Gate {a.gate} for a Tier {s['tier']} spec takes the roles {', '.join(roles)}")
+    fp = fingerprints(a.spec)
+    record = {"ticket": a.ticket, "spec": a.spec, "tier": s["tier"], "gate": a.gate, "role": a.role, "by": by,
+              "at": now(), "intent": intent_fingerprint(a.spec), "evidence": fp["evidence"],
+              "head": git("rev-parse", "HEAD", check=False).strip(), "note": a.note or ""}
+    path = f"{a.spec}/approvals/{a.ticket}/gate{a.gate}-{a.role}-{record['at'].replace(':', '')}.json"
+    commit = write_record(path, json.dumps(record, indent=2) + "\n",
+                          f"Approve {a.ticket} ({a.spec}): Gate {a.gate}, {a.role}, by {by}")
+    print(f"Written   {RECORDS}:{path} ({commit[:9]})")
+
+
+def approvals_for(spec, ticket):
+    out = []
+    for name in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/approvals/{ticket}/", check=False).split():
+        out.append(json.loads(git("show", f"{RECORDS}:{spec}/approvals/{ticket}/{name}")))
+    return out
+
+
+def check_approvals(deltas):
+    """Report-only for now (PROC-1): what each changed delta still needs."""
+    notes = []
+    for spec, ticket in sorted(deltas):
+        s = load_spec(spec)
+        given = approvals_for(spec, ticket)
+        intent, evidence = intent_fingerprint(spec), fingerprints(spec)["evidence"]
+        needed = [(1, r) for r in GATE1_ROLES[s["tier"]]] + ([(2, "evidence")] if s["tier"] <= 2 else [])
+        for gate, role in needed:
+            mine = [g for g in given if g["gate"] == gate and g["role"] == role]
+            current = [g for g in mine if (g["intent"] == intent if gate == 1 else g["evidence"] == evidence)]
+            if not mine:
+                notes.append(f"{ticket} {spec}: no Gate {gate} approval as {role}")
+            elif not current:
+                notes.append(f"{ticket} {spec}: the Gate {gate} approval as {role} is stale (changed since)")
+    return notes
+
+
+def cmd_handcheck(a):
+    by = require_person("record a hand check")
+    m = REF.fullmatch(a.clause)
+    if not m:
+        sys.exit("clear: name the clause as <spec>#<id>, such as viewer-window#7.1")
+    spec, cid = m.group(1), m.group(2)
+    s = load_spec(spec)
+    if cid not in s["clauses"] or s["clauses"][cid]["tombstone"]:
+        sys.exit(f"clear: {a.clause} isn't a live clause")
+    if git("status", "--porcelain").strip():
+        print("clear: note: the working tree has uncommitted changes; the check is keyed to the files as they are")
+    key = handcheck_key(spec)
+    record = {"spec": spec, "clause": cid, "result": a.result, "by": by, "at": now(), "note": a.note, "key": key,
+              "head": git("rev-parse", "HEAD", check=False).strip()}
+    path = f"{spec}/handchecks/{cid}/{key}-{record['at'].replace(':', '')}.json"
+    commit = write_record(path, json.dumps(record, indent=2) + "\n", f"Hand check {spec}#{cid}: {a.result}, by {by}")
+    print(f"Written   {RECORDS}:{path} ({commit[:9]})")
+
+
+def sandbox_package(text):
+    """units/Package.swift for a sandbox: no vendored package and no resources, since stubs need neither."""
+    text = re.sub(r'\n\s*\.package\(path: "\.\./vendor"\),', "", text)
+    text = re.sub(r',\s*\.product\(name: "\w+", package: "vendor"\)', "", text)
+    return re.sub(r'resources: \[[^\]]*\], ', "", text)
+
+
+def cmd_worktree(a):
+    if a.role != "auditor":
+        sys.exit("clear: the only worktree is `auditor`")
+    out = Path(a.export).expanduser().resolve()
+    if out.exists() and any(out.iterdir()):
+        sys.exit(f"clear: {out} isn't empty")
+    if ROOT in out.parents or out == ROOT:
+        sys.exit("clear: export the sandbox outside the repository")
+    specs = [load_spec(n) for n in a.specs]
+    units = {u for s in specs for u in s["units"]}
+
+    def copy(rel, to=None):
+        dest = out / (to or rel)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, dest)
+
+    for rel in ("clear/roles/auditor-evidence.md", "clear/environment.md"):
+        copy(rel)
+    for folder in spec_dirs().values():  # every spec, so cross-spec references resolve
+        rel = folder.relative_to(ROOT).as_posix()
+        for f in files_under(rel):
+            if "/findings/" not in f and not f.endswith(("tasks.md", "design.md")):
+                copy(f)
+    for unit in sorted(p.name for p in UNITS.iterdir() if (p / "contract").is_dir()):
+        for f in files_under(f"units/{unit}/contract"):
+            copy(f)
+        stubs = ROOT / "clear/sandbox/stubs" / unit
+        if not stubs.is_dir():
+            sys.exit(f"clear: no stub for {unit} in clear/sandbox/stubs/")
+        for f in sorted(stubs.glob("*.swift")):
+            copy(f.relative_to(ROOT).as_posix(), f"units/{unit}/src/{f.name}")
+        evidence = files_under(f"units/{unit}/tests/audit") if unit in units else []
+        for f in evidence:
+            copy(f)
+        if not evidence:
+            (out / f"units/{unit}/tests/audit").mkdir(parents=True, exist_ok=True)
+            (out / f"units/{unit}/tests/audit/Placeholder.swift").write_text("import Testing\n")
+    (out / "units/Package.swift").write_text(sandbox_package((UNITS / "Package.swift").read_text()))
+    print(f"Sandbox   {out}")
+    print(f"Specs     {', '.join(a.specs)}; units {', '.join(sorted(units))}")
+    print("Holds     the auditor's role file, environment facts, every spec and delta, the contracts, the existing")
+    print("          evidence for those units, and stub implementations. No implementation, no findings.")
+    print("Check     cd units && swift build --build-tests   (the stubs crash if the tests are run)")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# check-pr
+# ---------------------------------------------------------------------------------------------------------------
+
+ROLE_PATHS = {
+    "auditor": (r"^units/[^/]+/tests/audit/", r"^specs/.+/findings/"),
+    "drafter": (r"^specs/.+/requirements\.md$", r"^specs/.+/deltas/", r"^units/[^/]+/contract/"),
+    "builder": (r"^units/[^/]+/src/", r"^units/[^/]+/tests/unit/", r"^app/", r"^specs/.+/(design|tasks)\.md$",
+                r"^units/Package\.swift$", r"^CLEARView\.xcodeproj/", r"^Support/", r"^install\.sh$",
+                r"^README\.md$", r"^docs/"),
+}
+JUNK = re.compile(r"(^|/)(\.DS_Store|xcuserdata/|DerivedData/|\.build/|\.swiftpm/|build/)|\.xcuserstate$|\.env$")
+
+
+def changed_files(base):
+    """(files, description) for the change being checked."""
+    if not resolves("HEAD"):
+        files = git("ls-files", "-z", "-co", "--exclude-standard").split("\0")
+        return sorted(f for f in files if f), "the working tree (no commits yet)"
+    if not resolves(base):
+        files = git("diff", "-z", "--name-only", EMPTY_TREE, "HEAD").split("\0")
+        return sorted(f for f in files if f), f"everything at HEAD ({base} doesn't exist)"
+    files = git("diff", "-z", "--name-only", f"{base}...HEAD").split("\0")
+    return sorted(f for f in files if f), f"{base}...HEAD"
+
+
+def check_roles(base):
+    if not resolves("HEAD"):
+        return []
+    problems = []
+    for sha in git("rev-list", "--no-merges", f"{base}..HEAD" if resolves(base) else "HEAD").split():
+        body = git("show", "-s", "--format=%B", sha)
+        m = re.search(r"^Role:\s*(\w+)", body, re.M)
+        if not m:
+            problems.append(f"{sha[:9]}: no Role trailer")
+            continue
+        allowed = ROLE_PATHS.get(m.group(1))
+        if allowed is None:
+            continue  # a person may write anything; the process owner reviews it
+        for f in git("show", "--name-only", "--format=", sha).splitlines():
+            if f and not any(re.match(p, f) for p in allowed):
+                problems.append(f"{sha[:9]} ({m.group(1)}) touched {f}")
+    return problems
+
+
+def check_deltas(changed):
+    problems = []
+    for name, folder in spec_dirs().items():
+        rel = folder.relative_to(ROOT).as_posix()
+        if f"{rel}/requirements.md" in changed and not any(c.startswith(f"{rel}/deltas/") for c in changed):
+            problems.append(f"{name}: requirements.md changed with no delta")
+        s = load_spec(name)
+        named = set()
+        for d in sorted((folder / "deltas").glob("*.md")):
+            text = d.read_text()
+            meta = front_matter(text)
+            if not re.fullmatch(r"[A-Z]+-\d+-(add|supersede|clarify|retire|move)", d.stem):
+                problems.append(f"{d.relative_to(ROOT)}: name it <ticket>-<kind>.md")
+            if str(meta.get("ticket", "")) and not d.stem.startswith(f"{meta.get('ticket')}-"):
+                problems.append(f"{d.relative_to(ROOT)}: its ticket field doesn't match its name")
+            for kind, ids in delta_clauses(text).items():
+                for cid in ids:
+                    named.add(cid)
+                    if cid not in s["clauses"]:
+                        problems.append(f"{d.relative_to(ROOT)}: names clause {cid}, which {name} doesn't have")
+        for cid in sorted(set(s["clauses"]) - named, key=clause_order):
+            problems.append(f"{name}: clause {cid} isn't named by any delta")
+    return problems
+
+
+def check_docs(changed):
+    problems = []
+    for c in changed:
+        if re.match(r"^specs/.+/deltas/[^/]+\.md$", c) and (ROOT / c).exists():
+            if str(front_matter((ROOT / c).read_text()).get("visible", "")).lower() == "true" \
+                    and "README.md" not in changed:
+                problems.append(f"{c} is visible: true, but README.md didn't change with it")
+    return problems
+
+
+def check_hygiene(changed):
+    problems = []
+    for c in changed:
+        path = ROOT / c
+        if JUNK.search(c):
+            problems.append(f"{c}: a build product or local file; .gitignore should exclude it")
+        if not path.is_file():
+            continue
+        if path.stat().st_size > 5_000_000:
+            problems.append(f"{c}: {path.stat().st_size // 1_000_000} MB; keep large files out of the repository")
+        if path.suffix in SOURCE_EXT | {".md", ".yaml", ".plist", ".pbxproj", ".sh"}:
+            text = path.read_text(errors="replace")
+            if re.search(r"^(<{7}|>{7}) ", text, re.M):
+                problems.append(f"{c}: holds merge conflict markers")
+            if re.match(r"^units/[^/]+/src/", c) and 'fatalError("stub' in text:
+                problems.append(f"{c}: a sandbox stub, not an implementation")
+    for rel in (".githooks/prepare-commit-msg", "clear/bin/clear", "install.sh"):
+        if (ROOT / rel).exists() and not os.access(ROOT / rel, os.X_OK):
+            problems.append(f"{rel}: not executable")
+    deps = (ROOT / "clear/dependencies.yaml").read_text()
+    pinned = re.findall(r"^\s+(vendor/\S+):\n\s+upstream: .*\n\s+sha256: ([0-9a-f]{64})", deps, re.M)
+    for rel, digest in pinned:
+        actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() if (ROOT / rel).exists() else "missing"
+        if actual != digest:
+            problems.append(f"{rel}: doesn't match its sha256 in clear/dependencies.yaml (vendored files are never edited)")
+    for f in files_under("vendor/MarkdownStudioScripts/Resources"):
+        if f not in dict(pinned):
+            problems.append(f"{f}: vendored without an entry in clear/dependencies.yaml")
+    return problems
+
+
+def cmd_check_pr(a):
+    changed, what = changed_files(a.base)
+    print(f"clear check-pr: {what}, {len(changed)} files\n")
+    if resolves("HEAD") and git("status", "--porcelain").strip():
+        print("Note: uncommitted changes aren't part of the change, but the checks read the files as they are.\n")
+    status = {"clear/ids": check_ids(a.base), "clear/deltas": check_deltas(changed), "clear/tags": check_tags(),
+              "clear/roles": check_roles(a.base), "clear/docs": check_docs(changed),
+              "clear/hygiene": check_hygiene(changed)}
+    touched = sorted({c.split("/")[1] for c in changed if c.startswith("units/") and c.count("/") > 1})
+    specs = sorted(n for n, folder in spec_dirs().items() if set(load_spec(n)["units"]) & set(touched)
+                   or any(c.startswith(folder.relative_to(ROOT).as_posix() + "/") for c in changed)
+                   or any(c.startswith("vendor/") for c in changed) and any(unit_uses_vendor(u) for u in load_spec(n)["units"]))
+    seed = random.getrandbits(48)
+    provides = runner_provides()
+    run = run_evidence(audit_modules(specs), seed, provides) if specs else None
+    evidence, release = [], []
+    for spec in specs:
+        rows = evaluate(spec, run, provides)
+        v = verdict_of(rows, load_spec(spec)["tier"])
+        print(f"  evidence {spec:26} {v}")
+        if not v.startswith("PASS"):
+            evidence.append(f"{spec}: {v}")
+        if release_of(rows) != "ready":
+            release.append(f"{spec}: release {release_of(rows)}")
+    if run and not run[2]:
+        evidence.append("the evidence did not build:\n" + build_errors(run[3]))
+    status["clear/evidence"] = evidence
+    deltas = {(c.split("/deltas/")[0].split("/")[-1], Path(c).stem.rsplit("-", 1)[0])
+              for c in changed if re.match(r"^specs/.+/deltas/[^/]+\.md$", c)}
+    approvals = check_approvals(deltas)
+    print()
+    for check, problems in status.items():
+        print(f"{check:16} {'pass' if not problems else f'FAIL ({len(problems)})'}")
+        for p in problems[:20]:
+            print(f"                 - {p}")
+        if len(problems) > 20:
+            print(f"                 … {len(problems) - 20} more")
+    print(f"{'clear/approvals':16} {'pass' if not approvals else f'report only ({len(approvals)})'}")
+    for p in approvals[:30]:
+        print(f"                 - {p}")
+    for r in release:
+        print(f"{'':17}{r}")
+    print(f"\nSeed {seed}. Runner provides: {', '.join(sorted(provides)) or 'nothing'}. "
+          f"Specs checked: {', '.join(specs) or 'none'}")
+    return 1 if any(status.values()) else 0
+
+
+def main():
+    p = argparse.ArgumentParser(prog="clear", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--version", action="version", version=f"clear {COMMAND_VERSION} (CLEAR 1.3)")
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("status").add_argument("spec", nargs="?")
+    sub.add_parser("fingerprint").add_argument("spec")
+    sub.add_parser("ids").add_argument("--base", default="main")
+    sub.add_parser("tags")
+    sub.add_parser("radius").add_argument("spec")
+    e = sub.add_parser("evidence")
+    e.add_argument("spec", nargs="?")
+    e.add_argument("--seed", type=int)
+    e.add_argument("-v", "--verbose", action="store_true")
+    sub.add_parser("report").add_argument("spec", nargs="?")
+    sub.add_parser("ledger").add_argument("spec")
+    ap = sub.add_parser("approve")
+    ap.add_argument("ticket")
+    ap.add_argument("--spec", required=True)
+    ap.add_argument("--as", dest="role", required=True)
+    ap.add_argument("--gate", type=int, choices=[1, 2], default=1)
+    ap.add_argument("--note")
+    hc = sub.add_parser("handcheck")
+    hc.add_argument("clause")
+    hc.add_argument("--result", choices=["pass", "fail"], required=True)
+    hc.add_argument("--note", required=True)
+    w = sub.add_parser("worktree")
+    w.add_argument("role")
+    w.add_argument("specs", nargs="+")
+    w.add_argument("--export", required=True)
+    sub.add_parser("check-pr").add_argument("--base", default="main")
+    a = p.parse_args()
+    handler = {"status": cmd_status, "fingerprint": cmd_fingerprint, "ids": cmd_ids, "tags": cmd_tags,
+               "radius": cmd_radius, "evidence": cmd_evidence, "report": cmd_report, "ledger": cmd_ledger,
+               "approve": cmd_approve, "handcheck": cmd_handcheck, "worktree": cmd_worktree,
+               "check-pr": cmd_check_pr}[a.command]
+    sys.exit(handler(a) or 0)
+
+
+if __name__ == "__main__":
+    main()
