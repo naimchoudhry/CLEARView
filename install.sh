@@ -33,6 +33,9 @@ fi
 echo "Installing to $DESTINATION…"
 $SUDO rm -rf "$DESTINATION"
 $SUDO ditto "build/Build/Products/Release/$APP_NAME" "$DESTINATION"
+# ditto keeps the build's dates, and Xcode leaves the bundle's own date alone when only a resource such as the icon
+# changes. The Dock keeps showing its cached icon for an app whose date hasn't changed, so give the new copy a new one.
+$SUDO touch "$DESTINATION"
 
 # Make Finder and Launch Services pick up the new copy and its icon, and forget the build copy, so Open With and
 # `open -a CLEARView` don't launch it instead.

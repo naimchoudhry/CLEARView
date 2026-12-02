@@ -61,7 +61,7 @@ Or build an optimised Release copy and install it in `/Applications` from the co
 ```
 
 The script builds into `build/`, quits the app if it's running, replaces `/Applications/CLEARView.app` and registers
-it with macOS so Finder and Spotlight pick up the new copy. Run it again after making changes.
+it with macOS so Finder, Spotlight and the Dock pick up the new copy and its icon. Run it again after making changes.
 
 > If your account can't write to `/Applications` (for example a standard, non-admin user, or an existing copy owned
 > by another user), the script uses `sudo` for the copy into `/Applications` and asks for an administrator password.
