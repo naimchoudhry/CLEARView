@@ -120,3 +120,6 @@ clear/bin/clear status
 ```bash
 clear/bin/clear evidence
 ```
+
+The evidence can't run clauses that need the running app. A person checks those by hand before a release, from the
+list in [docs/hand-checks.md](docs/hand-checks.md).
