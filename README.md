@@ -16,12 +16,16 @@
 
 - First release: open a folder or a single Markdown file, browse its Markdown files in a sidebar of collapsible
   folders, and read each one rendered beside it.
+- Hidden folders, such as Kiro's `.kiro` and GitHub's `.github`, are listed with the rest. Only `.git` is left out.
+- Edit in Markdown Studio: when it's installed, a toolbar button opens the shown file in Markdown Studio.
+- The shown file updates by itself when it changes on disk, and stays scrolled where you were.
 
 ## Features
 
 - **A whole project in one window.** Open a folder and the sidebar lists every `.md` and `.markdown` file in it, at
-  any depth, inside the folders that lead to it. Folders without Markdown files, hidden files and folders (such as
-  `.git`), packages (such as `.xcodeproj` and `.app`) and symbolic links are left out.
+  any depth, inside the folders that lead to it. Hidden files and folders, such as Kiro's `.kiro` folder, are listed
+  like any others. Folders without Markdown files, the `.git` folder, packages (such as `.xcodeproj` and `.app`) and
+  symbolic links are left out.
 - **Collapsible folders.** Open and close any folder from its disclosure triangle. In each folder its files come
   first, then its subfolders, each in Finder's name order, so a spec's `requirements.md` sits right above its
   `deltas` and `findings`.
@@ -35,12 +39,17 @@
 - **Markdown Studio's rendering.** Documents are converted with Markdown Studio 2.0's converter and styled like its
   rendered pane, in Light and Dark Mode: CommonMark plus GitHub-Flavored Markdown tables, strikethrough, task lists
   and automatic links, with fenced code coloured in Xcode's colours.
+- **Always the latest version.** When the shown file changes on disk, saved from Markdown Studio or any other app,
+  CLEARView shows the new version within a second or two, scrolled where you were. Files added to or removed from
+  the folder show when you open it again.
 - **Links that stay in the project.** Click a link to another Markdown file in the project to show it and select it
   in the sidebar. Web and email links open in your browser or mail app. Images load from the project folder, with
   relative addresses resolved against the document's own folder, from the web over HTTPS, or inline as `data:`
   addresses.
 - **Read-only and safe.** CLEARView never changes a file. Scripts in documents never run, a page can't navigate
   away or open windows, and it can load only the files inside the opened folder.
+- **Edit in Markdown Studio.** When Markdown Studio is installed, the Edit in Markdown Studio button at the right of
+  the toolbar opens the shown file in it. Your edits show in CLEARView each time you save.
 - **Asks what to open.** Started on its own, CLEARView shows the open panel. It also opens folders and Markdown
   files from Finder's Open With menu or dropped on its Dock icon, without becoming the default app for Markdown
   files.
@@ -60,11 +69,12 @@ Or build an optimised Release copy and install it in `/Applications` from the co
 ./install.sh
 ```
 
-The script builds into `build/`, quits the app if it's running, replaces `/Applications/CLEARView.app` and registers
-it with macOS so Finder, Spotlight and the Dock pick up the new copy and its icon. Run it again after making changes.
+The script builds into `build/`, quits the app if it's running, and moves the new copy into `/Applications` in place
+of the old one, so no second copy is left in `build/` for Spotlight to list. It registers it with macOS so Finder,
+Spotlight and the Dock pick up the new copy and its icon. Run it again after making changes.
 
 > If your account can't write to `/Applications` (for example a standard, non-admin user, or an existing copy owned
-> by another user), the script uses `sudo` for the copy into `/Applications` and asks for an administrator password.
+> by another user), the script uses `sudo` for the move into `/Applications` and asks for an administrator password.
 > Run the script itself without `sudo`, so the `build/` folder stays owned by you.
 
 > The app is signed to run locally ("Sign to Run Locally"). To share a build with others without macOS security
@@ -85,6 +95,12 @@ file. The page runs Markdown Studio 2.0's `markdown.js` and `syntax.js`, unmodif
 that allows no scripts of the page's own; images are served from the opened folder by a `WKURLSchemeHandler` that
 refuses anything outside it.
 
+The shown file is watched by a Swift task that compares the file's `stat` (device, inode, size and modification
+time) twice a second, so a save, an editor's atomic replace, a delete or a move is seen within a second. The page
+then swaps in the new text and keeps its scroll offset. The Edit in Markdown Studio button finds Markdown Studio by
+its bundle identifier with `NSWorkspace` and asks it to open the file; macOS gives Markdown Studio access to the file
+it's asked to open, so it can save it.
+
 ### Built under CLEAR
 
 CLEARView follows CLEAR 1.3 (`clear/rules.md`). Each feature has a spec of numbered clauses
@@ -96,9 +112,9 @@ evidence and reports each spec's verdict.
 ```
 app/                         App entry, window, menus and wiring (no feature logic)
 specs/                       One spec per feature: requirements.md (clauses), deltas/, findings/
-├── project-files/           Which files a folder lists, in what order, the project's name, reading a file
+├── project-files/           Which files a folder lists, in what order, the project's name, reading and watching a file
 ├── markdown-view/           Rendering a document: its look, images and links
-├── viewer-window/           The window: opening, the sidebar, selection and the title
+├── viewer-window/           The window: opening, the sidebar, selection, the title, live updates and editing
 └── policies/
     └── web-content-safety/  What the rendered page may never do
 units/                       Swift package: one folder per unit, each with contract/, src/ and tests/audit/

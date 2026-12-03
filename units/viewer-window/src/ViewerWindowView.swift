@@ -12,6 +12,9 @@
 // clear-implements: viewer-window#6.1
 // clear-implements: viewer-window#6.2
 // clear-implements: viewer-window#7.4
+// clear-implements: viewer-window#8.1
+// clear-implements: viewer-window#8.2
+// clear-implements: viewer-window#8.3
 import MarkdownViewContract
 import ProjectFilesContract
 import SwiftUI
@@ -37,6 +40,13 @@ struct ViewerWindowView: View {
             if case .success(let urls) = result {
                 model.open(urls)
             }
+        }
+        .alert(model.alert?.title ?? "",
+               isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } }),
+               presenting: model.alert) { _ in
+            Button("OK") {}
+        } message: { alert in
+            Text(alert.text)
         }
     }
 }
@@ -88,12 +98,30 @@ private struct ViewerSidebarRow: View {
     }
 }
 
-/// The selected document, or a message saying why there isn't one.
+/// The selected document, or a message saying why there isn't one, under a toolbar that offers to edit the document
+/// in Markdown Studio when it's installed.
 private struct ViewerDetailPane: View {
     let model: any ViewerModeling
     let documentView: ViewerDocumentViewMaker
 
     var body: some View {
+        content
+            .toolbar {
+                if model.editButton != .hidden {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            model.editInMarkdownStudio()
+                        } label: {
+                            Label("Edit in Markdown Studio", systemImage: "square.and.pencil")
+                                .labelStyle(.titleAndIcon)
+                        }
+                        .disabled(model.editButton == .disabled)
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
         switch model.detail {
         case .document(let document):
             if case .open(let tree) = model.state {

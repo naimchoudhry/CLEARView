@@ -1,6 +1,6 @@
 # CLEARView 1.0: hand checks
 
-The release is held until a person records these 17 checks in the installed app, `/Applications/CLEARView.app`.
+The release is held until a person records these 20 checks in the installed app, `/Applications/CLEARView.app`.
 They are the clauses the evidence reports as NOT RUN (needs app). Install the current build first with
 `./install.sh`.
 
@@ -36,7 +36,8 @@ stale.
 
 ## The checks
 
-"Seen" is what Claude saw while testing on 2026-12-02. It is not a record: only your own check counts.
+"Seen" is what Claude saw while testing on 2026-12-02, or on 2026-12-03 for live updates and Markdown Studio. It is
+not a record: only your own check counts.
 
 ### Opening
 
@@ -73,6 +74,28 @@ stale.
   accessibility tree held only the new folder's rows.
 - Seen offscreen: the same window view, rendered offscreen, showed only the newly selected row. A copy without
   the sidebar fix left the first folder's selection highlighted too, so two rows showed as selected.
+
+### Live updates and Markdown Studio
+
+**viewer-window#5.8: live updates**
+- Check: open a folder, select a long file and scroll down. Change the file in another app, such as Markdown Studio
+  or TextEdit, and save it. Within 2 seconds the pane shows the change, still scrolled where it was.
+- Seen: an edit saved in Markdown Studio showed in CLEARView. A long file scrolled to paragraph 41, then replaced on
+  disk as editors save, showed the edited paragraph by the next screenshot, still scrolled to paragraph 41. Moved
+  away, it showed "Can't Read “guide.md”"; put back, it showed again.
+
+**viewer-window#8.1: the Edit in Markdown Studio button**
+- Check: with Markdown Studio installed, the right-hand end of the toolbar shows a pencil symbol and the words
+  "Edit in Markdown Studio".
+- Check: it's dimmed while no file is shown, such as under "No File Selected" or "Can't Read …", and can be pressed
+  while a file is shown.
+- Seen: the button at the right-hand end of the toolbar, with the pencil symbol and its words, dimmed under
+  "Can't Read “guide.md”" and pressable again when the file came back. "No File Selected" was not tried.
+
+**viewer-window#8.2: editing in Markdown Studio**
+- Check: press the button. Markdown Studio opens the shown file and comes to the front.
+- Check: change the file there and save it. CLEARView shows the change.
+- Seen: Markdown Studio opened the file and saved an edit to it, and CLEARView then showed the new heading.
 
 ### The window and the app
 
@@ -157,6 +180,18 @@ stale.
    ```bash
    clear/bin/clear approve CV-1 --spec project-files --as evidence --gate 2
    ```
+
+   Then do the same for CV-2 (hidden folders, live updates and Edit in Markdown Studio). Read the open questions in
+   `specs/project-files/deltas/CV-2-*.md`, `specs/markdown-view/deltas/CV-2-supersede.md` and
+   `specs/viewer-window/deltas/CV-2-add.md`. If you agree, approve:
+
+   ```bash
+   clear/bin/clear approve CV-2 --spec project-files --as spec --gate 1
+   ```
+
+   - Repeat for `markdown-view` and `viewer-window`.
+   - Run it again with `--as product` for project-files and viewer-window.
+   - Then approve Gate 2, the evidence, for project-files and viewer-window.
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch, which
    `clear` creates with the first record:

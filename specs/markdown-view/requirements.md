@@ -50,9 +50,7 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
   - Example: "<div><input type=\"text\" value=\"a\"><textarea>b</textarea><select><option>c</option></select>
     <button>d</button></div>" → every one of these controls is disabled.
 
-- [1.4] WHEN another document is shown, THE Markdown_View SHALL replace the content and scroll back to the top.
-  - Example: show 200 paragraphs, scroll to y = 2000, then show "# Next" → `#document` holds only that heading, and
-    `window.scrollY` → 0.
+- [1.4] SUPERSEDED by 1.8 on 2026-12-03 (delta CV-2)
 
 - [1.5] WHEN the document is empty, THE Markdown_View SHALL show an empty `#document`.
   - Example: "" → `#document` has no child nodes.
@@ -70,6 +68,25 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     document → `window.scrollY` is still 2000.
   - Decided: 2026-12-02. The window updates for many reasons, such as becoming active; only a changed document
     should move the reader back to the top.
+
+- [1.8] WHEN a document at another path, or from another opened folder (the configuration's `root`), is shown, THE
+  Markdown_View SHALL replace the content and scroll back to the top.
+  - Example: show 200 paragraphs at `docs/a.md`, scroll to y = 2000, then show "# Next" at `docs/b.md` →
+    `#document` holds only that heading, and `window.scrollY` → 0.
+  - Example: with root `/tmp/P`, show 200 paragraphs at `docs/a.md` and scroll to y = 2000; then, with root
+    `/tmp/Q`, show 300 paragraphs at `docs/a.md` → `#document` holds 300 paragraphs, and `window.scrollY` → 0.
+
+- [1.9] WHEN the shown document is shown again with other text, at the same path and from the same opened folder,
+  THE Markdown_View SHALL replace the content and keep the page scrolled where it was, as far as the new content
+  reaches.
+  - Must not: scroll back to the top.
+  - Example: show 200 paragraphs at `docs/a.md`, scroll to y = 2000, then show the same 200 paragraphs and a 201st
+    at `docs/a.md` → `#document` holds 201 paragraphs, and `window.scrollY` is still 2000.
+  - Example: show 200 paragraphs at `docs/a.md`, scroll to y = 2000, then show "# Short" at `docs/a.md` →
+    `#document` holds only that heading, and `window.scrollY` is as far down as the page now scrolls (its
+    `scrollHeight` less `innerHeight`, and 0 if that is less than 0).
+  - Decided: 2026-12-03. A file that changes while it is shown, such as one being edited in Markdown Studio
+    (viewer-window#5.8), keeps the reader's place; only another file starts at the top.
 
 ### Requirement 2: Look
 

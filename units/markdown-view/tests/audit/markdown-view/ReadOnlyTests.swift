@@ -110,15 +110,15 @@ struct ReadOnlyTests {
         #expect(after == before, "clause 1.7: expected window.scrollY \(before) after updating with the same document, got \(after)")
         #expect(marker == "1", "clause 1.7: expected the content not to be rendered again (marker kept), got \(marker)")
 
-        // Control: a changed document does render and scroll to the top, so the update path above was live.
-        host.rootView = MarkdownViewUnit.makeView(document: MarkdownDocument(text: "# Changed", relativePath: "docs/a.md"), configuration: cfg)
+        // Control: a document at another path does render and scroll to the top (1.8), so the update path above was live.
+        host.rootView = MarkdownViewUnit.makeView(document: MarkdownDocument(text: "# Changed", relativePath: "docs/b.md"), configuration: cfg)
         host.layoutSubtreeIfNeeded()
         let changed = await waitFor("1.7", "the changed document to show (control)", timeout: 10) {
             ((try? await web.evaluateJavaScript("document.getElementById('document').textContent") as? String) ?? "").contains("Changed")
         }
         if changed {
             let y = await scrollY()
-            #expect(y == 0, "clause 1.4/1.7: expected scroll back to the top for a changed document, got \(y)")
+            #expect(y == 0, "clause 1.8/1.7: expected scroll back to the top for a document at another path, got \(y)")
         }
     }
 }

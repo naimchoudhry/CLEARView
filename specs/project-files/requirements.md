@@ -14,15 +14,16 @@ time_limit: 60
 
 # Project files
 
-What CLEARView finds in a folder the user opens, the order it lists it in, what it calls the project, and how it
-reads a file. A folder is scanned once, when it is opened; a file is read each time it is shown.
+What CLEARView finds in a folder the user opens, the order it lists it in, what it calls the project, how it reads
+a file, and how it tells when a file changes. A folder is scanned once, when it is opened; a file is read each time
+it is shown, and again each time it changes while it is shown (viewer-window#5.8).
 
 Examples write a folder's contents as paths relative to it: a path ending in `/` is an empty folder, and
 `name → target` is a symbolic link. "Lists" gives the tree's items depth first, as relative paths, in order: a
 folder, then what it holds. `/tmp/P` stands for a temporary folder.
 
-Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFileReading`), THE Entry_Point
-(`ProjectFilesEntryPoint`).
+Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFileReading`), THE File_Watcher
+(`ProjectFileWatching`), THE Entry_Point (`ProjectFilesEntryPoint`).
 
 ### Requirement 1: Markdown files
 
@@ -47,9 +48,7 @@ Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFile
   - Must not: list an empty folder, or one that holds only other files and such folders.
   - Example: `src/main.swift`, `empty/`, `docs/images/a.png`, `docs/guide.md` → lists `docs`, `docs/guide.md`.
 
-- [2.3] WHEN a folder is scanned, THE Project_Scanner SHALL skip every file and folder whose name starts with `.`,
-  and everything inside such a folder.
-  - Example: `.git/notes.md`, `.build/x/README.md`, `.hidden.md`, `a/.cache/b.md`, `a/c.md` → lists `a`, `a/c.md`.
+- [2.3] SUPERSEDED by 2.12 on 2026-12-03 (delta CV-2)
 
 - [2.4] WHEN a folder is scanned, THE Project_Scanner SHALL not look inside packages: folders macOS shows as a
   single item (`URLResourceValues.isPackage`), such as `.app`, `.bundle` and `.xcodeproj` folders.
@@ -95,6 +94,21 @@ Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFile
 
 - [2.11] WHEN the task scanning a folder is cancelled, THE Project_Scanner SHALL stop and throw `.cancelled`.
   - Example: a scan run in a task that is cancelled before the scan starts → throws `.cancelled`.
+
+- [2.12] WHEN a folder is scanned, THE Project_Scanner SHALL treat files and folders whose names start with `.`
+  (hidden ones) like any others, except a folder named `.git`, which it SHALL skip with everything inside it.
+  - Must not: list anything inside a `.git` folder, at any depth.
+  - Example: `.kiro/specs/login/requirements.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.hidden.md`, `a/.cache/b.md`,
+    `.git/notes.md`, `a/.git/c.md`, `a/c.md` → lists `.hidden.md`, `.github`, `.github/PULL_REQUEST_TEMPLATE.md`,
+    `.kiro`, `.kiro/specs`, `.kiro/specs/login`, `.kiro/specs/login/requirements.md`, `a`, `a/c.md`, `a/.cache`,
+    `a/.cache/b.md`.
+  - Example: `.kiro/steering/product.md` and `README.md` → first file `README.md` (files come first, 2.6);
+    `.notes.md` and `README.md` → first file `.notes.md` (Finder's order puts `.` before letters).
+  - Example: `.build/x/README.md` → lists `.build`, `.build/x`, `.build/x/README.md`.
+  - Decided: 2026-12-03. Tools keep Markdown in hidden folders, such as Kiro's `.kiro` and GitHub's `.github`, and
+    the owner asked for them (2026-12-03). `.git` holds only Git's own files, and can be large.
+  - Decided: 2026-12-03. The project's name (4.1) still never comes from a hidden entry: it comes from the files
+    a project shows.
 
 ### Requirement 3: What can be opened
 
@@ -217,3 +231,34 @@ Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFile
 
 - [5.3] WHEN the file doesn't exist, THE File_Reader SHALL throw `.notFound`; WHEN it can't be read, `.unreadable`.
   - Example: a deleted file → `.notFound`; a file with permissions `000` → `.unreadable`; a folder → `.unreadable`.
+
+### Requirement 6: Watching a file
+
+"Watching X" means iterating `changes(of: X)` from the watcher made by `ProjectFilesEntryPoint.makeWatcher()`, in a
+task of its own; a report is one element of that sequence.
+
+- [6.1] WHILE a file is watched, WHEN it changes on disk, THE File_Watcher SHALL report it within 2 seconds: when its
+  contents are written, when another file is moved into its place (as editors that save safely do), and when it
+  is deleted, moved away or created. It watches the path, so a file moved into its place is watched from then on.
+  - Must not: miss a change made after `changes(of:)` returns, or hold a report back until a later change.
+  - Example: watching `/tmp/P/a.md`, which holds "one", then writing "two" to it → a report within 2 seconds.
+  - Example: watching `/tmp/P/a.md`, then replacing it with `/tmp/P/new.md` (`FileManager.replaceItemAt`) → a
+    report within 2 seconds; then writing "three" to `/tmp/P/a.md` → another report within 2 seconds.
+  - Example: watching `/tmp/P/a.md`, then deleting it → a report within 2 seconds; then writing `/tmp/P/a.md` again
+    → another report within 2 seconds.
+  - Example: watching `/tmp/P/missing.md`, which doesn't exist, then creating it → a report within 2 seconds.
+  - Example: calling `changes(of: /tmp/P/a.md)`, writing "two" to `a.md` at once, and only then starting to iterate
+    → a report within 2 seconds.
+  - Decided: 2026-12-03. The owner asked (2026-12-03) for the shown file to update when it's edited elsewhere, such
+    as in Markdown Studio (viewer-window#5.8). Whoever writes the file, and however, the change is seen.
+
+- [6.2] WHILE a file is watched, THE File_Watcher SHALL report nothing while it doesn't change, and nothing for
+  changes to other files; changes close together may be reported once.
+  - Example: watching `/tmp/P/a.md` for 3 seconds without changing it → no report.
+  - Example: watching `/tmp/P/a.md`, then writing `/tmp/P/b.md` and creating `/tmp/P/c.md` → no report within 3
+    seconds.
+  - Example: watching `/tmp/P/a.md`, then writing it 10 times within 100 milliseconds → at least one report within
+    2 seconds, and none in the 3 seconds after those 2 seconds.
+
+- [6.3] WHEN the task watching a file is cancelled, THE File_Watcher SHALL stop watching it and end the sequence.
+  - Example: cancelling the task iterating `changes(of: /tmp/P/a.md)` → its `for await` loop ends within 1 second.

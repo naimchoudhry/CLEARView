@@ -1,6 +1,5 @@
 // clear-implements: project-files#2.1
 // clear-implements: project-files#2.2
-// clear-implements: project-files#2.3
 // clear-implements: project-files#2.4
 // clear-implements: project-files#2.5
 // clear-implements: project-files#2.6
@@ -9,6 +8,7 @@
 // clear-implements: project-files#2.9
 // clear-implements: project-files#2.10
 // clear-implements: project-files#2.11
+// clear-implements: project-files#2.12
 // clear-implements: project-files#3.1
 // clear-implements: project-files#3.2
 // clear-implements: project-files#3.3
@@ -61,7 +61,9 @@ nonisolated struct ProjectScanner: ProjectScanning {
         try stopIfCancelled()
         var files: [ProjectItem] = []
         var folders: [ProjectItem] = []
-        for entry in entries.sorted(by: ScanEntry.finderOrder) where !entry.name.hasPrefix(".") && !entry.isSymbolicLink {
+        // Hidden files and folders are listed like any others (tools such as Kiro keep Markdown in `.kiro`), except
+        // Git's own folder.
+        for entry in entries.sorted(by: ScanEntry.finderOrder) where !entry.isGitFolder && !entry.isSymbolicLink {
             let path = folderPath.isEmpty ? entry.name : "\(folderPath)/\(entry.name)"
             if entry.isFolder {
                 // Packages show as one item in Finder, so their insides aren't the project's; a folder that can't
@@ -105,6 +107,8 @@ nonisolated struct ScanEntry {
     let isRegularFile: Bool
     let isSymbolicLink: Bool
     let isPackage: Bool
+
+    var isGitFolder: Bool { isFolder && name == ".git" }
 
     /// The folder's items, or nil when it can't be read.
     static func entries(in folder: URL) -> [ScanEntry]? {

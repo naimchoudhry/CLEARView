@@ -166,13 +166,14 @@ struct OpenTargetTests {
     // MARK: 3.5 the chosen item
 
     // clear-clause: project-files#3.5
-    @Test("project-files#3.5: the item itself is scanned as chosen: 2.3 and 2.4 apply only to what is inside it")
+    @Test("project-files#3.5: the item itself is scanned as chosen: the package rule (2.4) applies only to what is inside it, and a hidden folder chosen is scanned")
     func chosenItemIgnoresHiddenAndPackageRules() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         try sandbox.make([".config/a.md", ".config/.hid.md", ".config/Inner.bundle/x.md", "Tool.app/Contents/Inner.bundle/x.md", "Tool.app/Contents/README.md", ".notes.md"])
         let config = try await scanOK(sandbox.url(".config"), clause: "3.5")
-        #expect(config.kind == .folder && flatten(config.items) == ["a.md"], "clause 3.5: expected a folder tree listing [a.md], got \(config.kind) \(flatten(config.items))")
+        // 2.12: the hidden file inside the chosen folder is listed too; Finder's order puts `.hid.md` before `a.md`.
+        #expect(config.kind == .folder && flatten(config.items) == [".hid.md", "a.md"], "clause 3.5: expected a folder tree listing [.hid.md, a.md], got \(config.kind) \(flatten(config.items))")
         let app = try await scanOK(sandbox.url("Tool.app"), clause: "3.5")
         #expect(flatten(app.items) == ["Contents", "Contents/README.md"], "clause 3.5: expected [Contents, Contents/README.md], got \(flatten(app.items))")
     }

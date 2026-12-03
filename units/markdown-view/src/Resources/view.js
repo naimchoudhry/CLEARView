@@ -1,9 +1,10 @@
 // clear-implements: markdown-view#1.1
 // clear-implements: markdown-view#1.2
 // clear-implements: markdown-view#1.3
-// clear-implements: markdown-view#1.4
 // clear-implements: markdown-view#1.5
 // clear-implements: markdown-view#1.6
+// clear-implements: markdown-view#1.8
+// clear-implements: markdown-view#1.9
 // clear-implements: markdown-view#2.3
 // clear-implements: markdown-view#3.1
 // clear-implements: markdown-view#4.2
@@ -30,8 +31,11 @@
   }
 
   // Shows a document: the converter's HTML, made safe and read-only while still inert, with its code coloured,
-  // scrolled to the top. `baseAddress` is the document's folder, which relative image addresses resolve against.
-  function show(markdown, baseAddress) {
+  // scrolled to the top, or, for a new version of the document already shown (`keepPlace`), where the reader was, as
+  // far as the new content reaches. `baseAddress` is the document's folder, which relative image addresses resolve
+  // against.
+  function show(markdown, baseAddress, keepPlace) {
+    const place = keepPlace ? window.scrollY : 0;
     base.href = baseAddress;
     const template = document.createElement('template');
     try {
@@ -55,7 +59,7 @@
     fragment.querySelectorAll('input, textarea, select, button').forEach(control => { control.disabled = true; });
     content.replaceChildren(fragment);
     applySyntaxHighlighting();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, place);
     return true;
   }
 

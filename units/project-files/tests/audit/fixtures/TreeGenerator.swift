@@ -43,6 +43,18 @@ struct TreeGenerator {
         return s
     }
 
+    /// The file system (APFS here) treats names equal ignoring letter case and Unicode normalization as one name, so
+    /// two such entries in one folder would be one file on disk while the model holds two. The generator never makes
+    /// that pair: clashing names are dropped (or drawn again) within every folder.
+    static func key(_ name: String) -> String { name.precomposedStringWithCanonicalMapping.lowercased() }
+
+    /// Adds fixed-name entries to a generated folder, skipping any whose name clashes with one already there.
+    static func adding(_ extra: [ModelNode], to nodes: [ModelNode]) -> [ModelNode] {
+        var out = nodes
+        for node in extra where !out.contains(where: { key($0.name) == key(node.name) }) { out.append(node) }
+        return out
+    }
+
     mutating func tree() -> [ModelNode] { level(depth: 0) }
 
     mutating func level(depth: Int) -> [ModelNode] {
@@ -65,26 +77,34 @@ struct TreeGenerator {
                 node = .folder(name, level(depth: depth + 1))
             case 72..<80 where depth < maxDepth:
                 name += rng.pick([".app", ".bundle", ".xcodeproj"])
-                node = .package(name, level(depth: depth + 1) + [.markdown("inside.md")])
-            case 80..<86:
+                node = .package(name, Self.adding([.markdown("inside.md")], to: level(depth: depth + 1)))
+            case 80..<85:
                 name += rng.pick([".md", ".txt"])
                 node = .fileLink(name)
-            case 86..<91: node = .folderLink(name)
-            case 91..<94: node = .loopLink(name)
-            case 94..<100 where depth < maxDepth:
-                name = "." + name
-                if rng.chance(50) {
-                    name += ".md"
+            case 85..<89: node = .folderLink(name)
+            case 89..<91: node = .loopLink(name)
+            case 91..<100:
+                // Hidden entries (2.12): hidden Markdown files, hidden folders, and `.git` folders holding Markdown.
+                let kind = rng.int(0...99)
+                if kind < 30 || depth >= maxDepth {
+                    name = "." + name + rng.pick([".md", ".markdown"])
                     node = .markdown(name)
+                } else if kind < 65 {
+                    name = "." + name
+                    node = .folder(name, Self.adding([.markdown("z.md")], to: level(depth: depth + 1)))
+                } else if kind < 90 {
+                    node = .folder(".git", Self.adding([.markdown("notes.md"), .folder("objects", [.markdown("o.md")])], to: level(depth: depth + 1)))
                 } else {
-                    node = .folder(name, level(depth: depth + 1) + [.markdown("z.md")])
+                    // Names that only start like `.git`: listed like any other hidden folder.
+                    name = rng.pick([".github", ".gitx", ".git2", "x.git"])
+                    node = .folder(name, Self.adding([.markdown("z.md")], to: level(depth: depth + 1)))
                 }
             default:
                 name += ".txt"
                 node = .other(name)
             }
             let finalName = node.name
-            if used.contains(where: { $0.lowercased() == finalName.lowercased() || $0.localizedStandardCompare(finalName) == .orderedSame }) {
+            if used.contains(where: { Self.key($0) == Self.key(finalName) || $0.localizedStandardCompare(finalName) == .orderedSame }) {
                 continue
             }
             used.append(finalName)

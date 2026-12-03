@@ -65,22 +65,83 @@ struct ScanListingTests {
             lists: ["docs", "docs/guide.md"], clause: "2.2")
     }
 
-    // MARK: 2.3 hidden
+    // MARK: 2.12 hidden files and folders, and .git
 
-    // clear-clause: project-files#2.3
-    @Test("project-files#2.3: skips every file and folder starting with a dot, and everything inside such a folder")
-    func skipsHidden() async throws {
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: lists hidden files and folders like any others, in Finder's order, and what is inside them")
+    func listsHidden() async throws {
         try await expectListing(
-            [".github/workflows/ci.md", ".a.markdown", "x/.y/z/w.md", "x/.v.md", "x/keep.md", ".hidden/", "..dots.md", "visible.md"],
-            lists: ["visible.md", "x", "x/keep.md"], clause: "2.3")
+            [".github/workflows/ci.md", ".a.markdown", "x/.y/z/w.md", "x/.v.md", "x/keep.md", ".hidden/", "visible.md"],
+            lists: [".a.markdown", "visible.md", ".github", ".github/workflows", ".github/workflows/ci.md",
+                    "x", "x/.v.md", "x/keep.md", "x/.y", "x/.y/z", "x/.y/z/w.md"],
+            clause: "2.12")
     }
 
-    // clear-clause: project-files#2.3
-    @Test("project-files#2.3: example, .git, .build, .hidden.md and .cache")
-    func example23() async throws {
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: must not list anything inside a .git folder, at any depth")
+    func skipsGitAtAnyDepth() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try sandbox.make([
+            ".git/a.md", ".git/objects/ab/b.md", "one/.git/c.md", "one/two/.git/d.md", "one/two/three/four/.git/e/f.md",
+            "one/two/three/four/.git/.hidden.md", "one/ok.md", "keep.md",
+        ])
+        let tree = try await scanOK(sandbox.root, clause: "2.12")
+        let actual = flatten(tree.items)
+        let inGit = actual.filter { $0.split(separator: "/").contains(".git") }
+        #expect(inGit.isEmpty, "clause 2.12: expected nothing inside a .git folder, got \(inGit)")
+        let expected = ["keep.md", "one", "one/ok.md"]
+        #expect(actual == expected, "clause 2.12: expected \(expected), got \(actual)")
+    }
+
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: only a folder named exactly .git is skipped; similar names and a .git Markdown file are listed")
+    func onlyExactlyGitIsSkipped() async throws {
+        // Finder's order (2.6) among these names is taken from the same comparison the clause names.
+        let files = [".git.md", ".gitmodules.md"].sorted(by: finderLess)
+        let folders = [".github", ".gitx", ".git2", "x.git"].sorted(by: finderLess)
+        let expected = files + folders.flatMap { [$0, $0 + "/\($0.hasPrefix(".github") ? "a" : $0 == ".gitx" ? "b" : $0 == ".git2" ? "c" : "d").md"] }
         try await expectListing(
-            [".git/notes.md", ".build/x/README.md", ".hidden.md", "a/.cache/b.md", "a/c.md"],
-            lists: ["a", "a/c.md"], clause: "2.3")
+            [".github/a.md", ".gitx/b.md", ".git2/c.md", "x.git/d.md", ".git.md", ".gitmodules.md", ".git/e.md"],
+            lists: expected, clause: "2.12")
+    }
+
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: example, Kiro, GitHub, hidden file, .cache and the .git folders")
+    func example212a() async throws {
+        try await expectListing(
+            [".kiro/specs/login/requirements.md", ".github/PULL_REQUEST_TEMPLATE.md", ".hidden.md", "a/.cache/b.md",
+             ".git/notes.md", "a/.git/c.md", "a/c.md"],
+            lists: [".hidden.md", ".github", ".github/PULL_REQUEST_TEMPLATE.md", ".kiro", ".kiro/specs", ".kiro/specs/login",
+                    ".kiro/specs/login/requirements.md", "a", "a/c.md", "a/.cache", "a/.cache/b.md"],
+            clause: "2.12")
+    }
+
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: example, README.md comes before a hidden folder's file as the first file")
+    func example212FirstFileReadme() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try sandbox.make([".kiro/steering/product.md", "README.md"])
+        let tree = try await scanOK(sandbox.root, clause: "2.12")
+        #expect(tree.firstFile?.relativePath == "README.md", "clause 2.12: expected first file README.md, got \(String(describing: tree.firstFile?.relativePath)) (listing \(flatten(tree.items)))")
+    }
+
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: example, .notes.md comes before README.md as the first file")
+    func example212FirstFileHidden() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try sandbox.make([".notes.md", "README.md"])
+        let tree = try await scanOK(sandbox.root, clause: "2.12")
+        #expect(tree.firstFile?.relativePath == ".notes.md", "clause 2.12: expected first file .notes.md, got \(String(describing: tree.firstFile?.relativePath)) (listing \(flatten(tree.items)))")
+        #expect(flatten(tree.items) == [".notes.md", "README.md"], "clause 2.12: expected [.notes.md, README.md], got \(flatten(tree.items))")
+    }
+
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: example, .build/x/README.md is listed")
+    func example212Build() async throws {
+        try await expectListing([".build/x/README.md"], lists: [".build", ".build/x", ".build/x/README.md"], clause: "2.12")
     }
 
     // MARK: 2.4 packages
@@ -438,14 +499,38 @@ struct ScanListingTests {
         #expect(failures.isEmpty, "clause 2.2 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
     }
 
-    // clear-clause: project-files#2.3
-    @Test("project-files#2.3: property: nothing hidden or inside a hidden folder is listed, on 120 generated trees")
+    // clear-clause: project-files#2.12
+    @Test("project-files#2.12: property: hidden entries are listed in Finder's order and .git folders never, on 120 generated trees")
     func propertyHidden() async {
         let seed = AuditSeed.current()
+        var gitFolders = 0
+        var hiddenListed = 0
         let failures = await forGeneratedTrees(seed: seed) { c in
-            flatten(c.tree.items).filter { $0.split(separator: "/").contains { $0.hasPrefix(".") } }.map { "listed hidden path \($0)" }
+            var problems: [String] = []
+            let actual = flatten(c.tree.items)
+            let gits = ListingOracle.gitFolders(c.nodes)
+            gitFolders += gits.count
+            // Must not: anything inside a .git folder.
+            for path in actual where path.split(separator: "/").contains(".git") { problems.append("listed \(path) from a .git folder") }
+            // Must: every hidden entry the clause calls for is listed, and none beyond them.
+            let expectedHidden = Set(ListingOracle.hiddenPaths(c.expected))
+            let actualHidden = Set(actual.filter { $0.split(separator: "/").contains { $0.hasPrefix(".") } })
+            hiddenListed += expectedHidden.count
+            let missing = expectedHidden.subtracting(actualHidden).sorted()
+            let extra = actualHidden.subtracting(expectedHidden).sorted()
+            if !missing.isEmpty { problems.append("hidden entries not listed: \(missing)") }
+            if !extra.isEmpty { problems.append("hidden entries listed that must not be: \(extra)") }
+            // The whole listing, with hidden entries among the others in Finder's order (2.6).
+            let expectedList = ListingOracle.flatten(c.expected)
+            if actual != expectedList { problems.append("listing differs: expected \(expectedList), got \(actual)") }
+            if c.tree.firstFile?.relativePath != ListingOracle.firstFile(c.expected) {
+                problems.append("first file: expected \(String(describing: ListingOracle.firstFile(c.expected))), got \(String(describing: c.tree.firstFile?.relativePath))")
+            }
+            return problems
         }
-        #expect(failures.isEmpty, "clause 2.3 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
+        #expect(failures.isEmpty, "clause 2.12 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
+        #expect(gitFolders > 0, "instrument fault (CLEAR_SEED=\(seed)): the generated trees held no .git folder")
+        #expect(hiddenListed > 0, "instrument fault (CLEAR_SEED=\(seed)): the generated trees held no listable hidden entry")
     }
 
     // clear-clause: project-files#2.4

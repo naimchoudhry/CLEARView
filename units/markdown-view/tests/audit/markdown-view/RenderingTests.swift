@@ -133,23 +133,6 @@ struct RenderingTests {
         #expect(mode == "off", "clause 1.3: expected designMode \"off\", got \"\(mode)\"")
     }
 
-    // clear-clause: markdown-view#1.4
-    // clear-needs: display
-    @Test("markdown-view#1.4: showing another document replaces the content and scrolls to the top", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
-    func replaceAndScroll() async throws {
-        let rig = await PageRig.make()
-        await rig.show((1...200).map { "Paragraph \($0)" }.joined(separator: "\n\n"))
-        await rig.run("window.scrollTo(0, 2000);")
-        await pause(100)
-        let before = try await rig.value("return window.scrollY", as: Double.self)
-        try #require(before > 0, "instrument fault: scrolling a 200-paragraph document did not move window.scrollY (got \(before))")
-        await rig.show("# Next")
-        let tags = try await rig.value("return [...document.getElementById('document').children].map(e => e.tagName + ':' + e.textContent)", as: [String].self)
-        let y = try await rig.value("return window.scrollY", as: Double.self)
-        #expect(tags == ["H1:Next"], "clause 1.4: expected #document to hold only [H1:Next], got \(tags)")
-        #expect(y == 0, "clause 1.4: expected window.scrollY 0 after showing another document (was \(before)), got \(y)")
-    }
-
     // clear-clause: markdown-view#1.5
     // clear-needs: display
     @Test("markdown-view#1.5: empty document gives an empty #document", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))

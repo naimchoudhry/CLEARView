@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a scan must list, written from clauses 1.1 and 2.1 to 2.8 and nothing else.
+/// What a scan must list, written from clauses 1.1 and 2.1 to 2.8 and 2.12 and nothing else.
 enum Expected: Equatable {
     case file(name: String, path: String)
     case folder(name: String, path: String, items: [Expected])
@@ -15,12 +15,13 @@ enum ListingOracle {
     }
 
     static func expected(_ nodes: [ModelNode], prefix: String = "") -> [Expected] {
-        let visible = nodes.filter { !$0.name.hasPrefix(".") }                 // 2.3
+        let visible = nodes                                                   // 2.12: hidden entries count like any others
         var files: [String] = []
         var folders: [(String, [Expected])] = []
         for node in visible {
             switch node {
             case .markdown(let n) where isMarkdownName(n): files.append(n)    // 2.1
+            case .folder(".git", _): break                                    // 2.12: a `.git` folder, with all inside it
             case .folder(let n, let children):                                // not packages (2.4), not links (2.5)
                 let sub = expected(children, prefix: prefix + n + "/")
                 if !sub.isEmpty { folders.append((n, sub)) }                  // 2.2
@@ -63,19 +64,35 @@ enum ListingOracle {
     /// All file paths in list order of the *listing* (the list is depth first, so a folder's files follow it).
     static func listOrderFiles(_ items: [Expected]) -> [String] { filePaths(items) }
 
-    /// Paths that must never appear: anything under a hidden name, a package, or a link.
+    /// Paths that must never appear: anything under a `.git` folder (2.12), a package (2.4), or a link (2.5).
     static func forbiddenPrefixes(_ nodes: [ModelNode], prefix: String = "") -> [String] {
         var out: [String] = []
         for node in nodes {
             let p = prefix + node.name
             switch node {
             case .package, .fileLink, .folderLink, .loopLink: out.append(p)
-            case .folder(let n, let children):
-                if n.hasPrefix(".") { out.append(p) } else { out += forbiddenPrefixes(children, prefix: p + "/") }
-            case .markdown(let n), .other(let n):
-                if n.hasPrefix(".") { out.append(p) }
+            case .folder(".git", _): out.append(p)
+            case .folder(_, let children): out += forbiddenPrefixes(children, prefix: p + "/")
+            case .markdown, .other: break
             }
         }
         return out
+    }
+
+    /// Paths of `.git` folders in the model, at any depth (inside packages and links nothing is listed anyway).
+    static func gitFolders(_ nodes: [ModelNode], prefix: String = "") -> [String] {
+        var out: [String] = []
+        for node in nodes {
+            let p = prefix + node.name
+            if case .folder(let n, let children) = node {
+                if n == ".git" { out.append(p) } else { out += gitFolders(children, prefix: p + "/") }
+            }
+        }
+        return out
+    }
+
+    /// Listed paths with a hidden name (a name starting with `.`) in them, from the expected listing.
+    static func hiddenPaths(_ items: [Expected]) -> [String] {
+        flatten(items).filter { $0.split(separator: "/").contains { $0.hasPrefix(".") } }
     }
 }

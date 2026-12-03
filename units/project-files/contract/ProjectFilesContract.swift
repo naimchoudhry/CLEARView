@@ -101,10 +101,19 @@ nonisolated public protocol ProjectFileReading: Sendable {
     func read(_ url: URL) async throws(ProjectFilesError) -> String
 }
 
+/// Tells when a file changes on disk (project-files, Requirement 6). Watching runs off the main actor.
+nonisolated public protocol ProjectFileWatching: Sendable {
+    /// One element for each change to the file at `url` made after this returns, until the task iterating it is
+    /// cancelled, which ends it (project-files#6.1–#6.3). It watches the path: a file moved into its place is
+    /// watched from then on.
+    func changes(of url: URL) -> AsyncStream<Void>
+}
+
 /// The entry point the evidence and `app/` call: `public enum ProjectFilesUnit: ProjectFilesEntryPoint` in `src/`.
 public protocol ProjectFilesEntryPoint {
     static func makeScanner() -> any ProjectScanning
     static func makeReader() -> any ProjectFileReading
+    static func makeWatcher() -> any ProjectFileWatching
     /// Whether a file name is a Markdown file's name (project-files#1.1).
     static func isMarkdownFileName(_ name: String) -> Bool
 }

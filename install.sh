@@ -23,24 +23,33 @@ if pgrep -xq CLEARView; then
   sleep 1
 fi
 
-# Only the copy into /Applications uses sudo, and only when this account can't replace the app itself.
+# Only the move into /Applications uses sudo, and only when this account can't replace the app itself.
 SUDO=()
 if [[ ! -w /Applications || ( -e "$DESTINATION" && ! -O "$DESTINATION" ) ]]; then
   echo "Administrator access is needed to update $DESTINATION."
   SUDO=(sudo)
 fi
 
+BUILT="build/Build/Products/Release/$APP_NAME"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
+# The new copy is moved, not copied, so no second CLEARView is left in build/: Spotlight lists every app in the
+# folders it indexes, and macOS can register a leftover copy again, for Open With and `open -a`, after it has been
+# unregistered. Xcode registers the build copy as it builds, so unregister it while it's still there. The next build
+# makes a new one. It's moved in beside the old copy first, under a name that isn't an app's, so a move that fails
+# leaves the installed app as it was.
 echo "Installing to $DESTINATION…"
+STAGED="$DESTINATION.new"
+"$LSREGISTER" -u "$BUILT" 2>/dev/null || true
+$SUDO rm -rf "$STAGED"
+$SUDO mv "$BUILT" "$STAGED"
 $SUDO rm -rf "$DESTINATION"
-$SUDO ditto "build/Build/Products/Release/$APP_NAME" "$DESTINATION"
-# ditto keeps the build's dates, and Xcode leaves the bundle's own date alone when only a resource such as the icon
+$SUDO mv "$STAGED" "$DESTINATION"
+# The build's dates come with it, and Xcode leaves the bundle's own date alone when only a resource such as the icon
 # changes. The Dock keeps showing its cached icon for an app whose date hasn't changed, so give the new copy a new one.
 $SUDO touch "$DESTINATION"
 
-# Make Finder and Launch Services pick up the new copy and its icon, and forget the build copy, so Open With and
-# `open -a CLEARView` don't launch it instead.
-LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-"$LSREGISTER" -u "build/Build/Products/Release/$APP_NAME" 2>/dev/null || true
+# Make Finder and Launch Services pick up the new copy and its icon.
 "$LSREGISTER" -f "$DESTINATION"
 
 echo "Done. Open CLEARView from Applications, Launchpad or Spotlight."

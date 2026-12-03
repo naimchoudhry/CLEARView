@@ -16,12 +16,16 @@ time_limit: 60
 
 CLEARView's one window: a sidebar listing the opened folder's Markdown files (project-files) and, beside it, the
 selected file rendered (markdown-view). This spec covers launching, opening a folder or a single file, selecting,
-folders opening and closing, what the window shows when there is nothing to show, and the window's title.
+folders opening and closing, what the window shows when there is nothing to show, the window's title, showing a
+file's changes, and editing a file in Markdown Studio.
 
 The window's state is held by the viewer model (`ViewerModeling`), which the window's views show. Examples drive
-the model made by `ViewerWindowEntryPoint.makeModel(scanner:reader:)` with a scanner and a reader under the test's
-control. "Opening X" means `open([X])` and waiting for the task it returns; "selecting X" means `select(X)` and
-waiting likewise. Trees are written as in project-files; `/tmp/P` stands for a folder.
+the model made by `ViewerWindowEntryPoint.makeModel(scanner:reader:watcher:editor:)` with a scanner, a reader, a
+file watcher and an editor under the test's control; `makeModel(scanner:reader:)` makes one that watches nothing
+and finds no Markdown Studio. "Opening X" means `open([X])` and waiting for the task it returns; "selecting X"
+means `select(X)` and waiting likewise; "the watcher reports X" means that the sequence the model got from
+`changes(of:)` for X's URL yields a report, and the model has acted on it. Trees are written as in project-files;
+`/tmp/P` stands for a folder.
 
 Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
 
@@ -181,6 +185,28 @@ Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
   - Example: selecting nil → `detail` is `.message` with title "No File Selected", text "Select a file in the
     sidebar.", and no Open… button.
 
+- [5.8] WHILE a file is selected, THE Viewer SHALL watch it (project-files, Requirement 6), and WHEN the watcher
+  reports that it changed, SHALL read it again and show it as it does when the file is selected (5.3, 5.6), leaving
+  the selection, the sidebar and its folders as they are.
+  - Must not: watch, read or show a file that is no longer selected, or watch anything while no file is selected.
+  - Example: `a.md` selected (the reader returned "one"); the reader now returns "two", and the watcher reports
+    `a.md` → `detail` is `.document` with "two" at path `a.md`, and the selection is still `a.md`.
+  - Example: `a.md` selected; the reader now throws `.notFound`, and the watcher reports `a.md` → `detail` is the
+    message "Can't Read “a.md”" (5.6); the reader then returns "back", and the watcher reports `a.md` again →
+    `detail` shows "back".
+  - Example: opening `/tmp/P`, whose first file is `README.md` → the model watches `/tmp/P/README.md` only;
+    selecting `b.md` → it has stopped watching `README.md` and watches `/tmp/P/b.md`; selecting nil → it watches
+    nothing.
+  - Example: with `/tmp/A` open and `a.md` selected, opening `/tmp/B` → the model has stopped watching
+    `/tmp/A/a.md`.
+  - Example: `a.md` selected, then `b.md` (the reader returned "B"); a report for `a.md` then → the reader isn't
+    asked for `a.md` again, and `detail` still shows "B".
+  - Example: in the running app, a change saved to the shown file by another app shows within 2 seconds, scrolled
+    where it was (markdown-view#1.9). (Checked by hand in the running app.)
+  - Decided: 2026-12-03. The owner asked (2026-12-03) for the shown file to update as it's edited, such as in
+    Markdown Studio (Requirement 8). Only the selected file is watched: the sidebar isn't scanned again when files
+    are added or removed.
+
 ### Requirement 6: Title
 
 - [6.1] THE Viewer SHALL title the window with the project's name (project-files#4.1) while a folder is open; with
@@ -227,3 +253,42 @@ Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
     other key.
   - Decided: 2026-12-02. CLEARView only reads; the sandbox makes sure it can't change a file, and the network is
     for web images (markdown-view#3.2).
+
+### Requirement 8: Editing in Markdown Studio
+
+- [8.1] WHILE Markdown Studio is installed (8.4), THE Viewer SHALL show an “Edit in Markdown Studio” button at the
+  right-hand end of the window's toolbar, above the detail pane, which can be pressed only while a file is shown in
+  the detail pane.
+  - Must not: show the button while Markdown Studio isn't installed.
+  - Example: with an editor that says Markdown Studio is installed: a new model → `editButton` is `.disabled`;
+    opening a folder whose first file `README.md` is read → `.enabled`; the reader throwing `.notFound` for it
+    instead → `.disabled`; while a folder is loading → `.disabled`.
+  - Example: with an editor that says it isn't installed → `editButton` is `.hidden`, whatever is shown.
+  - Example: in the running app, with Markdown Studio installed, the toolbar shows the button at its right-hand
+    end, with a pencil symbol and the words "Edit in Markdown Studio", dimmed while no file is shown. (Checked by
+    hand in the running app.)
+
+- [8.2] WHEN the user presses the button, THE Viewer SHALL ask Markdown Studio to open the file shown in the detail
+  pane, where it can be edited and saved.
+  - Must not: ask while no file is shown, or for any file but the shown one.
+  - Example: `specs/a/requirements.md` shown, from `/tmp/P` → `editInMarkdownStudio()` asks the editor once to open
+    `file:///tmp/P/specs/a/requirements.md`.
+  - Example: nothing open, or the message "Can't Read “a.md”" shown → `editInMarkdownStudio()` doesn't ask the
+    editor.
+  - Example: in the running app, pressing the button opens the file in Markdown Studio, which comes to the front;
+    an edit saved there shows in CLEARView (5.8). (Checked by hand in the running app.)
+
+- [8.3] WHEN Markdown Studio can't open the file, THE Viewer SHALL say so in an alert naming the file, with the
+  reason the editor gives.
+  - Example: the editor throws an error whose `localizedDescription` is "The application can't be opened." for
+    `a.md` → `alert` is a message titled "Can't Open “a.md” in Markdown Studio", with that text and no Open…
+    button; setting `alert` to nil dismisses it.
+
+- [8.4] THE Viewer SHALL count Markdown Studio as installed while macOS knows an app with Markdown Studio's bundle
+  identifier, `com.example.MarkdownStudio`, checking when the model is made and each time a file is shown.
+  - Example: `makeMarkdownStudioEditor().isAvailable` → true exactly when
+    `NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.example.MarkdownStudio")` finds an app.
+  - Example: an editor that says Markdown Studio isn't installed when the model is made, and then that it is →
+    `editButton` stays `.hidden` until a file is next shown, then `.enabled`.
+  - Decided: 2026-12-03. Markdown Studio 2.0 still has the placeholder bundle identifier
+    `com.example.MarkdownStudio`; this clause changes with it. Asked for by the owner (2026-12-03).

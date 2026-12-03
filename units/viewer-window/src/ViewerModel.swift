@@ -18,8 +18,13 @@
 // clear-implements: viewer-window#5.5
 // clear-implements: viewer-window#5.6
 // clear-implements: viewer-window#5.7
+// clear-implements: viewer-window#5.8
 // clear-implements: viewer-window#6.1
 // clear-implements: viewer-window#6.2
+// clear-implements: viewer-window#8.1
+// clear-implements: viewer-window#8.2
+// clear-implements: viewer-window#8.3
+// clear-implements: viewer-window#8.4
 import Foundation
 import MarkdownViewContract
 import Observation
@@ -34,23 +39,40 @@ final class ViewerModel: ViewerModeling {
     private(set) var expandedFolders: Set<String> = []
     private(set) var detail: ViewerDetail = .message(ViewerMessages.nothingOpen)
     var isOpenPanelShown = false
+    var alert: ViewerMessage?
+    /// Whether Markdown Studio was installed when last checked: when the model was made, and each time a file was
+    /// shown.
+    private var markdownStudioIsInstalled: Bool
 
     @ObservationIgnored private let scanner: any ProjectScanning
     @ObservationIgnored private let reader: any ProjectFileReading
+    @ObservationIgnored private let watcher: any ProjectFileWatching
+    @ObservationIgnored private let editor: any ViewerFileEditing
     @ObservationIgnored private var hasBeenAskedToOpen = false
     /// Each open and each read gets a number; a result whose number is no longer the latest is never shown.
     @ObservationIgnored private var openNumber = 0
     @ObservationIgnored private var readNumber = 0
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var readTask: Task<Void, Never>?
+    @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var openedURL: URL?
     @ObservationIgnored private var accessedURL: URL?
     @ObservationIgnored private var listedFiles: [String: ProjectFile] = [:]
     @ObservationIgnored private var listedFolders: Set<String> = []
 
-    init(scanner: any ProjectScanning, reader: any ProjectFileReading) {
+    init(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching,
+         editor: any ViewerFileEditing) {
         self.scanner = scanner
         self.reader = reader
+        self.watcher = watcher
+        self.editor = editor
+        markdownStudioIsInstalled = editor.isAvailable
+    }
+
+    var editButton: ViewerEditButton {
+        guard markdownStudioIsInstalled else { return .hidden }
+        if case .document = detail { return .enabled }
+        return .disabled
     }
 
     var windowTitle: String {
@@ -91,6 +113,7 @@ final class ViewerModel: ViewerModeling {
         openedURL = url
         state = .loading(url)
         selection = nil
+        watch(nil)
         expandedFolders = []
         listedFiles = [:]
         listedFolders = []
@@ -116,12 +139,14 @@ final class ViewerModel: ViewerModeling {
             readTask?.cancel()
             readNumber += 1
             selection = nil
+            watch(nil)
             detail = .message(tree.items.isEmpty ? ViewerMessages.noMarkdownFiles(openedURL ?? tree.root)
                                                  : ViewerMessages.noFileSelected)
             return Task {}
         }
         guard let file = listedFiles[relativePath] else { return Task {} }
         selection = relativePath
+        watch(file)
         return read(file)
     }
 
@@ -138,7 +163,21 @@ final class ViewerModel: ViewerModeling {
         guard case .open = state, let file = listedFiles[relativePath] else { return Task {} }
         expandedFolders.formUnion(Self.folders(holding: relativePath))
         selection = relativePath
+        watch(file)
         return read(file)
+    }
+
+    @discardableResult func editInMarkdownStudio() -> Task<Void, Never> {
+        guard editButton == .enabled, case .document(let document) = detail,
+              let file = listedFiles[document.relativePath]
+        else { return Task {} }
+        return Task {
+            do {
+                try await editor.edit(file.url)
+            } catch {
+                alert = ViewerMessages.cantEdit(file, error)
+            }
+        }
     }
 
     private func present(_ tree: ProjectTree) async {
@@ -150,10 +189,12 @@ final class ViewerModel: ViewerModeling {
         }
         selection = first.relativePath
         expandedFolders = Self.folders(holding: first.relativePath)
+        watch(first)
         await read(first).value
     }
 
-    /// Reads the file now; only the latest read's result is shown.
+    /// Reads the file now; only the latest read's result is shown. Each file shown checks again whether Markdown
+    /// Studio is installed.
     private func read(_ file: ProjectFile) -> Task<Void, Never> {
         readTask?.cancel()
         readNumber += 1
@@ -162,6 +203,7 @@ final class ViewerModel: ViewerModeling {
             do throws(ProjectFilesError) {
                 let text = try await reader.read(file.url)
                 guard number == readNumber else { return }
+                markdownStudioIsInstalled = editor.isAvailable
                 detail = .document(MarkdownDocument(text: text, relativePath: file.relativePath))
             } catch {
                 guard number == readNumber else { return }
@@ -170,6 +212,20 @@ final class ViewerModel: ViewerModeling {
         }
         readTask = task
         return task
+    }
+
+    /// Watches the selected file, and only that file, reading it again each time it changes.
+    private func watch(_ file: ProjectFile?) {
+        watchTask?.cancel()
+        watchTask = nil
+        guard let file else { return }
+        let changes = watcher.changes(of: file.url)
+        watchTask = Task { [weak self] in
+            for await _ in changes {
+                guard let self, selection == file.relativePath else { return }
+                await read(file).value
+            }
+        }
     }
 
     private func index(_ items: [ProjectItem]) {
@@ -227,5 +283,10 @@ enum ViewerMessages {
         let text = error == .unreadable ? "CLEARView doesn't have permission to read it."
                                         : "It may have been moved or deleted since the folder was opened."
         return ViewerMessage(title: "Can't Read “\(file.name)”", text: text, offersOpenButton: false)
+    }
+
+    static func cantEdit(_ file: ProjectFile, _ error: any Error) -> ViewerMessage {
+        ViewerMessage(title: "Can't Open “\(file.name)” in Markdown Studio", text: error.localizedDescription,
+                      offersOpenButton: false)
     }
 }

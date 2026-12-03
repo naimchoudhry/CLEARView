@@ -1,6 +1,7 @@
 // clear-implements: markdown-view#1.1
-// clear-implements: markdown-view#1.4
 // clear-implements: markdown-view#1.7
+// clear-implements: markdown-view#1.8
+// clear-implements: markdown-view#1.9
 // clear-implements: markdown-view#2.3
 // clear-implements: markdown-view#3.1
 // clear-implements: markdown-view#4.2
@@ -29,8 +30,13 @@ final class MarkdownPage: NSObject, MarkdownPageHosting {
     fileprivate(set) var pageHasLoaded = false
     private var isLoaded = false
     private var loadWaiters: [CheckedContinuation<Void, Never>] = []
+    /// The path and opened folder of the document the page shows: links resolve from it, and a new version of it keeps
+    /// the reader's place.
     private var shownDocumentPath = ""
+    private var shownDocumentRoot: URL?
+    private var hasShownDocument = false
     private var lastRequestedDocument: MarkdownDocument?
+    private var lastRequestedRoot: URL?
     private var renderingChain: Task<Void, Never>?
     private let relay = MarkdownPageRelay()
 
@@ -60,31 +66,43 @@ final class MarkdownPage: NSObject, MarkdownPageHosting {
         await withCheckedContinuation { loadWaiters.append($0) }
     }
 
-    /// Shows documents in the order they were asked for, each once the page has loaded.
     func show(_ document: MarkdownDocument) async {
+        await enqueue(document).value
+    }
+
+    /// For the SwiftUI view, which asks again whenever it updates: the same document from the same folder again
+    /// leaves the page as it is, scrolled where the reader left it.
+    func showIfChanged(_ document: MarkdownDocument) {
+        guard document != lastRequestedDocument || configuration.root != lastRequestedRoot else { return }
+        enqueue(document)
+    }
+
+    /// Shows documents in the order they were asked for, each once the page has loaded.
+    @discardableResult private func enqueue(_ document: MarkdownDocument) -> Task<Void, Never> {
         lastRequestedDocument = document
+        lastRequestedRoot = configuration.root
         let previous = renderingChain
         let rendering = Task {
             await previous?.value
             await render(document)
         }
         renderingChain = rendering
-        await rendering.value
-    }
-
-    /// For the SwiftUI view, which asks again whenever it updates: the same document again leaves the page as it
-    /// is, scrolled where the reader left it.
-    func showIfChanged(_ document: MarkdownDocument) {
-        guard document != lastRequestedDocument else { return }
-        Task { await show(document) }
+        return rendering
     }
 
     private func render(_ document: MarkdownDocument) async {
         await waitUntilLoaded()
+        // The same file again, from the same folder, is a new version of it: the reader stays where they were.
+        // Another file starts at the top.
+        let root = configuration.root
+        let keepsPlace = hasShownDocument && document.relativePath == shownDocumentPath && root == shownDocumentRoot
         shownDocumentPath = document.relativePath
+        shownDocumentRoot = root
+        hasShownDocument = true
         _ = try? await webView.callAsyncJavaScript(
-            "return window.clearView.show(markdown, base)",
-            arguments: ["markdown": document.text, "base": Self.baseAddress(forDocumentAt: document.relativePath)],
+            "return window.clearView.show(markdown, base, keepPlace)",
+            arguments: ["markdown": document.text, "base": Self.baseAddress(forDocumentAt: document.relativePath),
+                        "keepPlace": keepsPlace],
             in: nil, contentWorld: .page)
     }
 
