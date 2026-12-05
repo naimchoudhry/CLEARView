@@ -1,0 +1,84 @@
+{
+  "spec": "web-content-safety",
+  "tier": 2,
+  "clear": "1.3",
+  "command": "0.2.0",
+  "written_at": "2026-12-05T18:08:23Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738",
+  "fingerprints": {
+    "spec": "dc0064d05b14",
+    "contract": "ac8cf36cf63c",
+    "evidence": "18f7c59cc707",
+    "units": "0506a49fdb68",
+    "environment": "0665ce26b82e"
+  },
+  "seed": 25797995215969,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 8,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "NOT RUN",
+      "tests": 5,
+      "lines": 4,
+      "notes": "needs app"
+    },
+    {
+      "id": "2.2",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 3,
+      "notes": "needs app"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "NOT RUN",
+      "tests": 1,
+      "lines": 2,
+      "notes": "needs app"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    }
+  ],
+  "findings": [
+    "CV-1.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d73",
+  "release": "blocked until 2.1, 2.2, 2.4 pass where their needs are met, or a person checks them by hand"
+}
