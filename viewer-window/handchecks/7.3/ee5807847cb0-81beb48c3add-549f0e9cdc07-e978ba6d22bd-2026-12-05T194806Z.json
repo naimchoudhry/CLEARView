@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "7.3",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:06Z",
+  "note": "Beta dropped on the Dock icon opened; Open With \u25b8 CLEARView opened Single note.md; double-clicking it opened its usual app",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
