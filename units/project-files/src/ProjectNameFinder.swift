@@ -1,5 +1,6 @@
 // clear-implements: project-files#4.1
 // clear-implements: project-files#4.2
+// clear-implements: project-files#7.1
 import Foundation
 
 /// Names a scanned folder's project from what the folder itself holds, never its subfolders.

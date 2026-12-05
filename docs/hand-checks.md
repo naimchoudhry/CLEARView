@@ -49,8 +49,8 @@ not a record: only your own check counts.
   only one item, and which file types can be chosen, were not tried.
 
 **viewer-window#1.2: launched by Finder**
-- Check: quit CLEARView, then open a folder with it from Finder (Open With). The folder opens, and the open panel
-  never appears, not even briefly.
+- Check: quit CLEARView, then in Finder drag a folder onto CLEARView in Applications (Finder offers no Open With
+  for folders). The folder opens, and the open panel never appears, not even briefly.
 - Seen: a cold `open -a` on a folder, watched every 15 ms. The window came up on the folder, and no open panel
   window appeared.
 
@@ -93,9 +93,12 @@ not a record: only your own check counts.
   "Can't Read “guide.md”" and pressable again when the file came back. "No File Selected" was not tried.
 
 **viewer-window#8.2: editing in Markdown Studio**
-- Check: press the button. Markdown Studio opens the shown file and comes to the front.
+- Check: open a folder from the open panel, select a file and press the button. Markdown Studio opens the shown file
+  and comes to the front, without "Locked" under its name.
 - Check: change the file there and save it. CLEARView shows the change.
-- Seen: Markdown Studio opened the file and saved an edit to it, and CLEARView then showed the new heading.
+- Seen: Markdown Studio saved an edit to a file from a folder opened with `open`, and CLEARView then showed the new
+  heading. A folder chosen in the open panel wasn't tried; on 2026-12-05 the owner's check found its files opened
+  Locked in Markdown Studio, which CV-3 fixed (7.6).
 
 ### The window and the app
 
@@ -192,6 +195,22 @@ not a record: only your own check counts.
    - Repeat for `markdown-view` and `viewer-window`.
    - Run it again with `--as product` for project-files and viewer-window.
    - Then approve Gate 2, the evidence, for project-files and viewer-window.
+
+   Then CV-3 (read-write access, so Markdown Studio can save). Read the open questions in
+   `specs/viewer-window/deltas/CV-3-supersede.md`. If you agree, approve it for viewer-window as spec and as product
+   (Gate 1), then as evidence (Gate 2):
+
+   ```bash
+   clear/bin/clear approve CV-3 --spec viewer-window --as spec --gate 1
+   ```
+
+   Then CV-4 (CLEARView never changes a file). Read the open questions in `specs/project-files/deltas/CV-4-add.md`
+   and `specs/markdown-view/deltas/CV-4-add.md`. If you agree, approve it for project-files as spec and as product,
+   and for markdown-view as spec (Gate 1), then for project-files as evidence (Gate 2):
+
+   ```bash
+   clear/bin/clear approve CV-4 --spec project-files --as spec --gate 1
+   ```
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch, which
    `clear` creates with the first record:

@@ -14,5 +14,12 @@ vendored:
         upstream: units/syntax-colouring/src/Resources/syntax.js
         sha256: 93211c12875ee89053114370f1d47bc31ba9f0552d7b4fa90e9da5f62e72503f
     policy: copied unmodified; any update is a delta that names the new upstream version
+    hand_written:   # the package around the scripts, written for CLEARView; pinned too, so a change needs a delta
+      vendor/Package.swift:
+        upstream: none (the vendor package's manifest)
+        sha256: 5b0b967adb2c1d5fa323c2fe5f61de87fb7b68b4363abf8da8a4a9bdf6ba46ff
+      vendor/MarkdownStudioScripts/MarkdownStudioScripts.swift:
+        upstream: none (hands markdown-view the two scripts through the package's Bundle.module)
+        sha256: 7dcf33eee1fe99a95b6ef08b4a3d04c0f01608e0276ee3841edfae92f4aa741e
 policy:
   apple_sdk_updates: approved-by-policy   # when the evidence still passes

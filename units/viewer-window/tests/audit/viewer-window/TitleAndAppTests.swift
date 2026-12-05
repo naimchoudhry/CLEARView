@@ -152,8 +152,8 @@ func openButtonInWindow() {}
       .disabled("NOT RUN: needs app: quit CLEARView, then open a folder with it from Finder (Open With) or `open -a CLEARView <folder>`; the folder opens and the open panel never appears, not even briefly"))
 func launchedToOpenNoPanelInApp() {}
 
-// clear-clause: viewer-window#7.5
-@Test("viewer-window#7.5: the entitlements are exactly sandbox, user-selected read-only and network client")
+// clear-clause: viewer-window#7.6, viewer-window#8.2
+@Test("viewer-window#7.6: the entitlements are exactly sandbox, user-selected read-write and network client")
 func entitlements() throws {
     // Walk up from this file to the repository root, which holds Support/CLEARView.entitlements.
     var dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -164,19 +164,19 @@ func entitlements() throws {
         dir = dir.deletingLastPathComponent()
     }
     guard let file else {
-        Issue.record("clause 7.5: Support/CLEARView.entitlements not found above \(#filePath)")
+        Issue.record("clause 7.6: Support/CLEARView.entitlements not found above \(#filePath)")
         return
     }
     let data = try Data(contentsOf: file)
     let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
     guard let dict = plist as? [String: Any] else {
-        Issue.record("clause 7.5: expected the entitlements to be a dictionary, got \(describe(plist))")
+        Issue.record("clause 7.6: expected the entitlements to be a dictionary, got \(describe(plist))")
         return
     }
-    let expectedKeys: Set<String> = ["com.apple.security.app-sandbox", "com.apple.security.files.user-selected.read-only",
+    let expectedKeys: Set<String> = ["com.apple.security.app-sandbox", "com.apple.security.files.user-selected.read-write",
                                      "com.apple.security.network.client"]
-    #expect(Set(dict.keys) == expectedKeys, "clause 7.5: expected exactly \(expectedKeys.sorted()), got \(dict.keys.sorted())")
+    #expect(Set(dict.keys) == expectedKeys, "clause 7.6: expected exactly \(expectedKeys.sorted()), got \(dict.keys.sorted())")
     for key in expectedKeys {
-        #expect((dict[key] as? Bool) == true, "clause 7.5: expected \(key) true, got \(describe(dict[key] as Any))")
+        #expect((dict[key] as? Bool) == true, "clause 7.6: expected \(key) true, got \(describe(dict[key] as Any))")
     }
 }

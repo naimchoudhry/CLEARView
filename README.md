@@ -98,8 +98,9 @@ refuses anything outside it.
 The shown file is watched by a Swift task that compares the file's `stat` (device, inode, size and modification
 time) twice a second, so a save, an editor's atomic replace, a delete or a move is seen within a second. The page
 then swaps in the new text and keeps its scroll offset. The Edit in Markdown Studio button finds Markdown Studio by
-its bundle identifier with `NSWorkspace` and asks it to open the file; macOS gives Markdown Studio access to the file
-it's asked to open, so it can save it.
+its bundle identifier with `NSWorkspace` and asks it to open the file. Markdown Studio is sandboxed too, and macOS
+gives it the same access to the file that CLEARView has. So CLEARView's sandbox gives it read-write access to what
+you open, though it never writes, and Markdown Studio can save the file.
 
 ### Built under CLEAR
 

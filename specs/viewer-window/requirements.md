@@ -246,13 +246,17 @@ Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
     above "No Folder Open"; the selected row in the sidebar is the accent colour. (Checked by hand in the running
     app.)
 
-- [7.5] THE App SHALL run in the App Sandbox, with read-only access to the folders and files the user opens and
+- [7.5] SUPERSEDED by 7.6 on 2026-12-05 (delta CV-3)
+
+- [7.6] THE App SHALL run in the App Sandbox, with read-write access to the folders and files the user opens and
   outgoing network connections, and no other entitlement.
   - Example: `Support/CLEARView.entitlements` → `com.apple.security.app-sandbox` true,
-    `com.apple.security.files.user-selected.read-only` true, `com.apple.security.network.client` true, and no
+    `com.apple.security.files.user-selected.read-write` true, `com.apple.security.network.client` true, and no
     other key.
-  - Decided: 2026-12-02. CLEARView only reads; the sandbox makes sure it can't change a file, and the network is
-    for web images (markdown-view#3.2).
+  - Decided: 2026-12-05. CLEARView only reads, but Markdown Studio is sandboxed too, and macOS gives it no more
+    access to a file CLEARView hands it (8.2) than CLEARView has. With read-only access, a file from a folder chosen
+    in the open panel opened Locked in Markdown Studio. The network is for web images (markdown-view#3.2). Asked
+    for by the owner (2026-12-05).
 
 ### Requirement 8: Editing in Markdown Studio
 

@@ -15,6 +15,7 @@
 // clear-implements: project-files#3.4
 // clear-implements: project-files#3.5
 // clear-implements: project-files#4.3
+// clear-implements: project-files#7.1
 import Foundation
 import ProjectFilesContract
 

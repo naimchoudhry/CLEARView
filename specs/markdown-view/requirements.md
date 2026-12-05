@@ -200,3 +200,15 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     once, and the opener nothing.
   - Example: clicking `[i](#intro)` → neither receives anything.
   - Example: with no opener in the configuration, an `.external` address opens with the system (`NSWorkspace`).
+
+### Requirement 5: Reading only
+
+- [5.1] WHEN a document is shown and its page loads files from the opened folder, THE Markdown_View SHALL leave
+  every file and folder in it as it was.
+  - Must not: create, change, move or delete a file or folder, or change its permissions.
+  - Example: root `/tmp/P` holding `docs/guide.md` and `docs/img/a.png`; showing `docs/guide.md` with
+    "![a](img/a.png)" until the image loads (3.1) → `/tmp/P` holds the same items, each with the same size,
+    contents, modification date and permissions.
+  - Decided: 2026-12-05. CLEARView has read-write access to what the user opens (viewer-window#7.6), so that
+    Markdown Studio can save a file CLEARView hands it, and the sandbox no longer makes sure CLEARView doesn't
+    change a file. Asked for by the owner (2026-12-05).

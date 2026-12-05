@@ -262,3 +262,15 @@ task of its own; a report is one element of that sequence.
 
 - [6.3] WHEN the task watching a file is cancelled, THE File_Watcher SHALL stop watching it and end the sequence.
   - Example: cancelling the task iterating `changes(of: /tmp/P/a.md)` → its `for await` loop ends within 1 second.
+
+### Requirement 7: Reading only
+
+- [7.1] WHEN a folder is scanned, a file is read or a file is watched, THE Project_Scanner, File_Reader and
+  File_Watcher SHALL leave every file and folder as it was.
+  - Must not: create, change, move or delete a file or folder, or change its permissions.
+  - Example: `/tmp/P` holding `README.md`, `docs/guide.md`, `.kiro/steering/product.md`, `notes.txt`,
+    `App.xcodeproj/` and `Package.swift`; scanning `/tmp/P`, reading each listed file and watching each for 1
+    second → `/tmp/P` holds the same items, each with the same size, contents, modification date and permissions.
+  - Decided: 2026-12-05. CLEARView has read-write access to what the user opens (viewer-window#7.6), so that
+    Markdown Studio can save a file CLEARView hands it, and the sandbox no longer makes sure CLEARView doesn't
+    change a file. Asked for by the owner (2026-12-05).
