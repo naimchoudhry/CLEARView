@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "5.8",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:04Z",
+  "note": "an edit saved in Markdown Studio showed within 2 seconds, still scrolled to about paragraph 40; renamed away it showed Can't Read, renamed back it showed again",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
