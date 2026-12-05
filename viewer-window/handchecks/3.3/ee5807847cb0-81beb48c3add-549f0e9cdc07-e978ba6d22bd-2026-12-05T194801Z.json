@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "3.3",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:01Z",
+  "note": "Empty, with no Markdown files: a document with a question mark, No Markdown Files and an Open\u2026 button",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
