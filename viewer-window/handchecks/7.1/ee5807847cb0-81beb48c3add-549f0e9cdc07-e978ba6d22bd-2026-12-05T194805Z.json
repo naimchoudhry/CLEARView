@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "7.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:05Z",
+  "note": "File \u25b8 Open\u2026 replaced what was shown with no second window; closing the window quit CLEARView",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
