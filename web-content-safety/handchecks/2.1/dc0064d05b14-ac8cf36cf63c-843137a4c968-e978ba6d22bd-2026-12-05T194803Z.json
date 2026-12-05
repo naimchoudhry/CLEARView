@@ -1,0 +1,10 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:03Z",
+  "note": "right-click menus on a link, an image and text offered no Reload, Back or Forward; the pane stayed on the document",
+  "key": "dc0064d05b14-ac8cf36cf63c-843137a4c968-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
