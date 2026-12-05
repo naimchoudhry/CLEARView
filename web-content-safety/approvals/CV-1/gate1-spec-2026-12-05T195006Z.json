@@ -1,0 +1,13 @@
+{
+  "ticket": "CV-1",
+  "spec": "web-content-safety",
+  "tier": 2,
+  "gate": 1,
+  "role": "spec",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:50:06Z",
+  "intent": "dc0064d05b14-ac8cf36cf63c",
+  "evidence": "9cdfb59a3e1f",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738",
+  "note": "File server and crash reload: keep as is"
+}
