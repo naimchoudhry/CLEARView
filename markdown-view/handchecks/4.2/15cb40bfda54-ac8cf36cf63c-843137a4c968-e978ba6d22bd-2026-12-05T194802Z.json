@@ -1,0 +1,10 @@
+{
+  "spec": "markdown-view",
+  "clause": "4.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:02Z",
+  "note": "clicking https links opened example.com in my browser; nothing else opened and CLEARView stayed on the document",
+  "key": "15cb40bfda54-ac8cf36cf63c-843137a4c968-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
