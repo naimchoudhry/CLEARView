@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "8.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:04Z",
+  "note": "pencil and Edit in Markdown Studio at the right of the toolbar; dimmed under Can't Read and No File Selected, pressable while a file was shown",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
