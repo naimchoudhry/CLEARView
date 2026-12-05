@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "1.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:05Z",
+  "note": "with CLEARView quit, dragged Alpha onto CLEARView in Applications: Alpha opened and the open panel never appeared",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
