@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "3.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:01Z",
+  "note": "Locked, which can't be read: a warning triangle, Can't Open \u201cLocked\u201d and an Open\u2026 button",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
