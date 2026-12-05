@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "7.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-05T19:48:06Z",
+  "note": "opened at 1100 \u00d7 760 with a 260-point sidebar; smallest 640 \u00d7 452 (400 of content plus the toolbar); sidebar stops at about 180 and 420; coral selected row, lighter in dark; frosted-panes icon; each message's symbol as listed",
+  "key": "ee5807847cb0-81beb48c3add-549f0e9cdc07-e978ba6d22bd",
+  "head": "875e493229336ecb5200b35906aaaf713c14d738"
+}
