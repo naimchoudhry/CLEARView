@@ -1,0 +1,10 @@
+{
+  "spec": "view-options",
+  "clause": "4.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-06T15:50:09Z",
+  "note": "Checked by hand in the installed app, 1.1 (2)",
+  "key": "470d2e0b96b1-29072faf5216-259480406907-9cf4c889da44",
+  "head": "a4ebecc43bbdade834e413e58d56e31179985039"
+}
