@@ -26,8 +26,8 @@ func menuHasNoStandardHelpItem() {
 
 // clear-clause: help#1.1
 // clear-needs: app
-@Test("help#1.1: in the running app the Help menu shows these items with a divider before What is CLEAR? and Version History, ⌘? opens the guide",
-      .disabled("NOT RUN: needs app: open the Help menu: CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, What is CLEAR?, Version History, with the divider between Keyboard Shortcuts and What is CLEAR? and none elsewhere, and no CLEARView Help item; press ⌘? and the guide opens"))
+@Test("help#1.1: in the running app the Help menu shows these items with a divider between Keyboard Shortcuts and What is CLEAR?, ⌘? opens the guide",
+      .disabled("NOT RUN: needs app: open the Help menu: CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, What is CLEAR?, Version History, with the one divider between Keyboard Shortcuts and What is CLEAR? (none above CLEARView Guide, none between What is CLEAR? and Version History), and no CLEARView Help item; press ⌘? and the guide opens"))
 func menuInRunningApp() {}
 
 // clear-clause: help#1.2

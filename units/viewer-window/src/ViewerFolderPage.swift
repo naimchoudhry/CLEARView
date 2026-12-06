@@ -202,7 +202,8 @@ enum ViewerMarkdownEscaping {
     /// The characters that could start Markdown inside a line.
     private static let special: Set<Character> = ["\\", "`", "*", "_", "[", "]", "<", ">", "&", "~", "|", "#"]
 
-    /// Plain text: a backslash before each special character.
+    /// Plain text: a backslash before each special character, and before the `:` of each `http://` and `https://` and
+    /// the `.` of each `www.`, which the renderer would otherwise make a link of.
     static func plain(_ text: String) -> String {
         var escaped = ""
         for character in text {
@@ -210,6 +211,9 @@ enum ViewerMarkdownEscaping {
             escaped.append(character)
         }
         return escaped
+            .replacingOccurrences(of: "http://", with: "http\\://")
+            .replacingOccurrences(of: "https://", with: "https\\://")
+            .replacingOccurrences(of: "www.", with: "www\\.")
     }
 
     /// Text whose code spans are written as in Markdown, and a backtick outside them with a backslash before it (14.3):

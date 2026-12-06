@@ -326,17 +326,15 @@ func whatIsCLEARListHasTwoItems() {
 }
 
 // clear-clause: help#2.7
-@Test("help#2.7: the section says what CLEAR is before the list")
+@Test("help#2.7: the first paragraph after the heading starts with \"CLEAR is \"")
 func whatIsCLEARSaysWhatItIs() {
     let markdown = HelpUnit.guideSection(id: "what-is-clear")?.markdown ?? ""
-    let lines = linesWithoutTrailingBlanks(markdown)
-    let body = lines.dropLast(2).filter { line in
-        let t = line.trimmingCharacters(in: .whitespaces)
-        return !t.isEmpty && !t.hasPrefix("#")
-    }
-    #expect(!body.isEmpty, "clause 2.7: expected prose about CLEAR between the heading and the list, got \(lines.dropLast(2))")
-    #expect(body.joined(separator: " ").contains("CLEAR"), "clause 2.7: expected the prose to name CLEAR, got \(body.joined(separator: " ").prefix(200).debugDescription)")
+    let lines = markdown.components(separatedBy: "\n")
     #expect(lines.first?.hasPrefix("# ") == true, "clause 2.7: expected the section to start with a heading, got \(String(describing: lines.first))")
+    // The first paragraph: the first run of non-blank lines after the heading.
+    let rest = lines.dropFirst().drop { $0.trimmingCharacters(in: .whitespaces).isEmpty }
+    let paragraph = rest.prefix { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " ")
+    #expect(paragraph.hasPrefix("CLEAR is "), "clause 2.7: expected the first paragraph after the heading to start with \"CLEAR is \", got \(paragraph.prefix(80).debugDescription)")
 }
 
 // clear-clause: help#2.7

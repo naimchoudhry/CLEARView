@@ -284,12 +284,12 @@ public protocol ViewerWindowsModeling: AnyObject, Observable {
 }
 
 /// What a tab's pane asks `app/` to show: a document, the opened folder its images come from, and what the page
-/// tells the window (viewer-window#5.4, #13.7, #13.8).
+/// tells the window (viewer-window#5.11, #13.7, #13.8).
 public struct ViewerDocumentRequest {
     public let document: MarkdownDocument
     /// The opened folder: the tree's root.
     public let root: URL
-    /// A link in the document led to this path (viewer-window#5.4).
+    /// A link in the document led to this path (viewer-window#5.11).
     public let onOpenLocalFile: (String) -> Void
     /// The page has loaded and can be searched (markdown-view#6.10).
     public let onFinderReady: (any MarkdownFinding) -> Void

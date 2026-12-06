@@ -105,6 +105,8 @@ search), THE Version_History (the Version History window and page).
   as any web link in a document does (markdown-view#4.2).
   - Example: `guideSection(id: "what-is-clear")?.markdown` ends with a bulleted list of two items: a link whose
     address is the overview's, as written above, then one whose address is the reference's.
+  - Example: in `guideSection(id: "what-is-clear")?.markdown`, the first paragraph after the heading starts with
+    "CLEAR is ".
   - Example: in the running app, clicking either link opens its page in the default browser. (Checked by hand in
     the running app.)
   - Decided: 2026-12-06. The owner asked (2026-12-06) for the Help menu to explain what CLEAR is, and chose a guide

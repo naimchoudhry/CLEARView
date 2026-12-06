@@ -82,3 +82,14 @@ Backward check (`findings/CV-5.md`), as answered in this change:
   implementation tags.
 - Open 7: the contract's comments now cite 6.4 for the modes and 6.5 for regular expressions.
 - The evidence passes with the evidence auditor's new tests (2026-12-05).
+
+Fourth backward check (`findings/CV-5-4.md`), as answered in this change:
+- Flag 1 (2.1's tests removed): not meant. The two tests went missing during the colour-scheme work, which the
+  owner had reverted, and the revert didn't bring them back. The evidence auditor restored them, so 2.1's computed
+  style and its centred column have evidence again.
+- Open 1: as above, the removal wasn't deliberate.
+- Open 2: with 2.1's tests back, a broken `max-width` fails 2.1 itself; `ZoomTests`' check of the column stays an
+  instrument check for 2.4.
+- Open 3: agreed: the colours moved into constants, with the same values.
+- Open 4: as answered for the first check, several clauses on a test's tag line are allowed.
+- The evidence passes with the two tests restored (2026-12-06), so 2.1 has three tests again.

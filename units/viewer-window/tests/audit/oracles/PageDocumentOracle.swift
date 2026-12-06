@@ -5,10 +5,27 @@ import ViewerWindowContract
 nonisolated enum PageDocumentOracle {
     static let escaped: Set<Character> = ["\\", "`", "*", "_", "[", "]", "<", ">", "&", "~", "|", "#"]
 
-    /// A backslash before each of `\ ` * _ [ ] < > & ~ | #` of a name or a path.
+    /// Whether the character at `i` is the `:` of an `http://` or `https://`, or the `.` of a `www.`, so that a bare
+    /// address would start there (viewer-window#14.2).
+    static func startsBareAddress(_ chars: [Character], at i: Int) -> Bool {
+        func before(_ word: String) -> Bool {
+            let w = Array(word)
+            return i >= w.count && Array(chars[(i - w.count)..<i]) == w
+        }
+        if chars[i] == ":" { return i + 2 < chars.count && chars[i + 1] == "/" && chars[i + 2] == "/" && (before("http") || before("https")) }
+        if chars[i] == "." { return before("www") }
+        return false
+    }
+
+    /// A backslash before each of `\ ` * _ [ ] < > & ~ | #` of a name or a path, and before the `:` of each `http://`
+    /// and `https://` and the `.` of each `www.`.
     static func escapeName(_ text: String) -> String {
+        let chars = Array(text)
         var out = ""
-        for c in text { if escaped.contains(c) { out.append("\\") }; out.append(c) }
+        for (i, c) in chars.enumerated() {
+            if escaped.contains(c) || startsBareAddress(chars, at: i) { out.append("\\") }
+            out.append(c)
+        }
         return out
     }
 
@@ -39,7 +56,7 @@ nonisolated enum PageDocumentOracle {
                 if let close { out += String(chars[i..<close]); i = close }
                 else { out += String(repeating: "\\`", count: n); i += n }
             } else {
-                if escaped.contains(c) { out.append("\\") }
+                if escaped.contains(c) || startsBareAddress(chars, at: i) { out.append("\\") }
                 out.append(c); i += 1
             }
         }

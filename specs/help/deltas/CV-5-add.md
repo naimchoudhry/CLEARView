@@ -101,3 +101,25 @@ doesn't change.
   - whether the addresses are compared as written: yes, 2.7's Example now says so;
   - what the links' text and the section's wording must be: neither is fixed, as the guide's prose is content.
 - The evidence passes with the evidence auditor's updated and new tests and hand checks (2026-12-06).
+
+Fourth backward check (`findings/CV-5-4.md`), as answered in this change:
+- Flag 1 (the divider has no test): no test can reach the menu's divider, which SwiftUI draws, so it stays with
+  1.1's hand check, which names it, before What is CLEAR?. The evidence auditor's hand check names it too.
+- Flag 2 (2.7's "say what CLEAR is"): 2.7 now has an Example: the section's first paragraph after its heading
+  starts with "CLEAR is ". The evidence auditor's test checks it.
+- Flag 3 (the guide's folder lines): the guide's Folder pages section now says that in a CLEAR project a spec's
+  line is the start of its requirements, and one of CLEAR's folders with no README has the first sentence of what
+  it's for (viewer-window#14.4).
+- Open 1: the guide, the README, Version History and viewer-window's Requirement 14 now say that the page of each
+  of CLEAR's own folders says what the folder is for (viewer-window#14.5).
+- Open 2: each delta here opens with its reasons ("Why: …"), and a requirements file opens its requirements, so
+  both sentences stand. A spec named `deltas` is left aside.
+- Open 3 (CI): the section describes CLEAR as the CLEAR site does; this project, which has no CI, runs the same
+  checks locally. Left as it is.
+- Open 4: the guide's Tabs, Find in a Tab and Live Updates sections now name folder pages where they apply.
+- Open 5: the hand checks of 1.1 and 2.7 are the person's to record. "With ... hand checks" above means the
+  evidence holds them, not that they were done.
+- Open 6: the radius below names `docs/hand-checks.md`.
+- The evidence passes with the evidence auditor's updated test and hand check (2026-12-06).
+
+Expected radius: help (`GuideContent`, `VersionHistory`), its evidence, and `docs/hand-checks.md`.

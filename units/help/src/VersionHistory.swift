@@ -40,8 +40,8 @@ enum VersionHistory {
     - **Dark Mode:** a menu in the toolbar and View ▸ Dark Mode: On, Off or System Default.
     - **Help:** the CLEARView Guide (⌘?), with a Markdown syntax reference and the keyboard shortcuts, and this Version History.
     - **Large folders:** opening a very large folder, such as a whole disk, offers Cancel after 5 seconds.
-    - **CLEAR's folders:** in a CLEAR project, the sidebar shows what each of CLEAR's folders is for, with an icon of its own: the rules and roles, the docs and notes, the specs, each spec, its deltas and findings, and the policies.
-    - **Folder pages:** click a folder to see what it holds: each file with the opening sentences of its first paragraph, and each folder inside with a line about it, every name a link. In a CLEAR project, the page first says what the folder is for.
+    - **CLEAR's folders:** in a CLEAR project, each of CLEAR's folders has an icon of its own in the sidebar: the rules and roles, the docs and notes, the specs, each spec, its deltas and findings, and the policies.
+    - **Folder pages:** click a folder to see what it holds: each file with the opening sentences of its first paragraph, and each folder inside with a line about it, every name a link. In a CLEAR project, the page of each of CLEAR's folders first says what it's for.
     - **What is CLEAR?:** Help ▸ What is CLEAR? explains the way of building software that CLEARView is made for, with links to the CLEAR site.
 
     ## 1.0 — December 2026

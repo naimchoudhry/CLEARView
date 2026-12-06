@@ -107,7 +107,7 @@ enum GuideContent {
 
     Click a folder to see what it holds. Its page lists the folder's files, each with the opening sentences of its first paragraph, then the folders inside it, each with a line from its README, or else a count of what it holds. Click a name on the page to show that file or folder.
 
-    In a CLEAR project, a folder's page first says what the folder is for. See **CLEAR Projects**.
+    In a CLEAR project, the page of each of CLEAR's own folders first says what the folder is for. On a page, a spec's line is the start of its requirements, and one of CLEAR's folders with no README has the first sentence of what it's for. See **CLEAR Projects**.
 
     ## CLEAR projects
 
@@ -134,8 +134,8 @@ enum GuideContent {
 
     ## Opening tabs
 
-    - **File ▸ New Tab** (⌘T) adds a tab showing the same file as the current tab, just after it. Then click another file in the sidebar to show it there.
-    - **⌘-click** or **double-click** a file in the sidebar, or Control-click it and choose **Open in New Tab**, to open it in a new tab.
+    - **File ▸ New Tab** (⌘T) adds a tab showing the same file or folder page as the current tab, just after it. Then click another file in the sidebar to show it there.
+    - **⌘-click** or **double-click** a file or folder in the sidebar, or Control-click it and choose **Open in New Tab**, to open it in a new tab.
     - The **+** button at the end of the tab bar does what New Tab does.
 
     A click in the sidebar, or on a link to another file or a folder, always shows it in the current tab.
@@ -145,7 +145,7 @@ enum GuideContent {
     - Click a tab.
     - **Window ▸ Show Next Tab** (⇧⌘]) and **Show Previous Tab** (⇧⌘[) go around the tabs in order.
 
-    Each tab keeps its place: switching away and back shows its file where you left it. Making a tab current reads its file again, so a change made while the tab was in the background shows.
+    Each tab keeps its place: switching away and back shows its file where you left it. Making a tab current reads its file again, or makes its folder's page again, so a change made while the tab was in the background shows.
 
     ## Closing tabs
 
@@ -213,7 +213,7 @@ enum GuideContent {
     static let find = GuideSection(id: "find", title: "Finding in a Tab", symbol: "magnifyingglass", markdown: #"""
     # Finding in a Tab
 
-    Each tab has a find bar for searching the file it shows.
+    Each tab has a find bar for searching the file or folder page it shows.
 
     ## Finding
 
@@ -290,7 +290,7 @@ enum GuideContent {
 
     CLEARView always shows the latest version of the file in the current tab. When the file changes on disk, saved from Markdown Studio or any other app, the new version shows within a second or two, scrolled where you were.
 
-    - Making another tab current reads its file again, so a change made while it was in the background shows.
+    - Making another tab current reads its file again, or makes its folder's page again, so a change made while it was in the background shows.
     - Files added to or removed from the folder show in the sidebar when you open the folder again.
     - The project search reads the files each time it runs. Its results don't change by themselves: change the search to run it again.
     """#)

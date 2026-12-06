@@ -201,7 +201,8 @@ not a record: only your own check counts.
   and a round grey + button at the end, with a hairline edge as the track has, its + grey, turning black (white in
   Dark Mode) as the button darkens under the pointer, and the button darker still when pressed.
 - Check: the pointer over a tab shows a close button at the tab's start, only while there is more than one tab,
-  and clicking it closes that tab. Clicking another tab makes it current, and a tab's help tag is its file's path.
+  and clicking it closes that tab. Clicking another tab makes it current, and a tab's help tag is its file's path,
+  or its folder's for a folder's page.
 - Check: with VoiceOver, each tab reads as its whole path, however much of it shows, and pressing it makes it
   current. Close Tab is among its actions while there is more than one tab, and the + button reads "New Tab".
 - Seen: in a test window, in Light and Dark, with four tabs, the second current: the tabs of one width on a grey
@@ -235,10 +236,11 @@ not a record: only your own check counts.
 
 **viewer-window#12.1: Files and Search**
 - Check: the top of the sidebar shows one pill across its width, as Xcode's navigator bar, of glass on macOS 26 and
-  later, holding a folder symbol and a magnifying glass, each in the middle of its half, the chosen one in the accent
-  colour (#D97757, or #E08A6D in Dark Mode) on a grey circle and the other black (white in Dark Mode). Choosing Search
-  moves the circle and the colour to the magnifying glass, and there is no line under the pill. Their help tags are
-  "Files" and "Search", and VoiceOver reads them so, the chosen one as selected. Each new window starts on Files.
+  later (on macOS 15, the window's material with a hairline edge), holding a folder symbol and a magnifying glass,
+  each in the middle of its half, the chosen one in the accent colour (#D97757, or #E08A6D in Dark Mode) on a grey
+  circle and the other black (white in Dark Mode). Choosing Search moves the circle and the colour to the magnifying
+  glass, and there is no line under the pill. Their help tags are "Files" and "Search", and VoiceOver reads them so,
+  the chosen one as selected. Each new window starts on Files.
 - Seen: in a test window given the app's accent colour, in light and Dark Mode, the pill across the sidebar's top,
   the folder in the accent colour on a grey circle and the magnifying glass black (white in Dark Mode), then the
   circle and the colour on the magnifying glass once Search was chosen, and no line under the pill. The window was

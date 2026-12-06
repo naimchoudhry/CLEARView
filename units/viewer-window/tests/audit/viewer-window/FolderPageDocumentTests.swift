@@ -75,6 +75,22 @@ func pageDocumentEscapedLines() {
 }
 
 // clear-clause: viewer-window#14.2
+@Test("viewer-window#14.2: a backslash goes before the : of http:// and https:// and the . of www. outside code spans, in a line, a purpose, a name and a path")
+func pageDocumentBareAddresses() {
+    let line = textWithLine("See https://example.com and www.example.com.")
+    let expectedLine = "# p\n\n## Files\n\n- [a.md](./a.md)\\\n  See https\\://example.com and www\\.example.com.\n"
+    #expect(line == expectedLine, "clause 14.2: expected \(expectedLine.debugDescription), got \(line.debugDescription)")
+    let http = textWithLine("a http://x.io b")
+    #expect(http.contains("a http\\://x.io b"), "clause 14.2: expected \"http\\://\" in the line, got \(http.debugDescription)")
+    let code = textWithLine("Use `https://x.io` or `www.a.b` here")
+    #expect(code.contains("Use `https://x.io` or `www.a.b` here"), "clause 14.2: expected the code spans left as they are, got \(code.debugDescription)")
+    let page = ViewerFolderPage(relativePath: "www.docs", purpose: "Go to https://a.b now.", entries: [entry("www.site", folder: true, in: "www.docs")])
+    let text = document(page).text
+    #expect(text.hasPrefix("# www\\.docs\n\nGo to https\\://a.b now.\n"), "clause 14.2: expected the heading and the purpose escaped, got \(text.debugDescription)")
+    #expect(text.contains("- [www\\.site/](./www.site/)"), "clause 14.2: expected the item - [www\\.site/](./www.site/), got \(text.debugDescription)")
+}
+
+// clear-clause: viewer-window#14.2
 @Test("viewer-window#14.2: Must not: a name, a path, a line or what the folder is for makes a link, an image, HTML, emphasis, a heading or a list, or ends a link's address")
 func pageDocumentNothingInjected() {
     let page = ViewerFolderPage(relativePath: "p](http://evil)", purpose: "[click](http://x) <b>x</b> ![i](y.png) # not a heading",
@@ -90,8 +106,8 @@ func pageDocumentNothingInjected() {
 @Test("viewer-window#14.2: property: the page's text is the one the clause words give, for any names, lines and purpose")
 func pageDocumentProperty() {
     var rng = SplitMix64.fromEnvironment(offset: 142)
-    let nameParts = ["a", "b", "x", "_", "[", "]", "*", "#", "<", ">", "&", "~", "|", "`", "\\", " ", "é", "-", ".", "1", "(", ")", "%", "!", "+", "="]
-    let words = ["abc", "a_b", "*c*", "[x](y)", "<b>", "a&b", "~t~", "p|q", "#h", "`code`", "``a ` b``", "\\`", "1. x", "-", "+", "=", ".", ")", "42", "x\\y", "2)", "é"]
+    let nameParts = ["a", "b", "x", "_", "[", "]", "*", "#", "<", ">", "&", "~", "|", "`", "\\", " ", "é", "-", ".", "1", "(", ")", "%", "!", "+", "=", "http://", "https://", "www.", "www", "http", ":"]
+    let words = ["abc", "a_b", "*c*", "[x](y)", "<b>", "a&b", "~t~", "p|q", "#h", "`code`", "``a ` b``", "\\`", "1. x", "-", "+", "=", ".", ")", "42", "x\\y", "2)", "é", "http://x.io", "https://a.b/c", "www.site.com", "`http://c`", "xhttp://y", "see:", "www", "http:/", "ftp://z", "a.b.c"]
     func name(_ rng: inout SplitMix64) -> String {
         "n" + (0..<Int.random(in: 0...8, using: &rng)).map { _ in nameParts.randomElement(using: &rng)! }.joined()
     }

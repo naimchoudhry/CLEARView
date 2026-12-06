@@ -48,6 +48,13 @@ func summaryEmphasis() {
 }
 
 // clear-clause: viewer-window#14.3
+@Test("viewer-window#14.3: an autolink in a paragraph keeps its address")
+func summaryAutolink() {
+    check([("See <https://example.com/x> now.", "See https://example.com/x now."),
+           ("<https://example.com/x> first.", "https://example.com/x first.")])
+}
+
+// clear-clause: viewer-window#14.3
 @Test("viewer-window#14.3: the last . of e.g. or i.e. ends no sentence, nor does a . before a lowercase word")
 func summaryNoSentenceEnd() {
     check([("Read the guide, e.g. `docs/a.md` first. Then go.", "Read the guide, e.g. `docs/a.md` first. Then go."),

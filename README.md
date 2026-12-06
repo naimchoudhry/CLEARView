@@ -30,12 +30,12 @@
 - **Help.** The CLEARView Guide (⌘?), with a Markdown syntax reference and every keyboard shortcut, and a Version
   History.
 - **Large folders.** Opening a very large folder, such as a whole disk, offers Cancel after 5 seconds.
-- **CLEAR's folders at a glance.** In a CLEAR project, the sidebar shows what each of CLEAR's folders is for, with
-  an icon of its own: the rules and roles, the docs and notes, the specs, each spec, its deltas and findings, and
-  the policies.
+- **CLEAR's folders at a glance.** In a CLEAR project, each of CLEAR's folders has an icon of its own in the
+  sidebar: the rules and roles, the docs and notes, the specs, each spec, its deltas and findings, and the policies.
+  Its page says what it's for.
 - **Folder pages.** Click a folder to see what it holds: each file with the opening sentences of its first
-  paragraph, and each folder inside with a line about it, every name a link. In a CLEAR project, the page first
-  says what the folder is for.
+  paragraph, and each folder inside with a line about it, every name a link. In a CLEAR project, the page of each
+  of CLEAR's folders first says what it's for.
 - **What is CLEAR?** Help ▸ What is CLEAR? explains the way of building software that CLEARView is made for, with
   links to the CLEAR site for the full story.
 
@@ -64,7 +64,8 @@
 - **Folder pages.** Click a folder in the sidebar to show its page in the current tab: its files, each with the
   opening sentences of its first paragraph (up to about 200 characters), then the folders inside it, each with a
   line from its README, or else what it holds. Every name is a link to the file or folder. In a CLEAR project, the
-  page first says what the folder is for, and each spec's line is the start of its requirements.
+  page of each of CLEAR's folders first says what it's for, each spec's line is the start of its requirements, and
+  one of CLEAR's folders with no README has the first sentence of what it's for.
 - **Starts at the first file.** Opening a folder shows the first file in the sidebar in a tab, with its folders
   opened. A very large folder, such as a whole disk, can take a while to open: after 5 seconds CLEARView offers
   Cancel.

@@ -179,6 +179,23 @@ func lineReadmeCase() async {
 }
 
 // clear-clause: viewer-window#14.4
+@Test("viewer-window#14.4: with several READMEs, the line is the summary of the first of them in the sidebar's order")
+func lineFirstReadme() async {
+    let h = FullHarness()
+    let tree = await h.openFolder(files: ["d/x/readme.md", "d/x/README.markdown", "d/x/ReadMe.MD", "d/x/a.md"])
+    for path in ["d/x/readme.md", "d/x/README.markdown", "d/x/ReadMe.MD"] { h.reader.gate.set(fileURL(path), .success("Summary of \(path).")) }
+    h.reader.gate.set(fileURL("d/x/a.md"), .success("Not a README."))
+    let order = (FolderPageOracle.items(ofFolder: "d/x", in: tree.items) ?? []).compactMap { item -> String? in
+        if case .file(let file) = item, ["readme.md", "readme.markdown"].contains(file.name.lowercased()) { return file.relativePath }
+        return nil
+    }
+    guard order.count == 3 else { Issue.record("instrument fault: expected three READMEs in the tree, got \(order)"); return }
+    let lines = await linesOfPage(h, "d")
+    let expected = "Summary of \(order[0])."
+    #expect(lines["x"] == expected, "clause 14.4: expected the summary of the first README in the sidebar's order (\(order)), \(expected.debugDescription), got \(describe(lines["x"]))")
+}
+
+// clear-clause: viewer-window#14.4
 @Test("viewer-window#14.4: without a README, a folder's line counts what it holds")
 func lineCounts() async {
     let h = FullHarness()

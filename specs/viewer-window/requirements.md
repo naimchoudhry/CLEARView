@@ -605,17 +605,17 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     (Checked by hand in the running app.)
 
 - [10.10] WHILE the window has tabs, THE Viewer SHALL show a tab bar above the detail pane, below the toolbar, drawn
-  as macOS draws its own window tabs, which Markdown Studio uses, in flat colours, none of it glass: the tabs side
-  by side on one grey track shaped as a capsule with a hairline edge, each with its title (10.8) in the middle, all
-  of one width and filling the track up to the + button, every title in the primary colour; the current tab a white
-  pill on the track (in Dark Mode a lighter grey one with a bright rim); every other tab the track's grey, on a
-  darker pill while under the pointer; a thin line between two tabs where neither is the current tab or under the
-  pointer; a close button at the start of the tab under the pointer while there is more than one tab; and a round
-  New Tab button at the end, grey with a hairline edge as the track is, its + in the secondary colour, which under
-  the pointer darkens, its + turning to the primary colour, and darkens more when pressed. A click on a tab makes it
-  current (10.5). Each tab's help tag is its file's path. For accessibility, each tab SHALL be one element named by
-  its whole title (10.8), however much of it shows, which a press makes current, with a Close Tab action while there
-  is more than one tab, and the + button SHALL be named "New Tab".
+  as macOS draws its own window tabs, which Markdown Studio uses, in flat colours, none of it glass: the tabs side by
+  side on one grey track shaped as a capsule with a hairline edge, each with its title (10.8) in the middle, all of
+  one width and filling the track up to the + button, every title in the primary colour; the current tab a white pill
+  on the track (in Dark Mode a lighter grey one with a bright rim); every other tab the track's grey, on a darker pill
+  while under the pointer; a thin line between two tabs where neither is the current tab or under the pointer; a close
+  button at the start of the tab under the pointer while there is more than one tab; and a round New Tab button at the
+  end, grey with a hairline edge as the track is, its + in the secondary colour, which under the pointer darkens, its
+  + turning to the primary colour, and darkens more when pressed. A click on a tab makes it current (10.5). Each tab's
+  help tag is its file's or folder's path. For accessibility, each tab SHALL be one element named by its whole title
+  (10.8), however much of it shows, which a press makes current, with a Close Tab action while there is more than one
+  tab, and the + button SHALL be named "New Tab".
   - Example: in the running app, with three tabs, the first current: it is a white pill (lighter grey in Dark Mode),
     the other two are the track's grey with a line between them, all three titles are in the primary colour, the
     tab under the pointer shows a close button, and clicking another tab makes it current. (Checked by hand in the
@@ -645,12 +645,13 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 "The project search" searches the text of every file the opened tree lists (project-files, Requirement 8) from the
 sidebar's Search section.
 
-- [12.1] THE Viewer's sidebar SHALL have two sections: Files, the opened tree (Requirement 5), and Search, the
-  project search. A control at the top of the sidebar SHALL choose between them, drawn as Xcode's navigator bar
-  draws its tools: one pill across the sidebar's width, of glass on macOS 26 and later, holding a folder symbol
-  with the help tag "Files" and a magnifying glass with the help tag "Search", each in the middle of its half of
-  the pill, the chosen one in the accent colour on a grey circle and the other in the primary colour. Each SHALL
-  be named by its help tag for accessibility, the chosen one marked selected. Each window SHALL start on Files.
+- [12.1] THE Viewer's sidebar SHALL have two sections: Files, the opened tree (Requirement 5), and Search, the project
+  search. A control at the top of the sidebar SHALL choose between them, drawn as Xcode's navigator bar draws its
+  tools: one pill across the sidebar's width, of glass on macOS 26 and later and before that of the window's material
+  with a hairline edge, with no line under it, holding a folder symbol with the help tag "Files" and a magnifying
+  glass with the help tag "Search", each in the middle of its half of the pill, the chosen one in the accent colour on
+  a grey circle and the other in the primary colour. Each SHALL be named by its help tag for accessibility, the chosen
+  one marked selected. Each window SHALL start on Files.
   - Example: a new model → `sidebarMode` is `.files`; setting it to `.search` → `.search`, and the opened tree,
     the tabs and `expandedFolders` are unchanged.
   - Example: in the running app, the sidebar's top shows one pill holding the two symbols, the folder in the
@@ -835,8 +836,9 @@ tab's.
 ### Requirement 14: Folder pages
 
 A folder's page shows what the folder holds: each of its files with a summary, then each of its folders with a line
-about it, each name a link to the file or folder. In a CLEAR project, it first says what the folder is for. In this
-requirement's Examples, text in quotes is written as a Swift string literal, and text in a code span as it is.
+about it, each name a link to the file or folder. In a CLEAR project, the page of each of CLEAR's folders first says
+what the folder is for (14.5). In this requirement's Examples, text in quotes is written as a Swift string literal,
+and text in a code span as it is.
 
 - [14.1] WHEN a tab is to show a listed folder (5.10, 5.11, 10.3, 10.4, 10.5), THE Viewer SHALL make the folder's
   page at that moment, reading the files it needs: `detail` is `.folder` with the folder's path, what it is for
@@ -870,10 +872,12 @@ requirement's Examples, text in quotes is written as a Swift string literal, and
   - after an item whose line isn't "", a backslash, a new line, two spaces and the line.
 
   The heading, the paragraph, each heading of a list and each list are separated by a blank line. In the text, a
-  backslash goes before each `\`, `` ` ``, `*`, `_`, `[`, `]`, `<`, `>`, `&`, `~`, `|` and `#` of a name or a path.
-  A line, and what the folder is for, keep their code spans and escaped backticks (14.3) and are escaped likewise
-  elsewhere, with a backslash before a `-`, `+` or `=` at the start, or before a `.` or `)` after digits there. In
-  an address, every character of the name but ASCII letters, digits, `-`, `.`, `_` and `~` is percent-encoded.
+  backslash goes before each `\`, `` ` ``, `*`, `_`, `[`, `]`, `<`, `>`, `&`, `~`, `|` and `#` of a name or a path. A
+  line, and what the folder is for, keep their code spans and escaped backticks (14.3) and are escaped likewise
+  elsewhere, with a backslash before a `-`, `+` or `=` at the start, or before a `.` or `)` after digits there.
+  Outside code spans, a backslash also goes before the `:` of each `http://` and `https://` and the `.` of each `www.`
+  in a name, a path, a line or what the folder is for, so that no bare address becomes a link. In an address, every
+  character of the name but ASCII letters, digits, `-`, `.`, `_` and `~` is percent-encoded.
   - Must not: let a name, a path, a line or what the folder is for make a link, an image, HTML, emphasis, a heading
     or a list, or end a link's address.
   - Example: the page of `specs` with no purpose, the file `x.md` ("Text here.") and the folder `b` ("Bee.") →
@@ -885,6 +889,8 @@ requirement's Examples, text in quotes is written as a Swift string literal, and
     `- [\#x/](./%23x/)`; the page of `my <notes>` → the heading `# my \<notes\>`.
   - Example: the line ``Use `a_b` and *c*.`` → ``Use `a_b` and \*c\*.``; `1. First` → `1\. First`; `- dash` →
     `\- dash`; ``Escaped \` tick`` → ``Escaped \` tick``.
+  - Example: the line "See https://example.com and www.example.com." → "See https\\://example.com and
+    www\\.example.com."; a folder named `www.site` → the item `- [www\.site/](./www.site/)`.
   - Example: in the running app, a folder's page follows the zoom and Dark Mode, and ⌘F finds in it, as in a
     document. (Checked by hand in the running app.)
   - Decided: 2026-12-06. The page is a document like any other, so it is shown, zoomed, searched and linked as one
@@ -920,6 +926,7 @@ requirement's Examples, text in quotes is written as a Swift string literal, and
     align=\"center\">A tool that does <code>x</code> &amp; y.</p>\n" → "A tool that does `x` & y."
   - Example: "[![Build](b.svg)](https://x) [![L](l.svg)](https://y)\n\nReal text." → "Real text."
   - Example: "Emphasis *here* and **there** and [a link](x.md)." → "Emphasis here and there and a link."
+  - Example: "See <https://example.com/x> now." → "See https://example.com/x now."
   - Example: "Read the guide, e.g. `docs/a.md` first. Then go." and "Ends here. and continues." → each the same
     text.
   - Example: "> [!NOTE]\n> Useful information." → "Useful information."; "- First item text\n- Second\n" →
@@ -935,10 +942,10 @@ requirement's Examples, text in quotes is written as a Swift string literal, and
   - Example: "---\ntitle: X\n\nText." → "title: X"; "A&nbsp;&nbsp;b and c&#160;d." → "A b and c d."
 
 - [14.4] THE Viewer SHALL give each folder on a page a line: in a CLEAR project (5.9), for a spec's folder (one 5.9
-  gives a clipboard), the summary of its `requirements.md`; else the summary of its `README.md` or
-  `README.markdown`, in any letter case; else, in a CLEAR project, the first sentence of what it is for (14.5); else
-  what it holds, counted: "1 file", "2 files", "1 folder", "3 folders", "2 files and 1 folder". A summary that is "",
-  or whose file can't be read, gives way to the next.
+  gives a clipboard), the summary of its `requirements.md`; else the summary of the first of its files, in the
+  sidebar's order, named `README.md` or `README.markdown` in any letter case; else, in a CLEAR project, the first
+  sentence of what it is for (14.5); else what it holds, counted: "1 file", "2 files", "1 folder", "3 folders",
+  "2 files and 1 folder". A summary that is "", or whose file can't be read, gives way to the next.
   - Example: a folder `api` holding `README.md` ("# API\n\nThe API reference, generated from the code.") and
     `endpoints.md` → "The API reference, generated from the code."
   - Example: a folder holding only the folder `2026` → "1 folder"; one holding `a.md`, `b.md` and the folder `c` →

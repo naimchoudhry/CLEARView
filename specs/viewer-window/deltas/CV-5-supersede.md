@@ -325,3 +325,33 @@ accessibility are unchanged.
 
 Expected radius: viewer-window (`ViewerSidebar`), 12.1's hand check, the guide's Sidebar section and
 `docs/hand-checks.md`.
+
+Fourth backward check (`findings/CV-5-4.md`, of 5.9, Requirement 14 and 12.1's pill), as answered in this change:
+- Flag 1 (no clause: the pill before macOS 26): 12.1 now says it. Before macOS 26, which has no glass, the pill is
+  the window's material with a hairline edge, and the hand check says so too.
+- Flag 2 (tombstone): the contract's comments on the document view's request now cite 5.11, not 5.4.
+- Flag 3 (markdown-view's 2.1 tests): answered in markdown-view's CV-5 delta. The two tests went missing during the
+  colour-scheme work, which the owner had reverted, and the evidence auditor restored them.
+- Open 1 (bare addresses): the page's renderer links a bare `http://`, `https://` or `www.` address, so a summary
+  holding one made a link, which 14.2 rules out. 14.2 now escapes the `:` or `.` that would start one, with an
+  Example, and the page does so. The evidence auditor asked whether `HTTP://` or `Www.` are escaped too: no, as
+  written, since the renderer links only the lower-case forms.
+- Open 2 (autolinks): in a paragraph, `<https://…>` keeps its address, as Foundation reads it as a link before tags
+  are removed; 14.3 now has an Example. In an HTML block, where a browser shows nothing for it, it goes.
+- Open 3 (the "Opening" placeholder): it's the progress message every read shows, for a file as for a folder, and
+  no clause names it. Left as it is; a question for Gate 1 whether 10.4 should say it.
+- Open 4 (which README): 14.4 now says the first of the folder's files, in the sidebar's order, named `README.md` or
+  `README.markdown` in any letter case. Only a file named `requirements.md`, as written, is a spec's.
+- Open 5 (a page's cost): a folder's page reads every file it lists, with no limit, each time its tab is shown. A
+  read in flight for a tab that is no longer current is dropped, as the page is made again when the tab is shown
+  (10.5). Left for Gate 1: whether 14.1 should limit the work.
+- Open 6: 12.1 now says there is no line under the pill.
+- Open 7: 10.10 now says a tab's help tag is its file's or folder's path, and so does its hand check.
+- Open 8: help's changes are answered in its own delta, and markdown-view's in its.
+- Open 9: the README and Version History now say that CLEAR's folders have icons of their own and that their pages
+  say what they're for. A folder opened inside a CLEAR project stays a question for Gate 1, as above.
+- Open 10: the README now names a CLEAR project's two steps for a folder's line.
+- The evidence passes with the evidence auditor's new and updated tests and hand checks (2026-12-06).
+
+Expected radius: viewer-window (`ViewerFolderPage`, the contract's comments), its evidence, the guide, the README,
+Version History and `docs/hand-checks.md`.
