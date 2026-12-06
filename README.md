@@ -10,6 +10,15 @@
   Made for CLEAR projects, with their specs, deltas and findings, and just as good for any folder of <code>.md</code> files.
 </p>
 
+![CLEARView showing a spec's requirements beside the project's folders and files, with two files open in tabs](docs/images/main-light.png)
+
+## Demo
+
+https://github.com/user-attachments/assets/b2083352-2a5e-4254-b26b-ede5e2c88100
+
+A 45-second tour: folder pages, a spec, find in a tab, a second tab, searching the project, zoom and Dark Mode, then a
+file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/demo.mp4))
+
 ## What's new
 
 ### 1.1
@@ -113,6 +122,20 @@
 - **Help built in.** Help ▸ CLEARView Guide (⌘?) explains every feature, with a searchable sidebar, a Markdown
   syntax reference and the keyboard shortcuts. Help ▸ What is CLEAR? explains CLEAR, with links to its site, and
   Help ▸ Version History lists what each release brought.
+
+## Screenshots
+
+**Searching the project**
+
+![The sidebar's Search section listing the lines that match "folder page" in six files, with the chosen match picked out in a spec and the find bar showing 3 of 3](docs/images/project-search.png)
+
+| Folder pages | What is CLEAR? |
+| --- | --- |
+| ![The specs folder's page: what the folder is for, then each spec with a line about it, every name a link](docs/images/folder-page.png) | ![Help ▸ What is CLEAR? in the CLEARView Guide, with the Guide's sidebar of topics](docs/images/what-is-clear.png) |
+
+**Dark Mode**
+
+![CLEARView in Dark Mode, showing the project's README](docs/images/main-dark.png)
 
 ## Requirements
 
