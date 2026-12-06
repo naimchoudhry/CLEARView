@@ -12,6 +12,23 @@
 
 ## What's new
 
+### 1.1
+
+- **Several windows.** File ▸ New Window (⌘N) opens another window, which asks for a folder straight away, so you
+  can read several projects side by side.
+- **Tabs.** Each window can have several files open at once. A click in the sidebar shows a file in the current tab;
+  ⌘-click or double-click opens it in a new tab. The sidebar highlights the current tab's file. Each tab shows as
+  much of its file's path as fits, in a tab bar that looks like macOS's own window tabs, as in Markdown Studio.
+- **Search the project.** The sidebar's new Search section finds text in every Markdown file in the folder, listing
+  the files and lines that match as you type. Click a line to show it, highlighted.
+- **Find in a tab.** ⌘F shows a find bar above the document that highlights every match; ⌘G and ⇧⌘G move between
+  them. Both searches offer Match Case, Regular Expression, and Contains, Starts With, Whole Word or Ends With.
+- **Zoom and Dark Mode.** Zoom buttons and a Dark Mode menu in the toolbar, as in Markdown Studio, the same commands
+  in the View menu, and pinch to zoom on the trackpad.
+- **Help.** The CLEARView Guide (⌘?), with a Markdown syntax reference and every keyboard shortcut, and a Version
+  History.
+- **Large folders.** Opening a very large folder, such as a whole disk, offers Cancel after 5 seconds.
+
 ### 1.0
 
 - First release: open a folder or a single Markdown file, browse its Markdown files in a sidebar of collapsible
@@ -29,8 +46,26 @@
 - **Collapsible folders.** Open and close any folder from its disclosure triangle. In each folder its files come
   first, then its subfolders, each in Finder's name order, so a spec's `requirements.md` sits right above its
   `deltas` and `findings`.
-- **Starts at the first file.** Opening a folder selects and shows the first file in the sidebar, with its folders
-  opened.
+- **Starts at the first file.** Opening a folder shows the first file in the sidebar in a tab, with its folders
+  opened. A very large folder, such as a whole disk, can take a while to open: after 5 seconds CLEARView offers
+  Cancel.
+- **Several windows.** Each window has its own folder, tabs, sidebar and searches. File ▸ New Window (⌘N) opens
+  another one and asks which folder or file to show in it.
+- **Tabs, as in Xcode.** A click in the sidebar shows a file in the current tab; ⌘-click or double-click opens it in
+  a new tab, and File ▸ New Tab (⌘T) opens another tab on the same file. Switching tabs highlights that tab's file in
+  the sidebar, and each tab keeps its place in its file. Each tab shows its file's path, as much of it as fits, so
+  two `requirements.md` tabs can be told apart.
+- **Search the project.** The sidebar has two sections, as in Xcode: Files and Search. Type in the Search section to
+  find text in every Markdown file in the project, as you type: each file that matches is listed with its matching
+  lines and the matches highlighted. Click a line to show the file in the current tab with that match picked out.
+- **Find in a tab.** ⌘F shows a find bar above the document. Every match is highlighted, the result shows as "2 of
+  5", and ⌘G and ⇧⌘G (or Return and ⇧Return) move between matches. The find bar keeps its search when the file
+  changes.
+- **Search options.** Both searches offer Match Case, Regular Expression, and Contains, Starts With, Whole Word or
+  Ends With, as in Markdown Studio; the find bar also has Wrap Around.
+- **Zoom.** Zoom Out and Zoom In buttons in the toolbar, View ▸ Zoom In, Zoom Out and Actual Size, and pinch to zoom
+  on the trackpad, from 70% to 300%. The zoom applies to every window and is remembered.
+- **Dark Mode.** A toolbar menu and View ▸ Dark Mode choose On, Off or System Default for the whole app.
 - **The project's name in the title bar.** CLEARView names the project after the first `#` heading in its README,
   or else its Xcode workspace or project, its `Package.swift` or `package.json` name, or the folder's own name. The
   selected file's path is shown under the name.
@@ -42,8 +77,8 @@
 - **Always the latest version.** When the shown file changes on disk, saved from Markdown Studio or any other app,
   CLEARView shows the new version within a second or two, scrolled where you were. Files added to or removed from
   the folder show when you open it again.
-- **Links that stay in the project.** Click a link to another Markdown file in the project to show it and select it
-  in the sidebar. Web and email links open in your browser or mail app. Images load from the project folder, with
+- **Links that stay in the project.** Click a link to another Markdown file in the project to show it in the current
+  tab and select it in the sidebar. Web and email links open in your browser or mail app. Images load from the project folder, with
   relative addresses resolved against the document's own folder, from the web over HTTPS, or inline as `data:`
   addresses.
 - **Read-only and safe.** CLEARView never changes a file. Scripts in documents never run, a page can't navigate
@@ -52,7 +87,9 @@
   the toolbar opens the shown file in it. Your edits show in CLEARView each time you save.
 - **Asks what to open.** Started on its own, CLEARView shows the open panel. It also opens folders and Markdown
   files from Finder's Open With menu or dropped on its Dock icon, without becoming the default app for Markdown
-  files.
+  files. Several dropped at once each open in a window of their own.
+- **Help built in.** Help ▸ CLEARView Guide (⌘?) explains every feature, with a searchable sidebar, a Markdown
+  syntax reference and the keyboard shortcuts. Help ▸ Version History lists what each release brought.
 
 ## Requirements
 
@@ -84,8 +121,26 @@ Spotlight and the Dock pick up the new copy and its icon. Run it again after mak
 
 | Action | Shortcut |
 | --- | --- |
+| New window | ⌘N |
+| New tab | ⌘T |
 | Open a folder or a Markdown file | ⌘O |
-| Close the window (and quit) | ⌘W |
+| Close the tab | ⌘W |
+| Close the window | ⇧⌘W (⌘W with one tab) |
+| Show the next tab | ⇧⌘] |
+| Show the previous tab | ⇧⌘[ |
+| Open a file in a new tab | ⌘-click or double-click it |
+| Show or hide the find bar | ⌘F |
+| Find the next match | ⌘G, or Return in the find bar |
+| Find the previous match | ⇧⌘G, or ⇧Return in the find bar |
+| Hide the find bar | Escape |
+| Search the project | ⇧⌘F |
+| Zoom in | ⌘+ (or ⌘=) |
+| Zoom out | ⌘− |
+| Actual size | ⌘0 |
+| Zoom smoothly | Pinch on the trackpad |
+| Open the CLEARView Guide | ⌘? |
+
+CLEARView quits when its last window closes.
 
 ## How it's built
 
@@ -94,6 +149,16 @@ Markdown files, with a `DisclosureGroup` for each folder, and the detail pane is
 file. The page runs Markdown Studio 2.0's `markdown.js` and `syntax.js`, unmodified, under a content security policy
 that allows no scripts of the page's own; images are served from the opened folder by a `WKURLSchemeHandler` that
 refuses anything outside it.
+
+Each window has its own model, and each tab its own page: the tabs' web views stay alive in a `ZStack`, with only
+the current one shown, so a tab keeps its place. The window set hands a model to each new window and tracks which
+window is in front, for the menu commands.
+
+The find bar searches the page's text in JavaScript and draws its matches with the CSS Custom Highlight API, so the
+document's markup never changes. The project search runs off the main actor, reading each listed file and matching
+it line by line with `NSRegularExpression`; a newer search cancels an older one. The zoom is the web view's
+`pageZoom`, so text reflows rather than scaling as an image; a pinch magnifies the pages as images while it lasts,
+then sets the zoom.
 
 The shown file is watched by a Swift task that compares the file's `stat` (device, inode, size and modification
 time) twice a second, so a save, an editor's atomic replace, a delete or a move is seen within a second. The page
@@ -113,16 +178,20 @@ evidence and reports each spec's verdict.
 ```
 app/                         App entry, window, menus and wiring (no feature logic)
 specs/                       One spec per feature: requirements.md (clauses), deltas/, findings/
-├── project-files/           Which files a folder lists, in what order, the project's name, reading and watching a file
-├── markdown-view/           Rendering a document: its look, images and links
-├── viewer-window/           The window: opening, the sidebar, selection, the title, live updates and editing
+├── project-files/           Which files a folder lists, in what order, the project's name, reading, watching and searching files
+├── markdown-view/           Rendering a document: its look, zoom, images, links and finding text
+├── viewer-window/           The windows: opening, the sidebar, tabs, the title, both searches, live updates and editing
+├── view-options/            The app-wide zoom, pinch to zoom and Dark Mode
+├── help/                    The Help menu, the CLEARView Guide and the Version History
 └── policies/
     └── web-content-safety/  What the rendered page may never do
 units/                       Swift package: one folder per unit, each with contract/, src/ and tests/audit/
 ├── Package.swift
 ├── project-files/
 ├── markdown-view/
-└── viewer-window/
+├── viewer-window/
+├── view-options/
+└── help/
 vendor/                      Markdown Studio 2.0's markdown.js and syntax.js, pinned by SHA-256
 clear/                       The process: rules.md, roles/, tiers.yaml and the clear command (bin/clear)
 Support/                     Info.plist and entitlements

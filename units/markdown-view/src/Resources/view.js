@@ -8,6 +8,15 @@
 // clear-implements: markdown-view#2.3
 // clear-implements: markdown-view#3.1
 // clear-implements: markdown-view#4.2
+// clear-implements: markdown-view#6.1
+// clear-implements: markdown-view#6.2
+// clear-implements: markdown-view#6.3
+// clear-implements: markdown-view#6.4
+// clear-implements: markdown-view#6.5
+// clear-implements: markdown-view#6.6
+// clear-implements: markdown-view#6.7
+// clear-implements: markdown-view#6.8
+// clear-implements: markdown-view#6.9
 // clear-implements: web-content-safety#1.1
 // clear-implements: web-content-safety#1.2
 // clear-implements: web-content-safety#2.2
@@ -33,7 +42,8 @@
   // Shows a document: the converter's HTML, made safe and read-only while still inert, with its code coloured,
   // scrolled to the top, or, for a new version of the document already shown (`keepPlace`), where the reader was, as
   // far as the new content reaches. `baseAddress` is the document's folder, which relative image addresses resolve
-  // against.
+  // against. With a search active, it searches the new content again and returns the result (`searchAgain`);
+  // otherwise null.
   function show(markdown, baseAddress, keepPlace) {
     const place = keepPlace ? window.scrollY : 0;
     base.href = baseAddress;
@@ -60,7 +70,7 @@
     content.replaceChildren(fragment);
     applySyntaxHighlighting();
     window.scrollTo(0, place);
-    return true;
+    return findState ? searchAgain(keepPlace) : null;
   }
 
   // Every click on a link is the app's to act on; the page never follows a link or opens a window.
@@ -93,7 +103,9 @@
     return { text, segments };
   }
 
-  function positionAt(segments, offset, isEnd) {
+  // The index of the segment an offset falls in: for an end, the last segment starting before it; for a start, the
+  // last starting at or before it.
+  function segmentIndexAt(segments, offset, isEnd) {
     let low = 0;
     let high = segments.length - 1;
     while (low < high) {
@@ -101,7 +113,11 @@
       const start = segments[mid].start;
       if (start < offset || (!isEnd && start === offset)) low = mid; else high = mid - 1;
     }
-    const segment = segments[low];
+    return low;
+  }
+
+  function positionAt(segments, offset, isEnd) {
+    const segment = segments[segmentIndexAt(segments, offset, isEnd)];
     return [segment.node, Math.min(offset - segment.start, segment.node.nodeValue.length)];
   }
 
@@ -127,5 +143,159 @@
     }
   }
 
-  window.clearView = Object.freeze({ show });
+  // Finding, as Markdown Studio's rendered pane does it: matches are ranges of the document's text, shown with CSS
+  // highlights, so the document's text and markup never change.
+  const BLOCK_BREAKS = new Set(['P', 'DIV', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'PRE', 'BLOCKQUOTE',
+    'TD', 'TH', 'TR', 'TABLE', 'UL', 'OL', 'HR', 'BR', 'DT', 'DD', 'FIGCAPTION', 'SUMMARY']);
+  // Elements whose text isn't shown.
+  const UNSHOWN = new Set(['NOSCRIPT', 'TEMPLATE']);
+  const WORD_CHAR = '[\\p{L}\\p{N}_]';
+  let findState = null; // { search, matches: [Range], current } (current -1 for none), or null with no search active
+
+  function buildRegExp(search) {
+    // 'm': ^ and $ also match at each "\n", between blocks.
+    const flags = 'gmu' + (search.matchCase ? '' : 'i');
+    let pattern = search.usesRegularExpression ? search.query : search.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // The query has to be valid on its own: the mode's brackets could otherwise close a stray one, as in ")(".
+    new RegExp(pattern, flags);
+    if (search.mode === 'startsWith' || search.mode === 'wholeWord') pattern = `(?<!${WORD_CHAR})(?:${pattern})`;
+    if (search.mode === 'endsWith' || search.mode === 'wholeWord') pattern = `(?:${pattern})(?!${WORD_CHAR})`;
+    return new RegExp(pattern, flags);
+  }
+
+  // The document's shown text in document order, with "\n" before each block, and a map back to its text nodes.
+  function findTextIndex() {
+    const segments = [];
+    let text = '';
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: node => (UNSHOWN.has(node.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (BLOCK_BREAKS.has(node.tagName) && text && !text.endsWith('\n')) text += '\n';
+        continue;
+      }
+      segments.push({ node, start: text.length });
+      text += node.nodeValue;
+    }
+    return { text, segments };
+  }
+
+  // Where a match ending at `offset` ends. A "\n" added before a block lies between the text before it and the text
+  // after it, so a match ending just after one ends where the next text starts, or at the end of #document.
+  function matchEndAt(segments, offset) {
+    const index = segmentIndexAt(segments, offset, true);
+    const segment = segments[index];
+    if (offset - segment.start <= segment.node.nodeValue.length) return [segment.node, offset - segment.start];
+    const next = segments[index + 1];
+    return next ? [next.node, 0] : [content, content.childNodes.length];
+  }
+
+  // Where the page's selection starts, or null when there is none.
+  function selectionStart() {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return null;
+    const range = selection.getRangeAt(0);
+    return range.startContainer.isConnected ? range : null;
+  }
+
+  // Finds `search` in the shown document and highlights the matches. `keep` is the match to make current: undefined
+  // for the first match at or after the start of the page's selection, or the first match; an index, kept as far as
+  // the matches reach; or -1 for none.
+  function runFind(search, keep) {
+    const regex = buildRegExp(search);
+    const { text, segments } = findTextIndex();
+    const matches = [];
+    for (const match of text.matchAll(regex)) {
+      if (!match[0].length) continue;
+      const range = document.createRange();
+      range.setStart(...positionAt(segments, match.index, false));
+      range.setEnd(...matchEndAt(segments, match.index + match[0].length));
+      matches.push(range);
+    }
+    let current = -1;
+    if (matches.length) {
+      if (keep === undefined) {
+        const start = selectionStart();
+        current = start ? matches.findIndex(range => range.compareBoundaryPoints(Range.START_TO_START, start) >= 0) : 0;
+        if (current < 0) current = 0;
+      } else if (keep >= 0) {
+        current = Math.min(keep, matches.length - 1);
+      }
+    }
+    findState = { search, matches, current };
+    highlightFind();
+  }
+
+  function highlightFind() {
+    if (!window.CSS?.highlights) return;
+    CSS.highlights.delete('find');
+    CSS.highlights.delete('find-current');
+    if (!findState?.matches.length) return;
+    const all = new Highlight(...findState.matches);
+    all.priority = 1; // above the syntax colours
+    CSS.highlights.set('find', all);
+    const current = findState.matches[findState.current];
+    if (current) {
+      const highlight = new Highlight(current);
+      highlight.priority = 2;
+      CSS.highlights.set('find-current', highlight);
+    }
+  }
+
+  // Scrolls the current match a third of the way down the view when it lies less than 40 px inside the view's top or
+  // bottom, or outside the view.
+  function revealCurrentMatch() {
+    const match = findState?.matches[findState.current];
+    if (!match) return;
+    const rect = match.getBoundingClientRect();
+    if (rect.top < 40 || rect.bottom > window.innerHeight - 40) {
+      window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3 });
+    }
+  }
+
+  function findResult(error = null) {
+    return JSON.stringify({
+      count: findState?.matches.length ?? 0,
+      current: findState && findState.current >= 0 ? findState.current : null,
+      error,
+    });
+  }
+
+  // Finds a search ({ query, matchCase, usesRegularExpression, mode }) and reveals the current match; null, or an
+  // empty query, ends the search.
+  function find(search) {
+    if (!search || !search.query) {
+      findState = null;
+      highlightFind();
+      return findResult();
+    }
+    try {
+      runFind(search);
+    } catch (error) {
+      findState = null;
+      highlightFind();
+      return findResult(String(error?.message ?? error));
+    }
+    revealCurrentMatch();
+    return findResult();
+  }
+
+  // Makes the match at `index` current and reveals it; an index with no match changes nothing.
+  function selectMatch(index) {
+    if (!findState?.matches[index]) return findResult();
+    findState.current = index;
+    highlightFind();
+    revealCurrentMatch();
+    return findResult();
+  }
+
+  // The active search, run again over a newly shown document without revealing a match: the same document keeps the
+  // current match's index, as far as the matches reach; another has no current match.
+  function searchAgain(sameDocument) {
+    runFind(findState.search, sameDocument ? findState.current : -1);
+    return findResult();
+  }
+
+  window.clearView = Object.freeze({ show, find, selectMatch });
 })();

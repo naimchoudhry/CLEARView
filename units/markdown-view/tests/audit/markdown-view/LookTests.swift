@@ -58,24 +58,24 @@ struct LookTests {
         #expect(abs((m["left"] ?? 0) - 360) <= 0.5, "clause 2.1: expected bounding box left 360, got \(m["left"] ?? -1)")
     }
 
-    // clear-clause: markdown-view#2.2
+    // clear-clause: markdown-view#2.5
     // clear-needs: display
-    @Test("markdown-view#2.2: light appearance colours", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
-    func lightColours() async throws {
+    @Test("markdown-view#2.5: the web view in light appearance has the light colours", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    func lightAppearanceColours() async throws {
         let rig = await PageRig.make()
         rig.page.webView.appearance = NSAppearance(named: .aqua)
         await rig.show("text [link](https://example.com)")
         try await Self.instrumentCheck(rig)
         let expected = Colours(text: "rgb(31, 35, 40)", background: "rgb(255, 255, 255)", link: "rgb(9, 105, 218)")
         var got = try await Self.colours(rig)
-        _ = await waitFor("2.2", "light colours to apply", timeout: 3) { got = (try? await Self.colours(rig)) ?? got; return got == expected }
-        #expect(got == expected, "clause 2.2: expected light colours \(expected), got \(got)")
+        _ = await waitFor("2.5", "light colours to apply", timeout: 3) { got = (try? await Self.colours(rig)) ?? got; return got == expected }
+        #expect(got == expected, "clause 2.5: expected light colours \(expected), got \(got)")
     }
 
-    // clear-clause: markdown-view#2.2
+    // clear-clause: markdown-view#2.5
     // clear-needs: display
-    @Test("markdown-view#2.2: dark appearance colours, and back to light", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
-    func darkColours() async throws {
+    @Test("markdown-view#2.5: the web view in dark appearance has the dark colours, and back to light", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    func darkAppearanceColours() async throws {
         let rig = await PageRig.make()
         rig.page.webView.appearance = NSAppearance(named: .aqua)
         await rig.show("text [link](https://example.com)")
@@ -83,12 +83,35 @@ struct LookTests {
         rig.page.webView.appearance = NSAppearance(named: .darkAqua)
         let dark = Colours(text: "rgb(230, 237, 243)", background: "rgb(30, 30, 30)", link: "rgb(68, 147, 248)")
         var got = try await Self.colours(rig)
-        _ = await waitFor("2.2", "dark colours to apply", timeout: 3) { got = (try? await Self.colours(rig)) ?? got; return got == dark }
-        #expect(got == dark, "clause 2.2: expected dark colours \(dark), got \(got)")
+        _ = await waitFor("2.5", "dark colours to apply", timeout: 3) { got = (try? await Self.colours(rig)) ?? got; return got == dark }
+        #expect(got == dark, "clause 2.5: expected dark colours \(dark), got \(got)")
         rig.page.webView.appearance = NSAppearance(named: .aqua)
         let light = Colours(text: "rgb(31, 35, 40)", background: "rgb(255, 255, 255)", link: "rgb(9, 105, 218)")
-        _ = await waitFor("2.2", "light colours to return", timeout: 3) { got = (try? await Self.colours(rig)) ?? got; return got == light }
-        #expect(got == light, "clause 2.2: expected light colours again \(light), got \(got)")
+        _ = await waitFor("2.5", "light colours to return", timeout: 3) { got = (try? await Self.colours(rig)) ?? got; return got == light }
+        #expect(got == light, "clause 2.5: expected light colours again \(light), got \(got)")
+    }
+
+    // clear-clause: markdown-view#2.5
+    // clear-needs: display
+    @Test("markdown-view#2.5: a web view without its own appearance follows its window's, and changes with it", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    func windowAppearance() async throws {
+        let rig = await PageRig.make()
+        let web = rig.page.webView
+        let window = AuditWindows.make(CGRect(x: 0, y: 0, width: 1200, height: 800))
+        defer { window.close() }
+        window.contentView = web
+        try #require(web.appearance == nil, "instrument fault: the web view has its own appearance \(String(describing: web.appearance))")
+        window.appearance = NSAppearance(named: .darkAqua)
+        await rig.show("text [link](https://example.com)")
+        try await Self.instrumentCheck(rig)
+        let dark = Colours(text: "rgb(230, 237, 243)", background: "rgb(30, 30, 30)", link: "rgb(68, 147, 248)")
+        var got = try await Self.colours(rig)
+        _ = await waitFor("2.5", "dark colours to apply from the window's appearance", timeout: 5) { got = (try? await Self.colours(rig)) ?? got; return got == dark }
+        #expect(got == dark, "clause 2.5: expected dark colours \(dark) in a dark window, got \(got)")
+        window.appearance = NSAppearance(named: .aqua)
+        let light = Colours(text: "rgb(31, 35, 40)", background: "rgb(255, 255, 255)", link: "rgb(9, 105, 218)")
+        _ = await waitFor("2.5", "light colours to return after the window's appearance changed", timeout: 5) { got = (try? await Self.colours(rig)) ?? got; return got == light }
+        #expect(got == light, "clause 2.5: expected light colours \(light) after the window became light, got \(got)")
     }
 
     // clear-clause: markdown-view#2.3

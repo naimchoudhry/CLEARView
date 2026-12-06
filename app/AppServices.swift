@@ -1,0 +1,86 @@
+// clear-implements: help#2.3
+// clear-implements: help#2.4
+// clear-implements: help#4.2
+// clear-implements: help#4.3
+// clear-implements: markdown-view#2.4
+// clear-implements: view-options#1.1
+// clear-implements: view-options#4.1
+// clear-implements: viewer-window#5.8
+// clear-implements: viewer-window#8.4
+// clear-implements: viewer-window#11.1
+// clear-implements: viewer-window#12.4
+import AppKit
+import Help
+import HelpContract
+import MarkdownView
+import MarkdownViewContract
+import ProjectFiles
+import SwiftUI
+import ViewOptions
+import ViewOptionsContract
+import ViewerWindow
+import ViewerWindowContract
+
+/// The app-wide objects, one each, made at launch and passed to the windows and menus that need them.
+final class AppServices {
+    let defaults = UserDefaults.standard
+
+    let zoom: any ViewZoomControlling
+    let pinch: any PinchToZooming
+    let appearance: any AppAppearanceControlling
+    let windows: any ViewerWindowsModeling
+    let guideNavigation: any GuideNavigating
+    let versionHistoryMarkdown: String
+
+    init() {
+        zoom = ViewOptionsUnit.makeZoom(defaults: defaults)
+        pinch = ViewOptionsUnit.makePinchToZoom(zoom: zoom)
+        // Sets the whole app's appearance, including the pages' `prefers-color-scheme`.
+        appearance = ViewOptionsUnit.makeAppearance(defaults: defaults) { appearance in
+            switch appearance {
+            case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+            case .system: NSApp.appearance = nil
+            case .light: NSApp.appearance = NSAppearance(named: .aqua)
+            }
+        }
+        // Each window's model watches the shown file, opens files in Markdown Studio and searches the project.
+        windows = ViewerWindowUnit.makeWindows {
+            ViewerWindowUnit.makeModel(scanner: ProjectFilesUnit.makeScanner(), reader: ProjectFilesUnit.makeReader(),
+                                       watcher: ProjectFilesUnit.makeWatcher(),
+                                       editor: ViewerWindowUnit.makeMarkdownStudioEditor(),
+                                       searcher: ProjectFilesUnit.makeSearcher())
+        }
+        guideNavigation = HelpUnit.makeGuideNavigation()
+        versionHistoryMarkdown = HelpUnit.versionHistoryMarkdown(
+            currentVersion: HelpUnit.versionText(bundleInfo: Bundle.main.infoDictionary))
+    }
+
+    /// A tab's document, in the Markdown view at the app's zoom.
+    var documentView: ViewerDocumentViewMaker {
+        { [zoom] request in
+            MarkdownViewUnit.makeView(
+                document: request.document,
+                configuration: MarkdownViewConfiguration(root: request.root, onOpenLocalFile: request.onOpenLocalFile,
+                                                         zoom: zoom.zoom, onFinderReady: request.onFinderReady,
+                                                         onFindResult: request.onFindResult))
+        }
+    }
+
+    /// The Dark Mode menu and the zoom buttons, at the toolbar's right-hand end.
+    var toolbarItems: AnyView {
+        AnyView(Group {
+            ViewOptionsUnit.makeDarkModeMenu(appearance: appearance)
+            ViewOptionsUnit.makeZoomButtons(zoom: zoom)
+        })
+    }
+
+    /// Markdown shown read-only at the app's zoom, for the guide and Version History. Each text gets its own path, so
+    /// another section starts at the top.
+    var renderReadOnly: (String) -> AnyView {
+        { [zoom] markdown in
+            MarkdownViewUnit.makeView(
+                document: MarkdownDocument(text: markdown, relativePath: "Help/\(markdown.hashValue.magnitude).md"),
+                configuration: MarkdownViewConfiguration(root: nil, onOpenLocalFile: { _ in }, zoom: zoom.zoom))
+        }
+    }
+}

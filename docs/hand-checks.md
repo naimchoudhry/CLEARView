@@ -1,8 +1,10 @@
-# CLEARView 1.0: hand checks
+# CLEARView 1.1: hand checks
 
-The release is held until a person records these 20 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app). Install the current build first with
-`./install.sh`.
+The release is held until a person records these 68 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 41 in viewer-window, 12 in help, 10 in
+view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
+
+CV-5 changed the viewer-window unit, so its 1.0 checks are stale and come again here.
 
 ## One-time setup
 
@@ -25,10 +27,11 @@ git config --worktree clear.role person
 
 ## Recording a check
 
-Record one check per clause. Use `--result fail` and say what you saw if a check fails:
+Record one check per clause. Where a heading names several clauses, record each of them. Use `--result fail` and
+say what you saw if a check fails:
 
 ```bash
-clear/bin/clear handcheck viewer-window#7.1 --result pass --note "one window; closing it quits"
+clear/bin/clear handcheck viewer-window#9.2 --result pass --note "⌘N opened a window showing the open panel"
 ```
 
 Each check is keyed to the spec, contract and code as they are now. A later change to the unit makes its checks
@@ -36,7 +39,7 @@ stale.
 
 ## The checks
 
-"Seen" is what Claude saw while testing on 2026-12-02, or on 2026-12-03 for live updates and Markdown Studio. It is
+"Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0 where it says so. It is
 not a record: only your own check counts.
 
 ### Opening
@@ -45,94 +48,394 @@ not a record: only your own check counts.
 - Check: at launch with nothing to open, and after File ▸ Open… or ⌘O, the open panel appears.
 - Check: it lets you choose one folder or one Markdown file, not several, and not a `.txt` file or an app.
 - Check: closing it without choosing leaves the window as it was, and a second File ▸ Open… shows it again.
-- Seen: the panel appears at launch and from File ▸ Open…. Cancel left the "No Folder Open" message. Choosing
-  only one item, and which file types can be chosen, were not tried.
+- Seen: the panel appeared at launch with nothing to open, and Cancel left "No Folder Open". In 1.0 it also
+  appeared from File ▸ Open…. Choosing only one item, and which file types can be chosen, were not tried.
 
-**viewer-window#1.2: launched by Finder**
+**viewer-window#1.2 and #9.8: launched by Finder**
 - Check: quit CLEARView, then in Finder drag a folder onto CLEARView in Applications (Finder offers no Open With
   for folders). The folder opens, and the open panel never appears, not even briefly.
-- Seen: a cold `open -a` on a folder, watched every 15 ms. The window came up on the folder, and no open panel
-  window appeared.
+- Check: quit CLEARView, then drop two folders on its Dock icon. It opens two windows, one for each folder, and no
+  open panel appears.
+- Check: with only the CLEARView Guide open, drop a folder on CLEARView's Dock icon. It opens in a new viewer
+  window.
+- Check: quit CLEARView with two windows open, then open it from Applications. No window comes back: one window
+  shows the open panel.
+- Seen: a cold `open -a` with one folder opened one window on it, and with two folders two windows, one on each,
+  with no open panel. With only the Guide open, a folder handed over with `open -a` opened in a new viewer window.
+  After quitting with windows open, a plain launch showed one window with the open panel. In 1.0, a cold `open -a`
+  watched every 15 ms showed no panel window at any point.
 
 **viewer-window#1.3, #3.3 and #3.4: the Open… button**
 - Check: the button shows under "No Folder Open", "No Markdown Files" and "Can't Open …".
 - Check: it does not show under "No File Selected", "Can't Read …" or "Opening …".
 - Check: pressing it shows the open panel.
-- Seen: the button shows under "No Folder Open". The other messages were not tried in the app.
+- Seen: the button showed under "No Folder Open". The other messages were not tried.
+
+**viewer-window#3.7: cancelling a slow open**
+- Check: open a very large folder, such as your disk's top folder (Macintosh HD) or your home folder. After 5
+  seconds, under "Opening …", the window says "CLEARView is looking for Markdown files in every folder inside it. A
+  whole disk can take minutes." and shows a Cancel button.
+- Check: clicking Cancel at once shows "Can't Open …" with "Opening it was cancelled." and an Open… button, and the
+  sidebar stays empty.
+- Check: a small folder opens without the note or the Cancel button showing.
+- Seen: a test folder of about 500,000 empty folders, handed over with `open -a`, showed only the
+  progress message at first. After 5 seconds a note and a Cancel button showed under it, and clicking Cancel at
+  once showed a warning message with an Open… button. A folder of 168,000 folders finished opening after about 15
+  seconds, and the note and Cancel went with the progress message. The window sat in the Stage Manager strip, so
+  the words were not read.
 
 **viewer-window#2.5: sandbox access**
 - Check: open a folder from the open panel. Its files are listed and shown, and its images load.
 - Check: open a second folder, then the first again through the open panel. The first shows again.
-- Seen: a folder opened from the panel listed and showed its files. Its images and reopening were not tried.
-
-### The sidebar
-
-**viewer-window#5.1: the sidebar's rows**
-- Check: open a folder, then another whose first file is different, then select another file. Only that file's
-  row is selected, and no row from the first folder shows.
-- Seen in the app: the heading, document and folder rows, and closed folders. After a second open, the
-  accessibility tree held only the new folder's rows.
-- Seen offscreen: the same window view, rendered offscreen, showed only the newly selected row. A copy without
-  the sidebar fix left the first folder's selection highlighted too, so two rows showed as selected.
-
-### Live updates and Markdown Studio
-
-**viewer-window#5.8: live updates**
-- Check: open a folder, select a long file and scroll down. Change the file in another app, such as Markdown Studio
-  or TextEdit, and save it. Within 2 seconds the pane shows the change, still scrolled where it was.
-- Seen: an edit saved in Markdown Studio showed in CLEARView. A long file scrolled to paragraph 41, then replaced on
-  disk as editors save, showed the edited paragraph by the next screenshot, still scrolled to paragraph 41. Moved
-  away, it showed "Can't Read “guide.md”"; put back, it showed again.
-
-**viewer-window#8.1: the Edit in Markdown Studio button**
-- Check: with Markdown Studio installed, the right-hand end of the toolbar shows a pencil symbol and the words
-  "Edit in Markdown Studio".
-- Check: it's dimmed while no file is shown, such as under "No File Selected" or "Can't Read …", and can be pressed
-  while a file is shown.
-- Seen: the button at the right-hand end of the toolbar, with the pencil symbol and its words, dimmed under
-  "Can't Read “guide.md”" and pressable again when the file came back. "No File Selected" was not tried.
-
-**viewer-window#8.2: editing in Markdown Studio**
-- Check: open a folder from the open panel, select a file and press the button. Markdown Studio opens the shown file
-  and comes to the front, without "Locked" under its name.
-- Check: change the file there and save it. CLEARView shows the change.
-- Seen: Markdown Studio saved an edit to a file from a folder opened with `open`, and CLEARView then showed the new
-  heading. A folder chosen in the open panel wasn't tried; on 2026-12-05 the owner's check found its files opened
-  Locked in Markdown Studio, which CV-3 fixed (7.6).
-
-### The window and the app
-
-**viewer-window#7.1: one window**
-- Check: there is a single window. File ▸ Open… replaces its content rather than opening a second window.
-- Check: closing the window quits the app.
-- Seen: closing the window quit the app.
+- Seen: in 1.0, a folder opened from the panel listed and showed its files. Not tried in 1.1.
 
 **viewer-window#7.2: the Open command**
 - Check: File ▸ Open… has the shortcut ⌘O. Choosing it and pressing ⌘O each show the open panel.
-- Seen: both showed the panel.
+- Seen: the File menu holds New Window, New Tab, Open…, Close Tab and Close Window. In 1.0, File ▸ Open… and ⌘O
+  each showed the panel.
 
 **viewer-window#7.3: Finder hands it items**
 - Check: drop a folder on CLEARView's Dock icon, and it opens.
 - Check: Open With ▸ CLEARView on a `.md` file opens it.
 - Check: double-clicking a `.md` file still opens it in its usual app.
-- Seen: folders and single files opened through `open -a`. The Dock drop and double-click were not tried.
+- Seen: a folder handed over with `open -a` opened in the front window while it showed "No Folder Open", and in a
+  new window while only the Guide was open. The Dock drop, Open With and double-click were not tried.
+
+### Windows
+
+**viewer-window#9.1: several windows, and quitting with the last**
+- Check: with two viewer windows open (File ▸ New Window), closing one leaves the other open, and closing it too
+  quits CLEARView.
+- Check: with one viewer window and the CLEARView Guide open, closing the viewer window leaves CLEARView running
+  with the Guide, and closing the Guide too quits it. Do the same with Version History in place of the Guide.
+- Check: closing the Guide while a viewer window is open leaves CLEARView running.
+- Seen: closing one of two windows left the other open, and closing the only viewer window while the Guide was open
+  left CLEARView running with the Guide. Quitting with the last window was not tried in 1.1.
+
+**viewer-window#9.2: New Window**
+- Check: ⌘N and File ▸ New Window each open a new viewer window that shows the open panel at once.
+- Check: cancelling the panel leaves "No Folder Open" with an Open… button.
+- Seen: File ▸ New Window opened a second window with the panel already showing, and Cancel left "No Folder Open"
+  with an Open… button. ⌘N was not tried.
+
+**viewer-window#9.4: commands act on the window in front**
+- Check: with two windows open, ⌘O shows the open panel in the window in front only, and ⌘T, ⌘F and the other menu
+  commands act on the window in front.
+- Seen: File ▸ Close Window closed the front one of two windows. The other commands were not tried with two.
+
+**viewer-window#9.5: Close Window**
+- Check: with one tab, ⌘W closes the window. With two tabs, ⌘W closes the tab and ⇧⌘W closes the window.
+- Check: with the CLEARView Guide in front of a viewer window that has two tabs, ⌘W closes the Guide, and the
+  viewer window keeps both tabs. ⇧⌘W closes the Guide too.
+- Check: with the Guide in front of a viewer window that has one tab, File ▸ Close Tab isn't dimmed, and choosing
+  it closes the Guide.
+- Check: File ▸ Close Window is in the File menu.
+- Seen: File ▸ Close Window closed the window in front. With the Guide in front of a viewer window with one tab,
+  File ▸ Close Tab closed the Guide and left the viewer window open. The shortcuts were not tried.
+
+**viewer-window#9.7: no macOS window tabs**
+- Check: the View menu has no Show Tab Bar, the Window menu has no Merge All Windows, and no window shows a tab
+  bar of macOS's own.
+- Seen: the Window menu had no Merge All Windows or other window-tab items, only CLEARView's own Show Next Tab and
+  Show Previous Tab.
+
+**viewer-window#9.9: Open… with only the Guide open**
+- Check: open Help ▸ CLEARView Guide, then close every viewer window. File ▸ Open… opens a new viewer window that
+  shows the open panel at once, and so does ⌘O.
+- Seen: with only the Guide open, after closing both viewer windows with their close buttons, File ▸ Open…
+  opened a new viewer window and the open panel. ⌘O was not tried.
+
+**viewer-window#9.10: an item from Finder closes the open panel**
+- Check: quit CLEARView, open it from Applications so that its window shows the open panel, then drop a folder on
+  its Dock icon. The folder opens in that window, and the open panel goes away.
+- Check: in a window showing a folder, press ⌘O, then drop another folder on the Dock icon. It opens in a new
+  window, and the first window keeps its open panel.
+- Seen: in the window that File ▸ Open… had just opened with the open panel, a folder handed over with
+  `open -a` opened, and the panel went away. The same was seen with the panel shown at launch. The second check
+  was not tried.
+
+### Tabs
+
+**viewer-window#10.4: opening a file in a new tab**
+- Check: ⌘-clicking a file in the sidebar, double-clicking it, and choosing Open in New Tab from its shortcut menu
+  (Control-click) each open it in a new tab just after the current one, and make that tab current.
+- Check: after a double-click, the tab that was current shows the file it showed before.
+- Seen: double-clicking CLAUDE.md while AGENTS.md's tab was current added a CLAUDE.md tab just after it, made it
+  current, and left AGENTS.md in the first tab. ⌘-click and the shortcut menu were not tried.
+
+**viewer-window#10.5 and #10.11: switching tabs**
+- Check: scroll a tab halfway down, make another tab current, then the first again: it shows halfway down.
+- Check: switching tabs selects the tab's file in the sidebar, opening the folders that hold it and leaving the
+  other folders as they are, and scrolls its row into view.
+- Seen: switching tabs moved the sidebar's selection to each tab's file. The place in a file was not checked.
+
+**viewer-window#10.8: tab titles show the path**
+- Check: open a folder holding two files of the same name in different folders, such as
+  `specs/project-files/requirements.md` and `specs/viewer-window/requirements.md`, each in its own tab. Each tab
+  shows its folder's name, such as "…/project-files/requirements.md", not just "requirements.md".
+- Check: make the window wider, and the titles show more of each path, up to the whole path. Make it narrower, and
+  they keep the end of the folder's name, then the file's name alone, cut in the middle only when even that doesn't
+  fit.
+- Check: a tab showing no file reads "No File".
+- Seen: in a test window built from the app's own view code, 1,100 points wide with three tabs, the tabs read
+  "README.md", "…/viewer-window/requirements.md" and "…/project-files/requirements.md". At 900 points with four
+  tabs, the two requirements.md tabs had room for the name alone, and it was cut to "require…nts.md". The
+  installed app's sidebar can't be driven in the background, so these tabs weren't opened there.
+
+**viewer-window#10.9: the tab commands**
+- Check: ⌘T adds a tab, ⇧⌘] and ⇧⌘[ move between tabs, and ⌘W closes the current tab while the window has more
+  than one. The items are in the File and Window menus and act on the window in front.
+- Check: with one tab, File ▸ Close Tab is dimmed, and ⌘W closes the window.
+- Seen: File ▸ New Tab added a tab on the same file, Window ▸ Show Next Tab and Show Previous Tab moved between the
+  tabs, and File ▸ Close Tab closed the current tab and made the next one current. The shortcuts were not tried.
+
+**viewer-window#10.10: the tab bar**
+- Check: with two tabs, the tab bar sits above the document, below the toolbar, and looks like Markdown Studio's
+  tabs, which are macOS's own: each tab a capsule of the same width, filling the bar, with its title in the middle;
+  the current tab raised (glass on macOS 26 and later); the other tabs outlined, darker under the pointer, with
+  grey titles; and a round + button at the end.
+- Check: the pointer over a tab shows a close button at the tab's start, only while there is more than one tab,
+  and clicking it closes that tab. Clicking another tab makes it current, and a tab's help tag is its file's path.
+- Check: with VoiceOver, each tab reads as its whole path, however much of it shows, and pressing it makes it
+  current. Close Tab is among its actions while there is more than one tab, and the + button reads "New Tab".
+- Seen: in the same test window, in Light and Dark: capsules of one width filling the bar, the current one
+  raised in glass, and a round glass + button. In the installed app, the + button added a second tab; the two tabs
+  were each 397 points wide and filled the bar, each was named "README.md" for accessibility, and the + button
+  "New Tab". The close button, a click on a tab, the help tags and VoiceOver were not tried.
+
+### The sidebar and the project search
+
+**viewer-window#5.1: the sidebar's rows**
+- Check: open a folder. The sidebar shows the project's name as a heading, document rows with a document symbol,
+  and closed folder rows with a folder symbol and a disclosure triangle.
+- Check: open a folder, then another whose first file is different, then select another file. Only that file's
+  row is selected, and no row from the first folder shows.
+- Seen: the heading "CLEARView", document rows with their symbol, and closed folders with triangles. In 1.0,
+  after a second open, the accessibility tree held only the new folder's rows.
+
+**viewer-window#12.1: Files and Search**
+- Check: the top of the sidebar shows a folder symbol and a magnifying glass, the chosen one highlighted, as in
+  Xcode's navigator. Their help tags are "Files" and "Search", and VoiceOver reads them so, the chosen one as
+  selected. Each new window starts on Files.
+- Seen: the two symbols, named "Files" and "Search" in the accessibility tree, the folder one highlighted in each
+  new window. The help tags were not hovered.
+
+**viewer-window#12.2: Find in Project**
+- Check: hide the sidebar and press ⇧⌘F. The sidebar shows, on its Search section, with the cursor in its field.
+- Seen: not tried.
+
+**viewer-window#12.3: the search options**
+- Check: the field's options menu holds Match Case and Regular Expression, a divider, then Contains, Starts With,
+  Whole Word and Ends With, with one chosen.
+- Check: its symbol is a filled magnifying glass in a circle while Regular Expression is on, and plain otherwise.
+- Check: the field shows a clear button while it holds text.
+- Seen: the options menu at the start of the field, and a clear button while it held "pinch". The menu's items
+  were not checked.
+
+**viewer-window#12.5: the results**
+- Check: each file shows its name, its folder's path and how many matches it holds. Under it, each line shows its
+  number and its text on one line, with the matches highlighted.
+- Check: an indented line shows without its indent, and a long line whose first match is far in starts with "…"
+  shortly before the match.
+- Check: with Regular Expression on, type `(`: "Invalid regular expression" shows in red in place of the summary.
+- Seen: searching "pinch" showed "38 matches in 5 files", each file with its name, folder and count, and numbered
+  lines with "pinch" highlighted. The invalid expression was not tried.
+
+### Finding in a tab
+
+**viewer-window#13.9: the Find menu**
+- Check: Edit ▸ Find holds, in order: Find… (⌘F), Find Next (⌘G), Find Previous (⇧⌘G), Hide Find Bar, a divider,
+  and Find in Project… (⇧⌘F), in place of the standard text-finding items.
+- Seen: the submenu held those five items, in that order, again in build 2 after the backward check's fixes. The
+  divider and shortcuts were not checked.
+
+**viewer-window#13.2 and #13.4: showing and hiding the find bar**
+- Check: ⌘F and the toolbar's Find button each show the find bar with the cursor in its field, and hide it when
+  it's shown.
+- Check: with the bar shown, clicking Done, pressing Escape in its field, and choosing Edit ▸ Find ▸ Hide Find Bar
+  each hide it.
+- Seen: not tried. The bar was shown by clicking a project search result.
+
+**viewer-window#13.10 and #13.6: the find bar**
+- Check: the bar shows between the tab bar and the document, with an options menu at the start of the field (Match
+  Case, Regular Expression, Wrap Around, a divider, Contains, Starts With, Whole Word, Ends With; its symbol
+  filled while Regular Expression is on), a clear button while the field holds text, the result at the field's end,
+  Previous and Next buttons, and a Done button.
+- Check: Previous and Next are dimmed while there are no matches, and their help tags are "Find Previous (⇧⌘G)"
+  and "Find Next (⌘G)". Return and ⇧Return in the field move between matches.
+- Check: with Regular Expression on, type `(` in the field: an error shows in red at the end of the field.
+- Seen: the bar between the tab bar and the document, with the options menu, a clear button, Previous, Next and
+  Done. Finding "zoom" and pressing Next showed "2 of 22". The menu's items, the help tags, the keys and the error
+  were not tried.
+
+**viewer-window#13.1: nothing kept between launches**
+- Check: show the find bar with a query, Match Case on and Whole Word chosen. Quit CLEARView and launch it again:
+  the bar is hidden and empty, with Match Case and Regular Expression off, Contains chosen and Wrap Around on.
+- Seen: not tried.
+
+**markdown-view#6.9: the colours of the matches**
+- Check: find "let" in a Swift code block. The matches are pale yellow, and the current one strong yellow with dark
+  text, drawn over the syntax colour of "let", in Light and in Dark Mode.
+- Seen: the matches of "zoom" highlighted in yellow in Dark Mode. The colours weren't measured, and a code block
+  was not tried.
+
+### The toolbar, zoom and Dark Mode
+
+**viewer-window#11.1: the toolbar**
+- Check: the right-hand end of the toolbar holds, left to right: the Dark Mode menu, Zoom Out and Zoom In, Find (a
+  magnifying glass with the help tag "Show or hide Find (⌘F)"), then Edit in Markdown Studio.
+- Seen: that order. The help tag was not hovered.
+
+**view-options#1.1: one zoom for the app**
+- Check: zoom in one window. Every window, the Guide and Version History show the same zoom.
+- Check: quit at 150% and launch again: the zoom is still 150%.
+- Seen: Zoom In stored 110%, and View ▸ Actual Size 100%. Other windows and a relaunch were not tried.
+
+**view-options#2.5: the View menu's zoom commands**
+- Check: the View menu begins with Zoom In (⌘+), Zoom Out (⌘−) and Actual Size (⌘0), always enabled. At 300% and
+  70% they leave the zoom where it is.
+- Check: ⌘= zooms in too, and the menu shows only one Zoom In item.
+- Check: with no viewer window open, only the Guide, the zoom commands still work.
+- Seen: the View menu listed Zoom In, Zoom Out, Actual Size, Dark Mode and Enter Full Screen, in that order. View ▸
+  Actual Size set the zoom back to 100%. The shortcuts shown, ⌘= and the limits were not tried.
+
+**view-options#2.6: the zoom buttons**
+- Check: the toolbar's Zoom Out (small letters) and Zoom In (large letters) buttons have the help tags "Zoom Out
+  (⌘−) — currently N%" and "Zoom In (⌘+) — currently N%", which show the new percentage after each change by menu,
+  button or pinch.
+- Check: Zoom Out is dimmed at 70%, and Zoom In at 300%.
+- Seen: Zoom In zoomed the page to 110%. The help tags and the limits were not tried.
+
+**view-options#3.1, #3.3 and #3.4: pinch to zoom**
+- Check: pinch on the trackpad over a page, over the Guide and over Version History. The zoom changes in every
+  window.
+- Check: during the pinch the page grows and shrinks smoothly about your fingers, without the text reflowing, and
+  stays inside its own area rather than spreading over the sidebar or the tab bar. When you lift them it settles at
+  the new zoom, sharp and in place, with no scaling left over.
+- Check: pinch with the pointer over the sidebar. The page grows and shrinks about its edge nearest the pointer.
+- Seen: not tried. Pinching needs a trackpad.
+
+**view-options#4.1, #4.4 and #4.5: Dark Mode**
+- Check: the toolbar's Dark Mode menu lists On, System Default and Off, with a check beside the current one. Its
+  symbol (a moon, a half-filled circle or a sun) and its help tag, such as "Dark Mode: System Default", follow the
+  choice.
+- Check: View ▸ Dark Mode lists On, System Default and Off in that order, the current one checked, and does what
+  the toolbar menu does.
+- Check: with two viewer windows, the Guide and an open panel showing, a choice changes all of them at once, the
+  pages' colours included.
+- Check: with only the Guide open, View ▸ Dark Mode works, and Off turns the Guide light.
+- Seen: View ▸ Dark Mode listed On, System Default and Off. On turned the window and its page dark, and System
+  Default turned them back. The toolbar menu, the checks and other windows were not tried.
+
+**view-options#4.3: the choice at launch**
+- Check: choose On, set System Settings ▸ Appearance to Light, quit CLEARView and launch it again. The first window
+  and the open panel appear dark from the start, with no flash of light. Try Off with the system dark as well.
+- Seen: not tried.
+
+### Live updates and Markdown Studio
+
+**viewer-window#5.8: live updates**
+- Check: open a folder, select a long file and scroll down. Change the file in another app, such as Markdown Studio
+  or TextEdit, and save it. Within 2 seconds the page shows the change, still scrolled where it was.
+- Seen: in 1.0, an edit saved in Markdown Studio showed in CLEARView, still scrolled where it was. Not tried in 1.1.
+
+**viewer-window#8.1: the Edit in Markdown Studio button**
+- Check: with Markdown Studio installed, the right-hand end of the toolbar shows a pencil symbol and the words
+  "Edit in Markdown Studio".
+- Check: it's dimmed while no file is shown, such as under "No Folder Open" or "Can't Read …", and can be pressed
+  while a file is shown.
+- Seen: the button at the right-hand end of the toolbar, with its pencil and words, dimmed under "No Folder Open".
+
+**viewer-window#8.2: editing in Markdown Studio**
+- Check: open a folder from the open panel, select a file and press the button. Markdown Studio opens the shown file
+  and comes to the front, without "Locked" under its name.
+- Check: change the file there and save it. CLEARView shows the change.
+- Seen: in 1.0, Markdown Studio saved an edit and CLEARView showed it. Not tried in 1.1.
+
+### The window's look
 
 **viewer-window#7.4: the look**
 - Check, launching with nothing to open:
   - the window is 1100 × 760 points, and can't be made smaller than 640 × 400;
   - the sidebar is 260 points wide, and resizes between 180 and 420;
   - the folder symbol shows above "No Folder Open";
-  - the selected sidebar row is #D97757, or #E08A6D in dark appearance;
+  - the selected sidebar row is #D97757, or #E08A6D in Dark Mode;
   - the Dock shows the CLEARView icon: frosted glass panes on a coral tile.
 - Check: each message shows its symbol:
   - an empty folder: a document with a question mark;
   - "No File Selected": a sidebar;
   - a failed open or read: a warning triangle.
-- Seen:
-  - the window opened at 1100 × 760, and the sidebar rows are 260 points wide;
-  - the folder symbol showed above "No Folder Open";
-  - the icon macOS gives the installed app, as Finder shows it, is the frosted-panes icon;
-  - dark appearance, the size limits, the Dock itself and the other symbols were not tried.
+- Seen: the window opened at 1100 × 760 with a 260-point sidebar, and the folder symbol showed above "No Folder
+  Open". The size limits, the colours, the Dock and the other symbols were not tried.
+
+### Help
+
+**help#1.1: the Help menu**
+- Check: the Help menu holds CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider and
+  Version History, and no CLEARView Help item.
+- Check: ⌘? opens the Guide.
+- Seen: the four items in that order, and no CLEARView Help. The divider and ⌘? were not checked.
+
+**help#1.2 and #2.4: one Guide window, one selection**
+- Check: with the Guide open at Links, choose Help ▸ Keyboard Shortcuts: the same window shows it. Choose CLEARView
+  Guide, then Markdown Syntax Reference: the same window shows Welcome, then Syntax Overview. With the Guide closed,
+  each item opens it.
+- Check: choose each of the three items several times, also with the Guide behind other windows. There is only
+  ever one Guide window, brought to the front.
+- Check: pick Tables in the Guide's sidebar, then choose Help ▸ Keyboard Shortcuts: the selection moves to it.
+  Close the Guide and choose Help ▸ CLEARView Guide: it shows Welcome.
+- Seen: Help ▸ Keyboard Shortcuts opened the Guide at Keyboard Shortcuts, and Help ▸ CLEARView Guide opened it at
+  Welcome, each time in one Guide window. The Guide behind other windows was not tried.
+
+**help#1.3: Version History**
+- Check: choose Help ▸ Version History: its window opens. With it open behind other windows, choose it again: it
+  comes to the front, and there is still one.
+- Seen: it opened one Version History window. Choosing it again was not tried.
+
+**help#2.1, #2.2 and #3.1: the Guide window**
+- Check: the Guide opens at about 960 × 700 points, with a sidebar 240 points wide that can't be dragged narrower
+  than 200, and the selected section beside it.
+- Check: the sidebar's first group is Using CLEARView, starting with Welcome and a waving hand, then Opening a
+  Folder or File, and so on. The second is Markdown Syntax. Each section shows its symbol and title.
+- Check: the sidebar's search field shows the prompt "Search the Guide".
+- Seen: the window opened at 960 × 700 with a 240-point sidebar, the two groups in that order, each section with
+  its symbol, and the prompt. The narrowest width was not tried.
+
+**help#2.3 and #4.1: read-only pages that follow the zoom and Dark Mode**
+- Check: the Guide's text can't be edited or typed into. Zooming (⌘+, ⌘−, ⌘0) and Dark Mode change its page. The
+  title bar shows the selected section's title: Welcome at first, then Tables after you pick Tables.
+- Check: Version History opens at about 720 × 760, titled Version History. It can't be made smaller than 480 × 400
+  or edited, and follows the zoom and Dark Mode.
+- Seen: the Guide's title bar showed each section's title (Welcome, Keyboard Shortcuts, The Sidebar). Version
+  History opened at 720 × 760, saying "You're using CLEARView 1.1 (2)". Editing, the zoom, Dark Mode and the
+  smallest size were not tried.
+
+**help#2.6: every shortcut listed**
+- Check: compare each shortcut of the app's own menu items (File, Edit ▸ Find, View, Window's tab items and Help)
+  with the Guide's Keyboard Shortcuts page. None is missing, and each says what it does. The standard items macOS
+  gives every app, such as Hide, Quit, Copy and Minimize, aren't listed.
+- Seen: not compared in full. On 2026-12-05 the page listed ⌃⌘S for the sidebar, which no menu gives, and Hide
+  and Quit; those rows were removed.
+
+**help#3.2: the search ignores case the same way in every locale**
+- Check: quit CLEARView, then launch it in Turkish:
+
+  ```bash
+  open -a CLEARView --args -AppleLanguages '(tr)' -AppleLocale tr_TR
+  ```
+
+  Open the Guide and search for LINKS: Links and Links & Images are listed, as in English. Paste LİNKS (a capital I
+  with a dot, U+0130): neither is listed, as in English. Quit CLEARView afterwards, so it launches in your own
+  language again.
+- Seen: not tried.
+
+**help#3.3: a search keeps the page**
+- Check: show Tables, then type links in the search field. Tables leaves the sidebar, but the page still shows it
+  and the title is unchanged. Clear the search: Tables is selected again.
+- Check: search for zzz, which matches nothing. The page still shows the selected section. Type and delete text:
+  the selection never moves.
+- Seen: searching "sidebar" while Keyboard Shortcuts was shown left it out of the sidebar, and the page kept
+  showing it.
 
 ### Links and the page
 
@@ -141,12 +444,12 @@ not a record: only your own check counts.
 - Seen: not tried. Claude doesn't click web links.
 
 **web-content-safety#2.1: menus don't navigate**
-- Check: right-click in the pane and try Reload, Open Link and Go Back, if they're there. The pane stays on the
-  same document.
+- Check: right-click in the page and try Reload, Open Link and Go Back, if they're there. The page stays on the same
+  document.
 - Seen: not tried. Right-clicking needs full-screen control.
 
 **web-content-safety#2.2: no new windows**
-- Check: right-click a link in the pane. No "Open Link in New Window" works, and no new window appears.
+- Check: right-click a link in the page. No "Open Link in New Window" works, and no new window appears.
 - Seen: not tried.
 
 **web-content-safety#2.4: the context menu**
@@ -169,51 +472,30 @@ not a record: only your own check counts.
    clear/bin/clear status
    ```
 
-3. Read the "Open questions for Gate 1" in each `specs/*/deltas/CV-1-add.md`. If you agree, approve. Gate 1 is the
-   spec, and the product as well, except for markdown-view:
+3. Read the "Open questions for Gate 1" in each `specs/*/deltas/CV-5-*.md`, and the backward check's findings in
+   `specs/*/findings/CV-5.md` with the answers in the deltas. If you agree, approve. project-files and
+   viewer-window are Tier 2, so Gate 1 is the spec and the product:
 
    ```bash
-   clear/bin/clear approve CV-1 --spec project-files --as spec --gate 1
+   clear/bin/clear approve CV-5 --spec project-files --as spec --gate 1
    ```
 
-   - Repeat for `markdown-view`, `viewer-window` and `web-content-safety`.
-   - Run it again with `--as product` for project-files, viewer-window and web-content-safety.
-   - Then approve Gate 2, the evidence, for the same three:
+   - Run it again with `--as product`, then repeat both for `viewer-window`.
+   - Then approve Gate 2, the evidence, for the same two:
 
    ```bash
-   clear/bin/clear approve CV-1 --spec project-files --as evidence --gate 2
+   clear/bin/clear approve CV-5 --spec project-files --as evidence --gate 2
    ```
 
-   Then do the same for CV-2 (hidden folders, live updates and Edit in Markdown Studio). Read the open questions in
-   `specs/project-files/deltas/CV-2-*.md`, `specs/markdown-view/deltas/CV-2-supersede.md` and
-   `specs/viewer-window/deltas/CV-2-add.md`. If you agree, approve:
+   markdown-view, view-options and help are Tier 3, so they need only Gate 1 as spec:
 
    ```bash
-   clear/bin/clear approve CV-2 --spec project-files --as spec --gate 1
+   clear/bin/clear approve CV-5 --spec markdown-view --as spec --gate 1
    ```
 
-   - Repeat for `markdown-view` and `viewer-window`.
-   - Run it again with `--as product` for project-files and viewer-window.
-   - Then approve Gate 2, the evidence, for project-files and viewer-window.
+   - Repeat for `view-options` and `help`.
 
-   Then CV-3 (read-write access, so Markdown Studio can save). Read the open questions in
-   `specs/viewer-window/deltas/CV-3-supersede.md`. If you agree, approve it for viewer-window as spec and as product
-   (Gate 1), then as evidence (Gate 2):
-
-   ```bash
-   clear/bin/clear approve CV-3 --spec viewer-window --as spec --gate 1
-   ```
-
-   Then CV-4 (CLEARView never changes a file). Read the open questions in `specs/project-files/deltas/CV-4-add.md`
-   and `specs/markdown-view/deltas/CV-4-add.md`. If you agree, approve it for project-files as spec and as product,
-   and for markdown-view as spec (Gate 1), then for project-files as evidence (Gate 2):
-
-   ```bash
-   clear/bin/clear approve CV-4 --spec project-files --as spec --gate 1
-   ```
-
-4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch, which
-   `clear` creates with the first record:
+4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:
 
    ```bash
    git push origin clear-records

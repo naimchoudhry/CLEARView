@@ -14,20 +14,35 @@ time_limit: 60
 
 # Viewer window
 
-CLEARView's one window: a sidebar listing the opened folder's Markdown files (project-files) and, beside it, the
-selected file rendered (markdown-view). This spec covers launching, opening a folder or a single file, selecting,
-folders opening and closing, what the window shows when there is nothing to show, the window's title, showing a
-file's changes, and editing a file in Markdown Studio.
+CLEARView's windows. Each has a sidebar that lists the opened folder's Markdown files (project-files) or searches
+them, and beside it the window's tabs, each showing a file rendered (markdown-view) under a find bar of its own.
+This spec covers:
+- launching, and opening a folder or a single file;
+- selecting, and folders opening and closing;
+- what a window shows when there is nothing to show, and its title;
+- showing a file's changes, and editing a file in Markdown Studio;
+- the app's windows, a window's tabs, the toolbar, the project search and the find bar.
 
-The window's state is held by the viewer model (`ViewerModeling`), which the window's views show. Examples drive
-the model made by `ViewerWindowEntryPoint.makeModel(scanner:reader:watcher:editor:)` with a scanner, a reader, a
-file watcher and an editor under the test's control; `makeModel(scanner:reader:)` makes one that watches nothing
-and finds no Markdown Studio. "Opening X" means `open([X])` and waiting for the task it returns; "selecting X"
-means `select(X)` and waiting likewise; "the watcher reports X" means that the sequence the model got from
-`changes(of:)` for X's URL yields a report, and the model has acted on it. Trees are written as in project-files;
-`/tmp/P` stands for a folder.
+Each window's state is held by its viewer model (`ViewerModeling`), which the window's views show. The app's
+windows are held by the window set (`ViewerWindowsModeling`), made by `ViewerWindowEntryPoint.makeWindows`.
 
-Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
+Examples drive the model made by `ViewerWindowEntryPoint.makeModel(scanner:reader:watcher:editor:searcher:)`, with
+these under the test's control: a scanner, a reader, a file watcher, an editor and a searcher.
+- `makeModel(scanner:reader:watcher:editor:)` makes one that searches nothing.
+- `makeModel(scanner:reader:)` makes one that watches nothing, finds no Markdown Studio and searches nothing.
+
+Phrases used in examples:
+- "Opening X" means `open([X])` and waiting for the task it returns.
+- "Selecting X" means `select(X)` and waiting likewise.
+- "The watcher reports X" means that the sequence the model got from `changes(of:)` for X's URL yields a report,
+  and the model has acted on it.
+- "The tabs are [a.md, b.md*]" lists the tabs' files in the tab bar's order, `*` marking the current tab, and `-`
+  standing for a tab that shows no file.
+- "The page" is a finder under the test's control, handed to the model with `pageDidLoad(_:inTab:)`.
+
+Trees are written as in project-files. `/tmp/P` stands for a folder.
+
+Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows), THE App (CLEARView as a whole).
 
 ### Requirement 1: Launch
 
@@ -116,6 +131,25 @@ Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
     `.message` with title "Opening “P”…", text "", and no Open… button.
   - Example: with `/tmp/A` open and `README.md` selected, opening `/tmp/B` (its scan held back) → selection nil,
     `expandedFolders` {}, and the title "Opening “B”…".
+
+- [3.7] WHILE a folder or file has been loading for 5 seconds or more, THE Viewer SHALL offer, under the progress
+  message, to cancel opening it. WHEN the user cancels, THE Viewer SHALL cancel the scan and say at once that opening
+  was cancelled (3.4).
+  - Must not: show the tree or failure of a scan that returns after its open was cancelled.
+  - Example: opening `/tmp/P`, its scan held back → `isOpeningSlowly` false; from 5 seconds after the open began →
+    true, while `detail` stays the progress message "Opening “P”…"; the scan then returns → `/tmp/P` is open, and
+    `isOpeningSlowly` → false.
+  - Example: opening `/tmp/P`, its scan held back, then `cancelOpening()` → `/tmp/P`'s scan is cancelled; `state` is
+    `.failed(/tmp/P, .cancelled)`, `isOpeningSlowly` false, and `detail` is `.message` with title "Can't Open “P”",
+    text "Opening it was cancelled.", and the Open… button. When the scan then returns a tree, nothing changes.
+  - Example: with nothing open, or with `/tmp/P` open, `cancelOpening()` → nothing changes.
+  - Example: in the running app, opening a disk's top folder, such as Macintosh HD, shows after 5 seconds, under
+    "Opening …", the text "CLEARView is looking for Markdown files in every folder inside it. A whole disk can take
+    minutes." and a Cancel button. Clicking Cancel shows "Can't Open …" with "Opening it was cancelled.". (Checked
+    by hand in the running app.)
+  - Decided: 2026-12-06. The owner asked (2026-12-06) for a warning before opening, or a Cancel once opening takes
+    longer than about 5 seconds, as opening a disk's top folder scans every folder on it. How long a folder takes
+    isn't known until it has been scanned, so CLEARView offers Cancel.
 
 ### Requirement 4: Opening a single file
 
@@ -223,8 +257,7 @@ Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
 
 ### Requirement 7: The app
 
-- [7.1] THE App SHALL have one window, and SHALL quit when it is closed.
-  - Example: closing the window quits CLEARView. (Checked by hand in the running app.)
+- [7.1] SUPERSEDED by 9.1 on 2026-12-05 (delta CV-5)
 
 - [7.2] THE App SHALL have the menu item File ▸ Open… with the shortcut ⌘O, which shows the open panel (2.2).
   - Example: pressing ⌘O shows the open panel. (Checked by hand in the running app.)
@@ -296,3 +329,428 @@ Subjects: THE Viewer (the model and its window), THE App (CLEARView as a whole).
     `editButton` stays `.hidden` until a file is next shown, then `.enabled`.
   - Decided: 2026-12-03. Markdown Studio 2.0 still has the placeholder bundle identifier
     `com.example.MarkdownStudio`; this clause changes with it. Asked for by the owner (2026-12-03).
+
+### Requirement 9: Windows
+
+- [9.1] THE App SHALL let the user have any number of viewer windows, each with its own model: its own folder or
+  file, tabs, sidebar, project search and find bars. It SHALL quit when its last window is closed, a Help window
+  (help, Requirements 2 and 4) counting as one.
+  - Example: a set whose `modelForNewWindow()` has been called twice → `models` holds two models, and opening
+    `/tmp/A` in one leaves the other as it was.
+  - Example: in the running app, with two windows open, closing one leaves the other open; closing it too quits
+    CLEARView. With the Guide open as well, CLEARView quits only once the Guide is closed too. (Checked by hand in
+    the running app.)
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for File ▸ New, opening a new window for another folder, so
+    that windows can show different content.
+
+- [9.2] WHEN the user chooses File ▸ New Window (⌘N), THE App SHALL open a new viewer window, which SHALL show the
+  open panel at once; cancelling the panel SHALL leave the window showing "No Folder Open" with an Open… button
+  (1.3).
+  - Example: a set after `appDidFinishLaunching()`, with no model waiting for a window → `modelForNewWindow()`
+    returns a new model, whose `isOpenPanelShown` → true and whose `state` → `.nothingOpen`.
+  - Example: in the running app, ⌘N opens a second window showing the open panel. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-05. The owner chose (2026-12-05) to show the open panel at once.
+
+- [9.3] WHEN Finder hands the app folders or Markdown files (7.3), THE Window_Set SHALL open each in a window of its
+  own: the first in the window most recently in front (9.4) if it shows nothing open or an open that failed (3.4),
+  and the others, or all of them otherwise, each in a new window. Before the app has finished launching, each item
+  SHALL wait for a window, the first for the window the app opens at launch.
+  - Must not: open an item in a window that shows a folder or file, or is loading one.
+  - Example: a set whose front model shows `.nothingOpen`; `open([/tmp/P])` → that model opens `/tmp/P`, and
+    `models` still holds one model.
+  - Example: a set whose front model shows `/tmp/A` open; `open([/tmp/B])` → `models` holds a second model, which
+    opens `/tmp/B`; `modelForNewWindow()` then returns that model, whose `isOpenPanelShown` → false.
+  - Example: a set whose front model shows `.nothingOpen`; `open([/tmp/A, /tmp/B])` → the front model opens
+    `/tmp/A`, and a new model opens `/tmp/B`.
+  - Example: a new set; `open([/tmp/P])` → `models` holds one model, opening `/tmp/P`; then
+    `appDidFinishLaunching()` and `modelForNewWindow()` → that model, whose `isOpenPanelShown` → false.
+  - Example: `open([])` → nothing changes.
+
+- [9.4] THE Window_Set SHALL keep, as `frontModel`, the model of the viewer window most recently in front, and the
+  menu commands SHALL act on that window, except Close Tab and Close Window while a Help window is the key window
+  (9.5).
+  - Example: a set with models `m1` and `m2`; `activate(m2)` → `frontModel` is `m2`; `activate(m1)` → `m1`.
+  - Example: a new set → `frontModel` → nil; `modelForNewWindow()` → `frontModel` is the model it returned.
+  - Example: in the running app, with two windows, ⌘O shows the open panel for the window in front only. (Checked
+    by hand in the running app.)
+
+- [9.5] THE App SHALL have the menu item File ▸ Close Window, with the shortcut ⇧⌘W, or ⌘W while Close Tab is
+  dimmed (10.9), which closes the window in front. WHILE a Help window (help, Requirements 2 and 4) is the key
+  window, Close Window and Close Tab SHALL each close that window, neither of them dimmed, as ⌘W does in any Mac
+  app.
+  - Example: in the running app, with one tab open, ⌘W closes the window; with two, ⇧⌘W closes it. (Checked by
+    hand in the running app.)
+  - Example: in the running app, with the CLEARView Guide in front of a viewer window that has two tabs, ⌘W closes
+    the Guide, and the viewer window keeps both tabs; with the Guide in front of a viewer window that has one tab,
+    File ▸ Close Tab isn't dimmed, and closes the Guide. (Checked by hand in the running app.)
+
+- [9.6] WHEN a viewer window closes, THE Viewer SHALL stop watching, reading, scanning and searching for it, and
+  THE Window_Set SHALL no longer hold its model; the model of the window most recently in front before it SHALL
+  become `frontModel`, or nil when there is none.
+  - Must not: show a result in a closed window's model after it has closed.
+  - Example: a model watching `/tmp/P/a.md`; `windowDidClose()` → the task iterating `changes(of:)` for that URL is
+    cancelled.
+  - Example: a model with `b.md`'s read held back; `windowDidClose()`; the read then returns "B" → `detail` doesn't
+    show "B".
+  - Example: a set with `m1` and `m2`, `activate(m1)`, `activate(m2)`; `close(m2)` → `models` is [`m1`] and
+    `frontModel` is `m1`; `close(m1)` → `models` is [] and `frontModel` nil.
+
+- [9.7] THE App SHALL leave out macOS's own window tabs, which its own tabs (Requirement 10) replace.
+  - Must not: offer View ▸ Show Tab Bar, Window ▸ Merge All Windows, or a window tab bar of macOS's own.
+  - Example: in the running app, the View menu has no Show Tab Bar item, and the Window menu has no Merge All
+    Windows item. (Checked by hand in the running app.)
+
+- [9.8] WHEN the app has finished launching, THE Window_Set SHALL show the open panel in the window opened at
+  launch when nothing has been asked to open (1.1), and SHALL ask for a window for each model still waiting for one
+  (9.3). THE App SHALL restore no windows from an earlier launch. WHEN it has finished launching with items waiting
+  and no window open, or Finder hands it items while no viewer window is open (as when only a Help window is), THE
+  App SHALL open a viewer window, which takes the first item (9.3).
+  - Example: a new set; `modelForNewWindow()` → a model `m`, whose `isOpenPanelShown` → false; then
+    `appDidFinishLaunching()` → `m.isOpenPanelShown` → true.
+  - Example: a new set; `open([/tmp/P])`, `modelForNewWindow()` and `appDidFinishLaunching()` → the model opening
+    `/tmp/P` has `isOpenPanelShown` false.
+  - Example: in the running app, dropping two folders on CLEARView's Dock icon while it isn't running opens two
+    windows, one for each. (Checked by hand in the running app.)
+  - Example: in the running app, with only the CLEARView Guide open, dropping a folder on CLEARView's Dock icon
+    opens it in a new viewer window. (Checked by hand in the running app.)
+
+- [9.9] WHILE no viewer window is open, as when only a Help window is, THE App SHALL answer File ▸ Open… (⌘O) by
+  opening a new viewer window, which shows the open panel at once, as New Window does (9.2).
+  - Example: in the running app, with only the CLEARView Guide open, ⌘O opens a new viewer window showing the open
+    panel; cancelling the panel leaves that window showing "No Folder Open". (Checked by hand in the running app.)
+  - Decided: 2026-12-06. With no viewer window, Open… had no window to show the panel in and did nothing, a gap
+    found testing 1.1. The owner asked (2026-12-06) for it to be fixed.
+
+- [9.10] WHEN a window that shows the open panel opens an item, as when Finder hands the app one (9.3) while the
+  window opened at launch shows the panel (1.1), THE Viewer SHALL close the panel.
+  - Must not: leave the panel up over the item, where choosing in it would replace the item.
+  - Example: a new model, `appDidFinishLaunching()` → `isOpenPanelShown` true; opening `/tmp/P` →
+    `isOpenPanelShown` false, and `state` is `.open` with `/tmp/P`'s tree.
+  - Example: a set after `appDidFinishLaunching()`; `modelForNewWindow()` → a model `m` showing the open panel
+    (9.2); `open([/tmp/P])` → `m` opens `/tmp/P`, and `m.isOpenPanelShown` → false.
+  - Example: a model showing the open panel; `open([])` → `isOpenPanelShown` still true (2.4).
+  - Example: in the running app, with the window opened at launch showing the open panel, dropping a folder on
+    CLEARView's Dock icon opens the folder in that window, and the panel closes. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-06. The item opened, but the panel stayed up over it, a gap found testing 1.1. The owner asked
+    (2026-12-06) for it to be fixed.
+
+### Requirement 10: Tabs
+
+- [10.1] WHILE a folder or file is open, THE Viewer SHALL have at least one tab, each showing one listed file or
+  none. WHEN a folder or file is opened, it SHALL replace the window's tabs with one tab showing the first file
+  (3.1, 4.1), or none when there is none (3.3). WHILE nothing is open, or something is loading or failed to open,
+  it SHALL have no tabs.
+  - Example: a new model → `tabs` is [] and `currentTabID` nil.
+  - Example: opening `/tmp/P`, whose first file is `README.md` → the tabs are [README.md*].
+  - Example: with the tabs [a.md, b.md*], opening `/tmp/Q`, whose first file is `x.md` → while it loads, `tabs` is
+    []; then the tabs are [x.md*].
+  - Example: opening `/tmp/Empty` (no Markdown files) → the tabs are [-*], and `detail` is the message "No Markdown
+    Files" (3.3).
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for each window to have several tabs open at once, with the
+    sidebar the same for every tab.
+
+- [10.2] THE Viewer SHALL show the current tab: the sidebar's selection is its file, the detail pane shows what it
+  shows, and the window's subtitle (6.2) and Edit in Markdown Studio button (8.1) follow it. Selecting a file in
+  the sidebar (5.3) and following a link (5.4) SHALL show the file in the current tab.
+  - Example: the tabs [a.md*, b.md]; selecting `c.md` → the tabs are [c.md*, b.md], `selection` is `c.md`, and
+    `detail` shows `c.md`'s text.
+  - Example: the tabs [a.md, b.md*]; `openLinkedFile("c.md")` → the tabs are [a.md, c.md*].
+  - Example: each tab's `detail` is what the pane shows for it: with the tabs [a.md*, b.md], `tabs[1].detail` is
+    `.document` with `b.md`'s text, as read when it was last current.
+  - Decided: 2026-12-05. The owner chose (2026-12-05) Xcode's way: a click shows the file in the current tab.
+
+- [10.3] WHEN the user chooses File ▸ New Tab (⌘T), THE Viewer SHALL add a tab just after the current one, showing
+  the current tab's file, read again (5.3), or no file when the current tab shows none, and make it current.
+  - Example: the tabs [a.md*, b.md]; `newTab()` → the tabs are [a.md, a.md*, b.md], and the reader is asked for
+    `a.md` again.
+  - Example: the tabs [-*] in `/tmp/Empty`; `newTab()` → the tabs are [-, -*].
+  - Example: with nothing open, `newTab()` → `tabs` is still [].
+
+- [10.4] WHEN the user ⌘-clicks a listed file in the sidebar, double-clicks it, or chooses Open in New Tab from its
+  shortcut menu, THE Viewer SHALL add a tab just after the current one showing that file (5.3), and make it
+  current. After a double-click, whose first click showed the file in the current tab (5.3), the tab that was
+  current SHALL show again the file it showed before that click.
+  - Example: the tabs [a.md*, b.md]; `openInNewTab("c.md")` → the tabs are [a.md, c.md*, b.md].
+  - Example: the tabs [a.md*]; selecting `b.md` (the double-click's first click), then
+    `openInNewTabFromDoubleClick("b.md")` → the tabs are [a.md, b.md*].
+  - Example: the tabs [a.md*]; `openInNewTabFromDoubleClick("a.md")` without a selection before it → the tabs are
+    [a.md, a.md*].
+  - Example: `openInNewTab("specs")` (a folder) or `openInNewTab("nope.md")` (not listed) → nothing changes.
+  - Example: in the running app, ⌘-clicking, double-clicking, and Open in New Tab each open the file in a new tab.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-05. The owner chose (2026-12-05) ⌘-click and double-click for a new tab, as in Xcode.
+
+- [10.5] WHEN the user makes another tab current, THE Viewer SHALL read its file again and show it (5.3, 5.6),
+  watch it in place of the file of the tab that was current (5.8), and open the sidebar's folders that hold it,
+  leaving the other folders as they are, so that its row shows selected, scrolled into view.
+  - Must not: watch the file of a tab that isn't current.
+  - Example: the tabs [a.md*, specs/b/x.md] and `expandedFolders` {`clear`}; `selectTab` of the second →
+    `selection` is `specs/b/x.md`, `expandedFolders` is {`clear`, `specs`, `specs/b`}, the reader is asked for
+    `specs/b/x.md`, and the model watches only `/tmp/P/specs/b/x.md`.
+  - Example: the tab's file changed on disk while another tab was current → making it current shows the new text.
+  - Example: in the running app, switching away from a tab and back shows its file scrolled where it was. (Checked
+    by hand in the running app.)
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for the sidebar to stay as it is and highlight the current
+    tab's file when switching tabs.
+
+- [10.6] WHEN the user closes a tab, THE Viewer SHALL remove it; if it was current, the tab after it, or else the tab
+  before it, SHALL become current as in 10.5. A window's only tab SHALL not close.
+  - Example: the tabs [a.md, b.md*, c.md]; `closeTab` of `b.md`'s tab → the tabs are [a.md, c.md*].
+  - Example: the tabs [a.md, b.md*]; `closeTab` of `b.md`'s tab → [a.md*]; `closeTab` of `a.md`'s tab → still
+    [a.md*].
+  - Example: the tabs [a.md*, b.md]; `closeTab` of `b.md`'s tab → [a.md*], and the reader isn't asked again.
+
+- [10.7] WHEN the user chooses Window ▸ Show Next Tab or Show Previous Tab, THE Viewer SHALL make the next or
+  previous tab current, as in 10.5, going on from the last tab to the first and back.
+  - Example: the tabs [a.md, b.md*, c.md]; `showNextTab()` → c.md current; again → a.md current;
+    `showPreviousTab()` → c.md current.
+  - Example: the tabs [a.md*] → `showNextTab()` changes nothing, and the reader isn't asked again.
+
+- [10.8] THE Viewer SHALL title each tab with its file's path in the opened folder, and a tab showing no file
+  "No File". THE tab bar SHALL show the longest form of a tab's title that fits the room the tab has
+  (`fittedTabTitle`): the whole title; else "…/" followed by as many whole names from its end as fit, at least the
+  name of the folder holding the file and the file's name; else "…" followed by as much of the end of the holding
+  folder's name as fits, then "/" and the file's name; else the file's name alone, even if that doesn't fit, which
+  the tab then cuts in the middle. A title with no folder in it shows whole. Each tab's room is an equal share of
+  the width the tabs fill (10.10), or all of it while there are no tabs, less 48 points (`tabTitleWidth`), measured
+  in the system font at 13 points.
+  - Must not: fit a title by cutting or leaving out the file's name, or by cutting the name of any folder but the
+    one holding the file.
+  - Example: the tabs [specs/a/requirements.md*, -] → titles "specs/a/requirements.md" and "No File".
+  - Example (width in characters): `fittedTabTitle` of "specs/viewer-window/requirements.md" with width 35 → the
+    whole title; width 31 → "…/viewer-window/requirements.md"; width 30 → "…viewer-window/requirements.md"; width
+    20 → "…dow/requirements.md"; width 17 → "…/requirements.md"; width 16, or 10 → "requirements.md". Of "No File",
+    or of "a.md", with width 2 → the same title.
+  - Example (width in characters): `fittedTabTitle` of "specs/viewer-window/deltas/CV-1-add.md" with width 34 →
+    "…/viewer-window/deltas/CV-1-add.md"; width 33, or 20 → "…/deltas/CV-1-add.md"; width 19 →
+    "…deltas/CV-1-add.md".
+  - Example: `tabTitleWidth(tabsWidth: 900, tabCount: 3)` → 252; `tabTitleWidth(tabsWidth: 900, tabCount: 1)` →
+    852; `tabTitleWidth(tabsWidth: 900, tabCount: 0)` → 852.
+  - Example: in the running app, tabs on `specs/project-files/requirements.md` and
+    `specs/viewer-window/requirements.md` each show their folder's name, and a wider window shows more of each
+    path. (Checked by hand in the running app.)
+  - Decided: 2026-12-06. The owner asked (2026-12-06) for each tab's title to show as much of its path as possible:
+    tabs on `requirements.md` files in different folders all read "requirements.md". The rule is Markdown Studio's
+    (its file-path-display#2.1 and #2.2) with one step added: where Markdown Studio goes from "…/" and the holding
+    folder's name to the file's name alone, the end of the holding folder's name stays, as that is what tells two
+    files of the same name apart. Markdown Studio's 64 points become 48: room at each end of a tab for its close
+    button (10.10), which keeps the title in the middle.
+
+- [10.9] THE App SHALL have the menu items File ▸ New Tab (⌘T) and File ▸ Close Tab (⌘W, while it isn't dimmed),
+  and Window ▸ Show Next Tab (⇧⌘]) and Window ▸ Show Previous Tab (⇧⌘[), each acting on the window in front (9.4).
+  While the window in front has one tab or none, and no Help window is the key window (9.5), Close Tab SHALL be
+  dimmed, and ⌘W SHALL be Close Window's (9.5).
+  - Example: in the running app, ⌘T adds a tab, ⇧⌘] and ⇧⌘[ move between tabs, and ⌘W closes the current tab.
+    (Checked by hand in the running app.)
+
+- [10.10] WHILE the window has tabs, THE Viewer SHALL show a tab bar above the detail pane, below the toolbar,
+  drawn as macOS draws its own window tabs, which Markdown Studio uses: each tab a capsule with its title (10.8) in
+  the middle, all of one width and filling the bar up to the + button; the current tab raised, its title in the
+  primary colour; each other tab outlined and faintly filled, more so under the pointer, its title in the secondary
+  colour; a close button at the start of the tab under the pointer while there is more than one tab; and a round
+  New Tab button (+) at the end, raised as the current tab is, which reacts when pressed. A click on a tab makes it
+  current (10.5). Each tab's help tag is its file's path. For accessibility, each tab SHALL be one element
+  named by its whole title (10.8), however much of it shows, which a press makes current, with a Close Tab action
+  while there is more than one tab, and the + button SHALL be named "New Tab".
+  - Example: in the running app, with two tabs, the current one is raised, the tab under the pointer shows a close
+    button, and clicking the other makes it current. (Checked by hand in the running app.)
+  - Decided: 2026-12-06. The owner asked (2026-12-06) for the tab bar to look more like Markdown Studio's, which
+    uses macOS's own window tabs. CLEARView can't use those (9.7): its tabs share one window's sidebar.
+
+- [10.11] WHILE a tab isn't current, THE Viewer SHALL keep its page as it was, so that it shows again scrolled where
+  it was when it is made current (unless its file has changed, markdown-view#1.9).
+  - Example: in the running app, scrolling a tab halfway down, making another tab current and then the first again
+    shows it halfway down. (Checked by hand in the running app.)
+
+### Requirement 11: Toolbar
+
+- [11.1] THE Viewer's toolbar SHALL hold, at its right-hand end and in this order: the Dark Mode menu and the zoom
+  buttons (view-options#4.4, #2.6); a Find button with a magnifying-glass symbol and the help tag "Show or hide
+  Find (⌘F)", which acts as Find… (13.2); and the Edit in Markdown Studio button (8.1).
+  - Example: in the running app, the toolbar shows, from left to right at its right-hand end: the Dark Mode menu,
+    Zoom Out and Zoom In, Find, then Edit in Markdown Studio. (Checked by hand in the running app.)
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for zoom and Dark Mode buttons on the top bar, as in
+    Markdown Studio, whose toolbar holds them in this order before its Find button.
+
+### Requirement 12: Project search
+
+"The project search" searches the text of every file the opened tree lists (project-files, Requirement 8) from the
+sidebar's Search section.
+
+- [12.1] THE Viewer's sidebar SHALL have two sections: Files, the opened tree (Requirement 5), and Search, the
+  project search. A control at the top of the sidebar SHALL choose between them: a folder symbol with the help tag
+  "Files" and a magnifying glass with the help tag "Search", each named by its help tag for accessibility, the
+  chosen one marked selected. Each window SHALL start on Files.
+  - Example: a new model → `sidebarMode` is `.files`; setting it to `.search` → `.search`, and the opened tree,
+    the tabs and `expandedFolders` are unchanged.
+  - Example: in the running app, the sidebar's top shows the two symbols, the chosen one highlighted, as Xcode's
+    navigator does. (Checked by hand in the running app.)
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for the sidebar to have two sections, as Xcode has: the
+    folder view, first, and a search across all files.
+
+- [12.2] WHEN the user chooses Edit ▸ Find ▸ Find in Project… (⇧⌘F), THE Viewer SHALL show the sidebar's Search
+  section, showing the sidebar if it is hidden, and give its search field keyboard focus.
+  - Example: `showProjectSearch()` → `sidebarMode` is `.search` and `focusedField` is `.project`.
+
+- [12.3] THE project search's field SHALL have an options menu at its start, holding the toggles Match Case and
+  Regular Expression, a divider, and the choice Contains, Starts With, Whole Word or Ends With, with exactly one
+  chosen; its symbol SHALL be a filled magnifying glass in a circle while Regular Expression is on, and a plain
+  magnifying glass otherwise. Each window's search SHALL start empty, with Match Case and Regular Expression off
+  and Contains chosen, and keep its text and options while the window is open.
+  - Example: a new model → `projectSearch` is "" with `matchCase` false, `usesRegularExpression` false, and mode
+    `.contains`.
+  - Example: in the running app, the options menu holds the six items and the field shows a clear button while it
+    holds text. (Checked by hand in the running app.)
+  - Decided: 2026-12-05. The owner chose (2026-12-05) Markdown Studio's search options for both searches.
+
+- [12.4] WHEN the project search's text or options change while a folder or file is open, THE Viewer SHALL search
+  every listed file at once (search as you type), in the tree's list order (files first, then folders, each
+  folder's files before the next folder, as the sidebar lists them with every folder open), cancelling a search
+  still running, and SHALL show only the newest search's results. WHEN the text is empty, it SHALL show no results
+  and search nothing.
+  - Must not: show the results of a search that finishes after a newer one has started. (The results shown stay
+    until the newest search's arrive, so the list doesn't flash empty as each letter is typed.)
+  - Example: a tree listing `README.md`, `docs/b.md` and `specs/a/x.md`; `setProjectSearch` with "cat" → the
+    searcher is asked once, for "cat", with those three files in that order.
+  - Example: `setProjectSearch` with "ca" (its search held back), then with "cat" (returns) → the results are
+    "cat"'s; when "ca"'s search returns, they are still "cat"'s, and "ca"'s search was cancelled.
+  - Example: `setProjectSearch` with "" → `projectSearchResults` is [] and the searcher isn't asked.
+  - Example: `setProjectSearch` with "cat" and then with Match Case on → the searcher is asked twice, the second
+    time with `matchCase` true.
+  - Example: `setProjectSearch` with "cat", then with "cat" again → the searcher is asked once.
+
+- [12.5] THE Viewer SHALL show the results under a summary: each file with its name, its folder's path and how many
+  matches it holds, and under it each line holding a match, with its line number and its text on one line, matches
+  highlighted: the text without its leading spaces and tabs, and, when the first match starts more than 40 UTF-16
+  units after that, from 16 units before the match, after "…". The summary SHALL be "" while the text is empty, "No
+  matches" when there are none, and otherwise "N match(es) in M file(s)". WHEN the text is an invalid regular
+  expression, it SHALL show "Invalid regular expression" in red in place of the summary, and no results.
+  - Example: results for `a.md` (lines 1 and 3, one match each) and `b.md` (line 2, two matches) →
+    `projectSearchSummary` "4 matches in 2 files", and `projectSearchResults` is those two files in that order.
+  - Example: one match in one file → "1 match in 1 file"; two in one file → "2 matches in 1 file"; none → "No
+    matches".
+  - Example: the searcher throws `.invalidPattern` → `projectSearchError` is "Invalid regular expression",
+    `projectSearchResults` is [] and `projectSearchSummary` is ""; a valid search then → `projectSearchError` nil.
+  - Example: in the running app, a result line shows its number and its text with each match highlighted. (Checked
+    by hand in the running app.)
+
+- [12.6] WHEN the user clicks a result, THE Viewer SHALL show its file in the current tab, opening the sidebar's
+  folders that hold it as in 5.4, and show the tab's find bar holding the project search's text and options, with
+  the matches in the page highlighted (13.5). The current match SHALL be the first for a click on a file's row and,
+  for a click on a line, the match whose index is the number of matches in the file's lines before it (the last
+  match when the page has fewer), revealed in the page. The sidebar SHALL stay on the Search section.
+  - Example: results for `a.md` with line 1 (one match) and line 4 (two matches); `openSearchResult("a.md", line:
+    4)` → the tabs are [a.md*], the find bar is shown with the same text and options, and the page is asked to
+    `show` `a.md`, `find` the search, then `selectMatch(1)`.
+  - Example: `openSearchResult("a.md", line: nil)` → the page is asked to `find` the search; it is asked to
+    `selectMatch(0)` only when the find's current match isn't already the first (as when the page's selection lies
+    after it, markdown-view#6.1).
+  - Example: line 4 of the result, when the page reports 1 match → the page is asked to `selectMatch(0)`.
+  - Example: `openSearchResult("nope.md", line: 1)` (not listed) → nothing changes.
+  - Example: a tab whose page hasn't loaded yet → once `pageDidLoad` hands it over, the page is asked to `find`
+    the search and `selectMatch` as above.
+
+- [12.7] WHEN another folder or file is opened in the window, THE Viewer SHALL remove the earlier tree's results at
+  once and, once the new tree is open, search it for the same text and options.
+  - Example: "cat" searched in `/tmp/A`; opening `/tmp/B` → while it loads, `projectSearchResults` is []; once it
+    is open, the searcher is asked for "cat" with `/tmp/B`'s files.
+
+- [12.8] WHILE nothing is open, or something is loading or failed to open, THE Viewer SHALL search nothing and show
+  no results, keeping the search's text and options.
+  - Example: a new model; `setProjectSearch` with "cat" → `projectSearch` is "cat", `projectSearchResults` is [],
+    `projectSearchSummary` is "", and the searcher isn't asked.
+
+### Requirement 13: Find bar
+
+Each tab has a find bar, which searches the tab's page (markdown-view, Requirement 6). The window shows the current
+tab's.
+
+- [13.1] THE Viewer SHALL keep a find bar for each tab, which SHALL start hidden, with an empty query, Match Case and
+  Regular Expression off, Wrap Around on, Contains chosen, and no result. None of it is stored between launches.
+  - Example: a new tab → `findBar.isShown` false, `findBar.search.query` "", `matchCase` false,
+    `usesRegularExpression` false, `mode` `.contains`, `wrapsAround` true, and `result` `.none`.
+  - Example: the tabs [a.md*, b.md]; the first tab's bar shown with "cat"; `selectTab` of the second → `findBar`
+    is hidden and empty; `selectTab` of the first again → shown with "cat".
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for a search within each tab, as in Markdown Studio, started
+    with ⌘F.
+
+- [13.2] WHEN the user chooses Edit ▸ Find ▸ Find… (⌘F) or clicks the toolbar's Find button, THE Viewer SHALL show
+  the current tab's find bar if it is hidden, give its field keyboard focus, and search the tab's page for the query
+  it holds (13.5); and SHALL hide it if it is shown (13.4).
+  - Example: a tab whose bar is hidden and holds "cat"; `toggleFindBar()` → `findBar.isShown` true, `focusedField`
+    `.find`, and the page is asked to `find` "cat".
+  - Example: `toggleFindBar()` again → `findBar.isShown` false, and the page is asked to `find` nil.
+  - Example: with no tabs, `toggleFindBar()` → nothing changes.
+  - Decided: 2026-12-05. ⌘F shows and hides the bar, as in Markdown Studio.
+
+- [13.3] WHEN the user chooses Find Next (⌘G, Return in the field, or the Next button) or Find Previous (⇧⌘G,
+  Shift-Return, or the Previous button) while the bar is shown with matches, THE Viewer SHALL ask the page to make
+  the next or previous match current; with no current match, the first or the last. Past the last match, or
+  before the first, it SHALL go on to the first or the last while Wrap Around is on, and stay where it is while it
+  is off. While the bar is hidden, Find Next and Find Previous SHALL show it as Find… does (13.2), without moving.
+  - Example: the page reported 3 matches, current 0; `findNext()` → the page is asked to `selectMatch(1)`.
+  - Example: 3 matches, current 2, Wrap Around on; `findNext()` → `selectMatch(0)`; with it off → the page isn't
+    asked.
+  - Example: 3 matches, current 0, Wrap Around on; `findPrevious()` → `selectMatch(2)`.
+  - Example: 3 matches, no current match (markdown-view#6.8); `findNext()` → `selectMatch(0)`; `findPrevious()`
+    → `selectMatch(2)`.
+  - Example: no matches → `findNext()` doesn't ask the page.
+  - Example: the bar hidden, holding "cat"; `findNext()` → the bar is shown and the page asked to `find` "cat",
+    not to `selectMatch`.
+
+- [13.4] WHEN the user clicks Done, presses Escape in the field, or chooses Edit ▸ Find ▸ Hide Find Bar, THE Viewer
+  SHALL hide the current tab's find bar, ask the page to end its search (`find` nil), and show no result, keeping
+  the query and options for when the bar is shown again.
+  - Example: the bar shown with "cat"; `hideFindBar()` → `findBar.isShown` false, `findBar.search.query` still
+    "cat", `findBar.result` `.none`, and the page is asked to `find` nil.
+
+- [13.5] WHEN the query or the options Match Case, Regular Expression or the mode change while the bar is shown,
+  THE Viewer SHALL ask the tab's page to find the new search at once (search as you type); WHEN Wrap Around
+  changes, it SHALL not search again.
+  - Example: the bar shown; `setFindSearch` with "c", then "ca", then "cat" → the page is asked to `find` each in
+    turn.
+  - Example: `setFindSearch` with "cat" while the bar is hidden → the query is kept and the page isn't asked.
+  - Example: `setFindWrapsAround(false)` → `findBar.wrapsAround` false, and the page isn't asked.
+  - Example: the bar shown; `setFindSearch` with "cat", then with "cat" again → the page is asked to `find` once.
+
+- [13.6] THE Viewer SHALL show, at the end of the find field, the latest result the page reported (13.7): its error
+  in red, if it has one; otherwise nothing while the query is empty, "No matches" when there are none, "i of N"
+  when there is a current match (i counting from 1), and "1 match" or "N matches" when there are matches and no
+  current match.
+  - Example: 3 matches, current 1 → `findMatchDescription` "2 of 3"; 0 matches → "No matches"; 1 match, no current
+    → "1 match"; 4 matches, no current → "4 matches".
+  - Example: an error "Invalid regular expression: missing )" → `findMatchDescription` is that text.
+  - Example: query "" → "".
+
+- [13.7] WHEN a tab's page reports a find result (markdown-view#6.11), THE Viewer SHALL make it that tab's find bar's
+  result while the bar is shown, so the bar shows what the page last came to.
+  - Example: the bar shown with "cat"; `pageDidFind` with 2 matches, current 1 → `findBar.result` is that result
+    and `findMatchDescription` "2 of 2".
+  - Example: the bar hidden → `pageDidFind` leaves `findBar.result` `.none`.
+  - Example: a report for a tab that isn't current changes that tab's bar only.
+
+- [13.8] WHEN a tab's page has loaded (markdown-view#6.10), THE Viewer SHALL search it for the tab's query while the
+  tab's find bar is shown with a query that isn't empty.
+  - Example: a tab whose bar is shown with "cat"; `pageDidLoad` with a new page → that page is asked to `find`
+    "cat".
+  - Example: a tab whose bar is hidden; `pageDidLoad` → the page isn't asked to `find`.
+
+- [13.9] THE App's Edit menu SHALL hold a Find submenu, in place of the standard text-finding items, holding in
+  order: Find… (⌘F), Find Next (⌘G), Find Previous (⇧⌘G), Hide Find Bar, a divider, and Find in Project… (⇧⌘F),
+  each acting on the window in front (9.4).
+  - Example: in the running app, Edit ▸ Find shows these items, and ⌘F shows the find bar in the window in front.
+    (Checked by hand in the running app.)
+
+- [13.10] WHILE it is shown, THE Viewer SHALL show the current tab's find bar between the tab bar and the document:
+  - an options menu at the start of the field, holding the toggles Match Case, Regular Expression and Wrap Around,
+    a divider, and the choice Contains, Starts With, Whole Word or Ends With, its symbol filled while Regular
+    Expression is on (as 12.3);
+  - a clear button in the field while it holds text;
+  - the result at the end of the field (13.6);
+  - Previous and Next buttons, disabled while there are no matches, with the help tags "Find Previous (⇧⌘G)" and
+    "Find Next (⌘G)";
+  - and a Done button.
+  - Example: in the running app, ⌘F shows the bar with these controls; Return and Shift-Return in the field move
+    between matches, and Escape hides the bar. (Checked by hand in the running app.)

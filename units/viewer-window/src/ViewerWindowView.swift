@@ -5,9 +5,7 @@
 // clear-implements: viewer-window#3.3
 // clear-implements: viewer-window#3.4
 // clear-implements: viewer-window#3.6
-// clear-implements: viewer-window#5.1
-// clear-implements: viewer-window#5.2
-// clear-implements: viewer-window#5.3
+// clear-implements: viewer-window#3.7
 // clear-implements: viewer-window#5.4
 // clear-implements: viewer-window#6.1
 // clear-implements: viewer-window#6.2
@@ -15,22 +13,80 @@
 // clear-implements: viewer-window#8.1
 // clear-implements: viewer-window#8.2
 // clear-implements: viewer-window#8.3
+// clear-implements: viewer-window#9.1
+// clear-implements: viewer-window#9.3
+// clear-implements: viewer-window#9.4
+// clear-implements: viewer-window#9.6
+// clear-implements: viewer-window#9.8
+// clear-implements: viewer-window#10.2
+// clear-implements: viewer-window#10.11
+// clear-implements: viewer-window#11.1
+// clear-implements: viewer-window#12.2
+// clear-implements: viewer-window#13.7
+// clear-implements: viewer-window#13.8
+// clear-implements: viewer-window#13.10
+import AppKit
 import MarkdownViewContract
 import ProjectFilesContract
 import SwiftUI
 import ViewerWindowContract
 
-/// The window's content: the sidebar of Markdown files, the detail pane beside it, and the open panel.
+/// A viewer window: the model the window set gives it when it opens, shown by `ViewerWindowContent`.
 struct ViewerWindowView: View {
-    let model: any ViewerModeling
+    let windows: any ViewerWindowsModeling
     let documentView: ViewerDocumentViewMaker
+    let toolbarItems: AnyView
+    @State private var window: WindowModel?
 
     var body: some View {
-        NavigationSplitView {
+        Group {
+            if let model = window?.model {
+                ViewerWindowContent(model: model, windows: windows, documentView: documentView,
+                                    toolbarItems: toolbarItems)
+            } else {
+                Color.clear
+            }
+        }
+        .onAppear {
+            if window == nil { window = WindowModel(windows: windows) }
+        }
+    }
+}
+
+/// A window's model, held for as long as SwiftUI keeps the window's state, and closed with it. SwiftUI can move a
+/// window's content into a new window and close the first, as it does at launch, so neither `onDisappear` nor
+/// AppKit's closing of a window marks the end of a viewer window.
+private final class WindowModel {
+    let model: any ViewerModeling
+    private let windows: any ViewerWindowsModeling
+
+    init(windows: any ViewerWindowsModeling) {
+        self.windows = windows
+        model = windows.modelForNewWindow()
+    }
+
+    isolated deinit {
+        windows.close(model)
+    }
+}
+
+/// The window's content: the sidebar, and beside it the tab bar, the current tab's find bar and the tabs' panes, under
+/// a toolbar. It tells the window set when the window comes to the front, and opens the windows the set asks for.
+private struct ViewerWindowContent: View {
+    let model: any ViewerModeling
+    let windows: any ViewerWindowsModeling
+    let documentView: ViewerDocumentViewMaker
+    let toolbarItems: AnyView
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             ViewerSidebar(model: model)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 260, max: 420)
         } detail: {
-            ViewerDetailPane(model: model, documentView: documentView)
+            ViewerDetailArea(model: model, documentView: documentView, toolbarItems: toolbarItems)
         }
         .navigationTitle(model.windowTitle)
         .navigationSubtitle(model.windowSubtitle)
@@ -48,110 +104,138 @@ struct ViewerWindowView: View {
         } message: { alert in
             Text(alert.text)
         }
+        // Find in Project… shows the sidebar if it's hidden.
+        .onChange(of: model.focusedField == .project, initial: true) { _, wantsProjectSearch in
+            if wantsProjectSearch { columnVisibility = .all }
+        }
+        .onChange(of: appearsActive, initial: true) { _, isKey in
+            (windows as? ViewerWindows)?.windowOf(model, isKey: isKey)
+            if isKey { windows.activate(model) }
+        }
+        .onChange(of: requestedWindows, initial: true) {
+            while (windows as? ViewerWindows)?.takeWindowRequest() == true {
+                openWindow(id: ViewerWindowNames.windowGroupID)
+            }
+        }
+    }
+
+    private var requestedWindows: Int {
+        (windows as? ViewerWindows)?.windowRequests ?? 0
     }
 }
 
-/// The opened tree under a heading with the project's name; folders open and close, files can be selected.
-private struct ViewerSidebar: View {
+/// The tab bar, the current tab's find bar, and every tab's pane, the current one in front. Panes that aren't current
+/// keep their pages, scrolled where they were.
+private struct ViewerDetailArea: View {
     let model: any ViewerModeling
+    let documentView: ViewerDocumentViewMaker
+    let toolbarItems: AnyView
 
     var body: some View {
-        List(selection: Binding(get: { model.selection }, set: { model.select($0) })) {
-            if let tree = openTree {
-                Section(tree.name) {
-                    ForEach(tree.items) { item in
-                        ViewerSidebarRow(item: item, model: model)
+        VStack(spacing: 0) {
+            if !model.tabs.isEmpty {
+                ViewerTabBar(model: model)
+                Divider()
+            }
+            if model.findBar.isShown {
+                ViewerFindBarView(model: model)
+                Divider()
+            }
+            panes
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                toolbarItems
+                Button("Find", systemImage: "magnifyingglass") {
+                    model.toggleFindBar()
+                }
+                .help("Show or hide Find (⌘F)")
+            }
+            if model.editButton != .hidden {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        model.editInMarkdownStudio()
+                    } label: {
+                        Label("Edit in Markdown Studio", systemImage: "square.and.pencil")
+                            .labelStyle(.titleAndIcon)
                     }
+                    .disabled(model.editButton == .disabled)
                 }
             }
         }
-        .listStyle(.sidebar)
-        // Each opened tree gets a list of its own: a list that swaps one tree's rows for another's can leave the
-        // earlier tree's selected row drawn under the new rows.
-        .id(openTree)
     }
 
-    private var openTree: ProjectTree? {
-        if case .open(let tree) = model.state { tree } else { nil }
-    }
-}
-
-private struct ViewerSidebarRow: View {
-    let item: ProjectItem
-    let model: any ViewerModeling
-
-    var body: some View {
-        switch item {
-        case .file(let file):
-            Label(file.name, systemImage: "doc.text")
-                .tag(file.relativePath)
-        case .folder(let folder):
-            DisclosureGroup(isExpanded: Binding(get: { model.expandedFolders.contains(folder.relativePath) },
-                                                set: { model.setFolder(folder.relativePath, expanded: $0) })) {
-                ForEach(folder.items) { item in
-                    ViewerSidebarRow(item: item, model: model)
+    @ViewBuilder private var panes: some View {
+        if model.tabs.isEmpty {
+            if case .message(let message) = model.detail {
+                ViewerMessageView(message: message, model: model)
+            }
+        } else {
+            ZStack {
+                ForEach(model.tabs) { tab in
+                    let isCurrent = tab.id == model.currentTabID
+                    ViewerTabPane(tab: tab, model: model, documentView: documentView)
+                        .opacity(isCurrent ? 1 : 0)
+                        .allowsHitTesting(isCurrent)
+                        .accessibilityHidden(!isCurrent)
                 }
-            } label: {
-                Label(folder.name, systemImage: "folder")
             }
         }
     }
 }
 
-/// The selected document, or a message saying why there isn't one, under a toolbar that offers to edit the document
-/// in Markdown Studio when it's installed.
-private struct ViewerDetailPane: View {
+/// A tab's pane: its document in its own page, or a message.
+private struct ViewerTabPane: View {
+    let tab: ViewerTab
     let model: any ViewerModeling
     let documentView: ViewerDocumentViewMaker
 
     var body: some View {
-        content
-            .toolbar {
-                if model.editButton != .hidden {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            model.editInMarkdownStudio()
-                        } label: {
-                            Label("Edit in Markdown Studio", systemImage: "square.and.pencil")
-                                .labelStyle(.titleAndIcon)
-                        }
-                        .disabled(model.editButton == .disabled)
-                    }
-                }
-            }
-    }
-
-    @ViewBuilder private var content: some View {
-        switch model.detail {
+        switch tab.detail {
         case .document(let document):
             if case .open(let tree) = model.state {
-                documentView(document, tree.root) { path in
-                    model.openLinkedFile(path)
-                }
+                let id = tab.id
+                documentView(ViewerDocumentRequest(
+                    document: document, root: tree.root,
+                    onOpenLocalFile: { path in model.openLinkedFile(path) },
+                    onFinderReady: { page in model.pageDidLoad(page, inTab: id) },
+                    onFindResult: { result in model.pageDidFind(result, inTab: id) }))
             }
         case .message(let message):
-            if case .loading = model.state {
-                ProgressView(message.title)
-            } else {
-                ContentUnavailableView {
-                    Label(message.title, systemImage: symbol)
-                } description: {
-                    Text(message.text)
-                } actions: {
-                    if message.offersOpenButton {
-                        Button("Open…") { model.showOpenPanel() }
-                    }
-                }
-            }
+            ViewerMessageView(message: message, model: model)
         }
     }
+}
 
-    private var symbol: String {
-        switch model.state {
-        case .nothingOpen: "folder"
-        case .loading: "hourglass"
-        case .failed: "exclamationmark.triangle"
-        case .open(let tree): tree.items.isEmpty ? "doc.questionmark" : model.selection == nil ? "sidebar.left" : "exclamationmark.triangle"
+/// A message in place of a document, with its symbol, or progress while something is being opened, with Cancel once
+/// it has taken 5 seconds.
+private struct ViewerMessageView: View {
+    let message: ViewerMessage
+    let model: any ViewerModeling
+
+    var body: some View {
+        if message.text.isEmpty {
+            VStack(spacing: 16) {
+                ProgressView(message.title)
+                if model.isOpeningSlowly {
+                    Text(ViewerMessages.openingSlowly)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button("Cancel") { model.cancelOpening() }
+                }
+            }
+            .padding()
+        } else {
+            ContentUnavailableView {
+                Label(message.title, systemImage: ViewerMessages.symbol(for: message))
+            } description: {
+                Text(message.text)
+            } actions: {
+                if message.offersOpenButton {
+                    Button("Open…") { model.showOpenPanel() }
+                }
+            }
         }
     }
 }

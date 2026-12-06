@@ -14,7 +14,8 @@ time_limit: 60
 # Markdown view
 
 The right-hand pane: one Markdown document at a time, rendered the way Markdown Studio's rendered pane shows it,
-read-only. What document content and links may do is limited by the web-content-safety policy.
+read-only, at the app's zoom, and searchable with the window's find bar. What document content and links may do is
+limited by the web-content-safety policy.
 
 The view is the app's own page in a `WKWebView` (`MarkdownPageHosting`, made by `MarkdownViewEntryPoint.makePage`).
 Markdown is converted by Markdown Studio 2.0's converter (`markdown.js`) and code is tokenized by its `syntax.js`,
@@ -102,12 +103,7 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
   - Example: in a web view 500 px tall, showing "text" → `#document`'s `padding-bottom` is "200px" and its height is
     at least 500 px; showing "# Title" → the `h1`'s `font-size` is "30px".
 
-- [2.2] THE Markdown_View SHALL follow the system appearance, with Markdown Studio's colours: in light appearance,
-  text `#1f2328` on `#ffffff` and links `#0969da`; in dark appearance, text `#e6edf3` on `#1e1e1e` and links
-  `#4493f8`.
-  - Example: with the web view's appearance `.aqua`, the computed `color` of `body` → "rgb(31, 35, 40)" and its
-    `background-color` → "rgb(255, 255, 255)"; a link's `color` → "rgb(9, 105, 218)".
-  - Example: with `.darkAqua` → "rgb(230, 237, 243)" on "rgb(30, 30, 30)"; a link's `color` → "rgb(68, 147, 248)".
+- [2.2] SUPERSEDED by 2.5 on 2026-12-05 (delta CV-5)
 
 - [2.3] WHEN a fenced code block names a language that Markdown Studio's tokenizer knows, THE Markdown_View SHALL
   colour its code with Markdown Studio's syntax colours, as named CSS highlights `syntax-<type>` over ranges of the
@@ -122,6 +118,33 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
   - Example: the colours are Markdown Studio's: `syntax-keyword` is `#9B2393` (rgb(155, 35, 147)) with the web
     view's appearance `.aqua` and `#FF7AB2` (rgb(255, 122, 178)) with `.darkAqua`; `syntax-string` is `#C41A16`
     (rgb(196, 26, 22)) and `#FF8170` (rgb(255, 129, 112)).
+
+- [2.4] THE Markdown_View SHALL show the page at the configuration's zoom, as `WKWebView`'s `pageZoom` does, so
+  that at zoom z the text, the images and the column's widest width (2.1) are z times their size at 1, and lines
+  wrap again to fit; WHEN the configuration's zoom changes, it SHALL apply the new zoom without rendering the
+  document again. A zoom that isn't a finite number above 0 shows the page at 1.
+  - Must not: magnify the page as an image, or scroll back to the top when the zoom changes.
+  - Example: `makePage` with zoom 1.5 → `webView.pageZoom` → 1.5; with zoom 0, -1, `.infinity` or `.nan` → 1.
+  - Example: a web view 1600 points wide: at zoom 1, `window.innerWidth` → 1600; at zoom 2 → 800.
+  - Example: a page at zoom 1 showing "text"; a property set on `#document`'s first child through JavaScript; the
+    page's configuration then set with zoom 2 → `webView.pageZoom` → 2, and `#document`'s first child still has
+    the property.
+  - Example: through `makeView`, a view made with zoom 1 and then updated with zoom 1.25 → the `pageZoom` of the
+    `WKWebView` inside the view → 1.25.
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for zoom buttons and pinch to zoom as in Markdown Studio
+    (view-options, Requirements 1–3), whose rendered pane zooms this way.
+
+- [2.5] THE Markdown_View SHALL take the appearance of the window it is in, which follows the app's Dark Mode
+  setting (view-options, Requirement 4) and, under System Default, the system's, with Markdown Studio's colours:
+  in light appearance, text `#1f2328` on `#ffffff` and links `#0969da`; in dark appearance, text `#e6edf3` on
+  `#1e1e1e` and links `#4493f8`; and it SHALL change colours as that appearance changes.
+  - Example: with the web view's appearance `.aqua`, the computed `color` of `body` → "rgb(31, 35, 40)" and its
+    `background-color` → "rgb(255, 255, 255)"; a link's `color` → "rgb(9, 105, 218)".
+  - Example: with `.darkAqua` → "rgb(230, 237, 243)" on "rgb(30, 30, 30)"; a link's `color` → "rgb(68, 147, 248)".
+  - Example: the web view's own appearance nil, in a window whose appearance is `.darkAqua` → `body`'s `color` →
+    "rgb(230, 237, 243)"; the window's appearance then set to `.aqua` → "rgb(31, 35, 40)".
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for Dark Mode buttons as in Markdown Studio. 2.2 followed
+    the system's appearance only; the page now follows the window, which follows the app's setting.
 
 ### Requirement 3: Images
 
@@ -212,3 +235,148 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
   - Decided: 2026-12-05. CLEARView has read-write access to what the user opens (viewer-window#7.6), so that
     Markdown Studio can save a file CLEARView hands it, and the sandbox no longer makes sure CLEARView doesn't
     change a file. Asked for by the owner (2026-12-05).
+
+### Requirement 6: Finding
+
+"Finding" means calling the page's `find(_:)` and `selectMatch(_:)` (`MarkdownFinding`), as the window's find bar
+does (viewer-window, Requirement 13). A match is a non-empty range of the searched text (6.2); the current match is
+the one the result's `current` names, counting from 0. A word character is a letter or a number, of any script, or
+`_`. Examples show a document, then find in it; "3 matches, current 0" describes the result returned.
+
+- [6.1] WHEN the page is asked to find a search whose query isn't empty, THE Markdown_View SHALL find every match in
+  the shown document, highlight them (6.9), make current the first match that starts at or after the start of the
+  page's selection (the first match when there is no selection, or no match after it), reveal it, and return the
+  number of matches and the current one's index. To reveal a match, it SHALL scroll the page, when the match lies
+  less than 40 px from the top or bottom of the view or outside it, so that the match's top is a third of the way
+  down the view, as far as the page scrolls.
+  - Must not: select the match, or scroll when the match already lies 40 px or more inside the view.
+  - Example: "cat car cat cot cat", query "cat" → 3 matches, current 0, error nil.
+  - Example: the same text, with the page's selection (set through JavaScript) starting at offset 4 of its text
+    node → current 1; starting at offset 17 → current 0.
+  - Example: query "dog" → 0 matches, current nil, error nil.
+  - Example: a web view 600 px tall, showing 200 paragraphs "p1" … "p200", scrolled to the top; query "p150" → 1
+    match, current 0, and then the match's `getBoundingClientRect().top` is 200 (± 1).
+  - Example: the same, query "p3" (the third paragraph, more than 40 px from the top) → `window.scrollY` stays 0.
+
+- [6.2] THE Markdown_View SHALL search the text of `#document` in document order, with "\n" added before each block
+  element (P, DIV, LI, H1–H6, PRE, BLOCKQUOTE, TD, TH, TR, TABLE, UL, OL, HR, BR, DT, DD, FIGCAPTION, SUMMARY)
+  unless the text so far is empty or already ends with one, and without the text inside `noscript` and `template`
+  elements. Inline formatting doesn't separate text. Text that isn't shown for now, such as the inside of a closed
+  `details` element, is searched like the rest: its matches count, and stay hidden until it is shown.
+  - Must not: match a literal query that holds no "\n" across two blocks, or fail to match across a formatting
+    boundary.
+  - Example: "some **bold** text", query "bold text" → 1 match.
+  - Example: "end\n\nstart" (two paragraphs), query "end start" → 0 matches; with Regular Expression on, query
+    "end\\nstart" → 1 match.
+  - Example: "[docs](https://example.com)", query "example" → 0 matches (the address isn't shown).
+  - Example: "<div><noscript>secret</noscript>shown</div>", query "secret" → 0 matches; query "shown" → 1.
+  - Example: "| a | b |\n|---|---|\n| 1 | 2 |", query "a b" → 0 matches (each cell is a block).
+  - Decided: 2026-12-05. Markdown Studio's rendered pane searches its text this way (its find-replace#11.1).
+
+- [6.3] WHILE Regular Expression is off, THE Markdown_View SHALL match the query as written, each character standing
+  for itself; WHILE Match Case is off, it SHALL match whatever the letter case, as JavaScript's `i` and `u` flags
+  do, and WHILE it is on, only in the same case. It SHALL never find an empty match, and SHALL find matches that
+  don't overlap, from the start of the text.
+  - Example: "Cat cAT cat", query "cat" → 3 matches; with Match Case on → 1.
+  - Example: "a.b axb", query "a.b" → 1 match; "f(x)", query "(x)" → 1; "a$b", query "$" → 1.
+  - Example: "ÉCOLE école", query "école" → 2 matches; with Match Case on → 1.
+  - Example: "aaaa", query "aa" → 2 matches.
+  - Decided: 2026-12-05. The owner chose (2026-12-05) Markdown Studio's search options for the find bar: Match
+    Case, Regular Expression, and Contains, Starts With, Whole Word or Ends With.
+
+- [6.4] THE Markdown_View SHALL find, in the mode Starts With, only matches with no word character just before them;
+  in Ends With, only matches with none just after them; in Whole Word, only matches with neither; and in Contains,
+  matches wherever they are. The mode is part of the search, around the whole query, literal or regular expression,
+  as a lookbehind and a lookahead are: where the query's text fails the mode, the search goes on, so a later or
+  shorter match can still be found.
+  - Example: "cat concat cats _cat", query "cat": Contains → 4 matches; Starts With → 2; Ends With → 3; Whole Word
+    → 1.
+  - Example: "été2 été", query "été", Whole Word → 1 match.
+  - Example: "x-ray", query "x", Whole Word → 1 match.
+  - Example: "ab12 ab", query "ab\\d*" with Regular Expression on, Whole Word → 2 matches.
+  - Example: "aaa", query "aa": Starts With → 1 match, at offset 0; Ends With → 1 match, at offset 1; Whole Word →
+    0 matches.
+  - Decided: 2026-12-05. Markdown Studio's find applies the mode this way, and so does the project search
+    (project-files#8.3): "aaa" ends with "aa".
+
+- [6.5] WHILE Regular Expression is on, THE Markdown_View SHALL read the query as a JavaScript regular expression
+  with the `u` (Unicode) and `m` (multi-line) flags, so that `^` and `$` also match at each "\n" of the searched
+  text (6.2); WHEN the query isn't a valid regular expression on its own, it SHALL remove the highlights and return
+  no matches, no current match, and the error JavaScript gives, whose text starts "Invalid regular expression".
+  - Example: "a1 b22", query "[a-z]\\d+" → 2 matches.
+  - Example: two paragraphs, "cat" and "dog cat": query "^cat" → 1 match; query "cat$" → 2.
+  - Example: query "(" → 0 matches, current nil, and an error starting "Invalid regular expression"; with Regular
+    Expression off, "f(x)", query "(" → 1 match.
+  - Example: query ")(" with Ends With → 0 matches, current nil, and an error starting "Invalid regular expression"
+    (the mode's brackets don't make it valid).
+  - Example: "axxb", query "x*" → 1 match, whose text is "xx".
+
+- [6.6] WHEN asked to make the match at an index current, THE Markdown_View SHALL make it current, move the current
+  highlight to it (6.9), reveal it (6.1) and return the result; an index with no match SHALL change nothing and
+  return the result as it was.
+  - Example: "cat cat cat", query "cat" (3 matches, current 0); `selectMatch(2)` → current 2; then
+    `selectMatch(3)` or `selectMatch(-1)` → still current 2.
+  - Example: with no search, `selectMatch(0)` → 0 matches, current nil.
+
+- [6.7] WHEN asked to find nil, or a search whose query is empty, THE Markdown_View SHALL end the search: remove the
+  highlights and return no matches, no current match and no error (`MarkdownFindResult.none`). WHEN the page's
+  script can't be called for a `find` or `selectMatch`, or returns a result that can't be read, THE Markdown_View
+  SHALL return `.none` for that call too, and report it (6.11).
+  - Example: "cat", query "cat" (1 match), then `find(nil)` → `.none`, and the highlights `find` and
+    `find-current` hold no ranges.
+  - Example: query "" with Regular Expression on → `.none`.
+
+- [6.8] WHEN a document is shown while a search is active, THE Markdown_View SHALL search the new content for it
+  again and tell the configuration's `onFindResult` the result before `show` returns: for the same document (the
+  same path, from the same opened folder, 1.9), keeping the current match's index, or the last match when fewer
+  remain, and no current match when there was none or none remains; for another document (1.8), with no current
+  match. It SHALL not reveal a match.
+  - Must not: scroll to a match, or report anything while no search is active, or when the view leaves the page as
+    it is (1.7).
+  - Example: "cat cat cat" at `a.md`, query "cat", `selectMatch(2)`; then "cat cat" at `a.md` → `onFindResult`
+    receives 2 matches, current 1; then "dog" at `a.md` → it receives 0 matches, current nil.
+  - Example: "cat cat cat" at `a.md`, query "cat"; then "cat dog cat" at `b.md` → `onFindResult` receives 2
+    matches, current nil; `window.scrollY` → 0.
+  - Example: through `makeView`, a view showing "cat" at `a.md`, whose page (6.10) is asked to find "cat"; the
+    view then updated with "cat" at `a.md` again → `onFindResult` receives nothing more.
+  - Example: after `find(nil)`, showing "cat" at `b.md` → `onFindResult` receives nothing more.
+  - Decided: 2026-12-05. A tab's find bar keeps its search when the file in the tab changes, or changes on disk
+    (viewer-window#13.6); its highlights follow the new text.
+
+- [6.9] WHILE a search has matches, THE Markdown_View SHALL hold every match in the CSS highlight `find` and the
+  current match in the CSS highlight `find-current`, both drawn above the syntax colours (2.3): `find` as
+  rgba(255, 200, 0, 0.35), and `find-current` as #FFC800 with the text in #1F2328, in either appearance. A match's
+  range runs from where its first character is to where its last ends; a "\n" added before a block (6.2) lies
+  between the end of the text before it and the start of the text after it, or the end of `#document` when no text
+  follows.
+  - Must not: change the document's text or markup to draw the highlights, or hold more than one range in
+    `find-current`.
+  - Example: "cat cat cat", query "cat" → `CSS.highlights.get('find')` holds 3 ranges, each with the text "cat";
+    `find-current` holds 1, the first; after `selectMatch(1)`, it holds the second.
+  - Example: two paragraphs, "a" and "b", Regular Expression on, query "\\n" → 1 match, whose range starts at the
+    end of the text "a" and ends at the start of the text "b"; "a" then a rule (`---`), query "a\\n" → 1 match,
+    whose range ends at the end of `#document`.
+  - Example: `#document`'s `innerHTML` is the same before and after a find.
+  - Example: in the running app, the matches show pale yellow and the current one strong yellow, in light and dark
+    appearance. (Checked by hand in the running app.)
+  - Decided: 2026-12-05. The colours are Markdown Studio's (its find-replace#10.1).
+
+- [6.10] WHEN a page it makes, through `makeView` or `makePage`, has loaded and shown its first document, THE
+  Markdown_View SHALL hand the page to the configuration's `onFinderReady`, once for each page.
+  - Example: `makeView` with "cat" and an `onFinderReady` that keeps what it's given, shown in a window → it
+    receives one page; that page's `find` for "cat" → 1 match.
+  - Example: the same view, then updated with another document → `onFinderReady` isn't called again.
+  - Example: `makePage` with an `onFinderReady` that keeps what it's given; `show` "cat", then `show` "dog" → it
+    receives that page, once.
+
+- [6.11] THE Markdown_View SHALL run the page's `show`, `find` and `selectMatch` calls one at a time, in the order
+  they are made, and SHALL tell the configuration's `onFindResult` each find result it comes to, in that order,
+  before the call that led to it returns: the result of each `find` and each `selectMatch`, and of each search it
+  runs again (6.8).
+  - Example: "cat car", `find` "ca" and then, before it returns, `find` "cat" → `onFindResult` receives 2 matches,
+    then 1 match; the first `find` returns 2 matches and the second 1.
+  - Example: "cat cat", `find` "cat" → `onFindResult` receives 2 matches, current 0, before `find` returns;
+    `selectMatch(1)` → it receives 2 matches, current 1.
+  - Example: `find(nil)` → it receives `.none`.
+  - Decided: 2026-12-05. The window's find bar shows the result the page reported last (viewer-window#13.7), which
+    is the page's state whichever call or change of document led to it.

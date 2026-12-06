@@ -2,8 +2,9 @@
 import Foundation
 import ProjectFilesContract
 
-/// The project-files unit: scans what the user opens, reads its files and watches them for changes. The makers only
-/// hand out the scanner, reader and watcher; the clauses those implement are tagged in their own files.
+/// The project-files unit: scans what the user opens, reads its files, watches them for changes and searches them.
+/// The makers only hand out the scanner, reader, watcher and searcher; the clauses those implement are tagged in their
+/// own files.
 public enum ProjectFilesUnit: ProjectFilesEntryPoint {
     public static func makeScanner() -> any ProjectScanning {
         ProjectScanner()
@@ -15,6 +16,10 @@ public enum ProjectFilesUnit: ProjectFilesEntryPoint {
 
     public static func makeWatcher() -> any ProjectFileWatching {
         ProjectFileWatcher()
+    }
+
+    public static func makeSearcher() -> any ProjectSearching {
+        ProjectSearcher()
     }
 
     public static func isMarkdownFileName(_ name: String) -> Bool {

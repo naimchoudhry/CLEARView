@@ -1,10 +1,11 @@
 <!doctype html>
 <!-- clear-implements: markdown-view#1.3 -->
 <!-- clear-implements: markdown-view#2.1 -->
-<!-- clear-implements: markdown-view#2.2 -->
 <!-- clear-implements: markdown-view#2.3 -->
+<!-- clear-implements: markdown-view#2.5 -->
 <!-- clear-implements: markdown-view#3.1 -->
 <!-- clear-implements: markdown-view#3.2 -->
+<!-- clear-implements: markdown-view#6.9 -->
 <!-- clear-implements: web-content-safety#1.1 -->
 <!-- clear-implements: web-content-safety#1.2 -->
 <!-- clear-implements: web-content-safety#2.1 -->
@@ -17,7 +18,7 @@
 <meta name="color-scheme" content="light dark">
 <base id="base" href="clearview://project/">
 <style>
-  /* Markdown Studio 2.0's rendered pane, without its editing, folding and find styles. */
+  /* Markdown Studio 2.0's rendered pane, without its editing and folding styles. */
   :root {
     --text: #1f2328;
     --muted: #59636e;
@@ -117,6 +118,9 @@
     ::highlight(syntax-inserted) { color: #3FB950; }
     ::highlight(syntax-deleted) { color: #F85149; }
   }
+  /* Find: every match, and the current one, in either appearance (drawn above the syntax colours by priority) */
+  ::highlight(find) { background-color: rgba(255, 200, 0, 0.35); }
+  ::highlight(find-current) { background-color: #FFC800; color: #1F2328; }
 </style>
 </head>
 <body>

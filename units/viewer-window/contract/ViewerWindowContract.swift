@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 import MarkdownViewContract
 import ProjectFilesContract
 
-// CLEARView's window: the viewer model that holds its state, and the views that show it (viewer-window).
+// CLEARView's windows: the set of windows, the viewer model that holds each one's state, and the views that show it
+// (viewer-window).
 
 /// What the window has open (viewer-window, Requirements 1–4).
 nonisolated public enum ViewerState: Hashable, Sendable {
@@ -47,6 +48,59 @@ nonisolated public enum ViewerEditButton: Hashable, Sendable {
     case enabled
 }
 
+/// One tab of a window (viewer-window, Requirement 10).
+nonisolated public struct ViewerTab: Hashable, Sendable, Identifiable {
+    /// Never used for another of the window's tabs while the window is open.
+    public let id: Int
+    /// The listed file the tab shows, relative to the tree's root, or nil when it shows none (viewer-window#10.1).
+    public let relativePath: String?
+    /// The tab bar's title for it: its file's path in the opened folder, or "No File" (viewer-window#10.8).
+    public let title: String
+    /// What the tab's pane shows. The current tab's is the model's `detail`.
+    public let detail: ViewerDetail
+
+    public init(id: Int, relativePath: String?, title: String, detail: ViewerDetail) {
+        self.id = id
+        self.relativePath = relativePath
+        self.title = title
+        self.detail = detail
+    }
+}
+
+/// The sidebar's two sections (viewer-window#12.1).
+nonisolated public enum ViewerSidebarMode: Hashable, Sendable, CaseIterable {
+    /// The opened tree (viewer-window, Requirement 5).
+    case files
+    /// The project search (viewer-window, Requirement 12).
+    case search
+}
+
+/// A tab's find bar (viewer-window, Requirement 13).
+nonisolated public struct ViewerFindBar: Hashable, Sendable {
+    public var isShown: Bool
+    /// The query and how the page matches it (markdown-view#6.3).
+    public var search: MarkdownFindSearch
+    /// Whether Find Next and Find Previous go on from the last match to the first, and back (viewer-window#13.3).
+    public var wrapsAround: Bool
+    /// The result the tab's page reported last, which the bar shows (viewer-window#13.6, #13.7).
+    public var result: MarkdownFindResult
+
+    public init(isShown: Bool, search: MarkdownFindSearch, wrapsAround: Bool, result: MarkdownFindResult) {
+        self.isShown = isShown
+        self.search = search
+        self.wrapsAround = wrapsAround
+        self.result = result
+    }
+}
+
+/// A search field the window gives keyboard focus to (viewer-window#12.2, #13.2).
+nonisolated public enum ViewerSearchField: Hashable, Sendable {
+    /// The current tab's find bar.
+    case find
+    /// The sidebar's project search.
+    case project
+}
+
 /// Opens files in Markdown Studio to edit them (viewer-window, Requirement 8). `app/` passes the one
 /// `ViewerWindowEntryPoint.makeMarkdownStudioEditor()` makes.
 public protocol ViewerFileEditing: AnyObject {
@@ -57,13 +111,14 @@ public protocol ViewerFileEditing: AnyObject {
     func edit(_ url: URL) async throws
 }
 
-/// The window's state. The window's views show it, and pass the user's actions to it.
+/// One window's state. The window's views show it, and pass the user's actions to it.
 public protocol ViewerModeling: AnyObject, Observable {
     var state: ViewerState { get }
-    /// The selected file's path relative to the tree's root, or nil (viewer-window#5.3).
+    /// The current tab's file, relative to the tree's root, or nil (viewer-window#5.3, #10.2).
     var selection: String? { get }
     /// The relative paths of the folders open in the sidebar (viewer-window#3.2, #5.2).
     var expandedFolders: Set<String> { get }
+    /// What the current tab shows, or a message when there is no tab (viewer-window#10.2).
     var detail: ViewerDetail { get }
     var windowTitle: String { get }
     var windowSubtitle: String { get }
@@ -81,7 +136,13 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// Opens the first of `urls`: a folder or a Markdown file. The returned task finishes once the scan has returned
     /// and the first file, if any, has been read (viewer-window, Requirements 2–4).
     @discardableResult func open(_ urls: [URL]) -> Task<Void, Never>
-    /// Selects a listed file, or nothing; the returned task finishes once it has been read (viewer-window#5.3).
+    /// Whether what is being opened has been loading for 5 seconds or more; the progress message then offers Cancel
+    /// (viewer-window#3.7).
+    var isOpeningSlowly: Bool { get }
+    /// The progress message's Cancel button: stops what is being opened (viewer-window#3.7).
+    func cancelOpening()
+    /// Shows a listed file, or nothing, in the current tab; the returned task finishes once it has been read
+    /// (viewer-window#5.3, #10.2).
     @discardableResult func select(_ relativePath: String?) -> Task<Void, Never>
     /// Opens or closes a folder in the sidebar (viewer-window#5.2).
     func setFolder(_ relativePath: String, expanded: Bool)
@@ -89,25 +150,167 @@ public protocol ViewerModeling: AnyObject, Observable {
     @discardableResult func openLinkedFile(_ relativePath: String) -> Task<Void, Never>
     /// The Edit in Markdown Studio button (viewer-window#8.2, #8.3); the task finishes once the editor has answered.
     @discardableResult func editInMarkdownStudio() -> Task<Void, Never>
+    /// The window is closing: it stops watching, reading, scanning and searching (viewer-window#9.6).
+    func windowDidClose()
+
+    // Tabs (viewer-window, Requirement 10). Each returned task finishes once the tab made current has been read.
+
+    /// The window's tabs, in the tab bar's order.
+    var tabs: [ViewerTab] { get }
+    /// The current tab's id, or nil while there are no tabs.
+    var currentTabID: ViewerTab.ID? { get }
+    /// File ▸ New Tab (viewer-window#10.3).
+    @discardableResult func newTab() -> Task<Void, Never>
+    /// Command-click, or Open in New Tab, on a listed file (viewer-window#10.4).
+    @discardableResult func openInNewTab(_ relativePath: String) -> Task<Void, Never>
+    /// A double-click on a listed file, whose first click showed it in the current tab (`select`): that tab shows
+    /// again what it showed before that `select`, and the file opens in a new tab (viewer-window#10.4).
+    @discardableResult func openInNewTabFromDoubleClick(_ relativePath: String) -> Task<Void, Never>
+    /// A click on a tab in the tab bar (viewer-window#10.5).
+    @discardableResult func selectTab(_ id: ViewerTab.ID) -> Task<Void, Never>
+    /// A tab's close button, or File ▸ Close Tab (viewer-window#10.6).
+    @discardableResult func closeTab(_ id: ViewerTab.ID) -> Task<Void, Never>
+    /// Window ▸ Show Next Tab and Show Previous Tab (viewer-window#10.7).
+    @discardableResult func showNextTab() -> Task<Void, Never>
+    @discardableResult func showPreviousTab() -> Task<Void, Never>
+
+    // The sidebar and the project search (viewer-window, Requirement 12).
+
+    /// Which section the sidebar shows; the sidebar's control sets it (viewer-window#12.1).
+    var sidebarMode: ViewerSidebarMode { get set }
+    /// The project search's text and options (viewer-window#12.3).
+    var projectSearch: ProjectSearchQuery { get }
+    /// The latest search's results, in the tree's list order (viewer-window#12.4, #12.5).
+    var projectSearchResults: [ProjectSearchFileResult] { get }
+    /// The line above the results, such as "3 matches in 2 files", or "" (viewer-window#12.5).
+    var projectSearchSummary: String { get }
+    /// "Invalid regular expression" while the query is one, or nil (viewer-window#12.5).
+    var projectSearchError: String? { get }
+    /// Typing in the search field or changing its options; the task finishes once the results are shown
+    /// (viewer-window#12.4).
+    @discardableResult func setProjectSearch(_ query: ProjectSearchQuery) -> Task<Void, Never>
+    /// Edit ▸ Find ▸ Find in Project… (viewer-window#12.2).
+    func showProjectSearch()
+    /// A click on a result: a file's row (`line` nil) or one of its lines (its number). The task finishes once the
+    /// file has been read and the tab's find bar has searched it (viewer-window#12.6).
+    @discardableResult func openSearchResult(_ relativePath: String, line: Int?) -> Task<Void, Never>
+
+    // The current tab's find bar (viewer-window, Requirement 13). Each returned task finishes once the page has
+    // answered.
+
+    /// The current tab's find bar; hidden and empty while there are no tabs.
+    var findBar: ViewerFindBar { get }
+    /// What the end of the find field shows (viewer-window#13.6).
+    var findMatchDescription: String { get }
+    /// A search field to give keyboard focus to, or nil; the window sets it back to nil once it has
+    /// (viewer-window#12.2, #13.2).
+    var focusedField: ViewerSearchField? { get set }
+    /// Edit ▸ Find ▸ Find… and the toolbar's Find button (viewer-window#13.2).
+    @discardableResult func toggleFindBar() -> Task<Void, Never>
+    /// Done, Escape in the find field, and Edit ▸ Find ▸ Hide Find Bar (viewer-window#13.4).
+    @discardableResult func hideFindBar() -> Task<Void, Never>
+    /// Typing in the find field or changing its options (viewer-window#13.5).
+    @discardableResult func setFindSearch(_ search: MarkdownFindSearch) -> Task<Void, Never>
+    /// The find options menu's Wrap Around (viewer-window#13.3).
+    func setFindWrapsAround(_ wrapsAround: Bool)
+    /// Find Next and Find Previous (viewer-window#13.3).
+    @discardableResult func findNext() -> Task<Void, Never>
+    @discardableResult func findPrevious() -> Task<Void, Never>
+    /// A tab's page has loaded and can be searched (markdown-view#6.10, viewer-window#13.8).
+    @discardableResult func pageDidLoad(_ finder: any MarkdownFinding, inTab id: ViewerTab.ID) -> Task<Void, Never>
+    /// A tab's page came to a find result (markdown-view#6.11, viewer-window#13.7).
+    func pageDidFind(_ result: MarkdownFindResult, inTab id: ViewerTab.ID)
 }
 
-/// Shows a document in the detail pane: the document, the opened folder its images come from, and what to call when
-/// a link leads to a local file. `app/` passes the Markdown view's.
-public typealias ViewerDocumentViewMaker = (MarkdownDocument, URL, @escaping (String) -> Void) -> AnyView
+/// The app's viewer windows: one model per window (viewer-window, Requirement 9). One for the app, made with
+/// `ViewerWindowEntryPoint.makeWindows(makeModel:)`.
+public protocol ViewerWindowsModeling: AnyObject, Observable {
+    /// One model per window, including one being opened, in the order they were made.
+    var models: [any ViewerModeling] { get }
+    /// The model of the window in front (viewer-window#9.4), or nil while there is none.
+    var frontModel: (any ViewerModeling)? { get }
+    /// A window has opened and needs its model: one made by `open` and waiting for a window, or else a new one
+    /// (viewer-window#9.2, #9.3).
+    func modelForNewWindow() -> any ViewerModeling
+    /// Folders and files Finder hands the app (viewer-window#7.3, #9.3); the task finishes once it has been opened.
+    @discardableResult func open(_ urls: [URL]) -> Task<Void, Never>
+    /// Called once, when the app has finished launching (viewer-window#9.8).
+    func appDidFinishLaunching()
+    /// The window showing `model` has come to the front (viewer-window#9.4).
+    func activate(_ model: any ViewerModeling)
+    /// The window showing `model` has closed (viewer-window#9.1, #9.6).
+    func close(_ model: any ViewerModeling)
+}
+
+/// What a tab's pane asks `app/` to show: a document, the opened folder its images come from, and what the page
+/// tells the window (viewer-window#5.4, #13.7, #13.8).
+public struct ViewerDocumentRequest {
+    public let document: MarkdownDocument
+    /// The opened folder: the tree's root.
+    public let root: URL
+    /// A link in the document led to this path (viewer-window#5.4).
+    public let onOpenLocalFile: (String) -> Void
+    /// The page has loaded and can be searched (markdown-view#6.10).
+    public let onFinderReady: (any MarkdownFinding) -> Void
+    /// The page came to a find result (markdown-view#6.11).
+    public let onFindResult: (MarkdownFindResult) -> Void
+
+    public init(document: MarkdownDocument, root: URL, onOpenLocalFile: @escaping (String) -> Void,
+                onFinderReady: @escaping (any MarkdownFinding) -> Void,
+                onFindResult: @escaping (MarkdownFindResult) -> Void) {
+        self.document = document
+        self.root = root
+        self.onOpenLocalFile = onOpenLocalFile
+        self.onFinderReady = onFinderReady
+        self.onFindResult = onFindResult
+    }
+}
+
+/// Shows a tab's document. `app/` passes the Markdown view's, at the app's zoom.
+public typealias ViewerDocumentViewMaker = (ViewerDocumentRequest) -> AnyView
+
+/// Names `app/` and the window's views share.
+nonisolated public enum ViewerWindowNames {
+    /// The id of the app's viewer window group, which File ▸ New Window opens another window of (viewer-window#9.2).
+    public static let windowGroupID = "viewer"
+}
 
 /// The entry point the evidence and `app/` call: `public enum ViewerWindowUnit: ViewerWindowEntryPoint` in `src/`.
 public protocol ViewerWindowEntryPoint {
     /// What the open panel lets the user choose (viewer-window#2.1).
     static var openPanelContentTypes: [UTType] { get }
     static var openPanelAllowsMultipleSelection: Bool { get }
-    /// A model that watches the selected file with `watcher` (viewer-window#5.8) and opens files in Markdown Studio
-    /// with `editor` (viewer-window, Requirement 8).
+    /// A model that watches the current tab's file with `watcher` (viewer-window#5.8), opens files in Markdown Studio
+    /// with `editor` (viewer-window, Requirement 8) and searches the project with `searcher` (viewer-window,
+    /// Requirement 12).
+    static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
+                          watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
+                          searcher: any ProjectSearching) -> any ViewerModeling
+    /// As above, with a searcher that finds nothing.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing) -> any ViewerModeling
-    /// A model that watches nothing and finds no Markdown Studio: its `editButton` is always `.hidden`.
+    /// A model that watches nothing, finds no Markdown Studio and searches nothing: its `editButton` is always
+    /// `.hidden`.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading) -> any ViewerModeling
     /// Markdown Studio as installed on this Mac, found by its bundle identifier (viewer-window#8.4).
     static func makeMarkdownStudioEditor() -> any ViewerFileEditing
-    /// The window's content: sidebar, detail pane and open panel, showing `model`.
-    static func makeWindowView(model: any ViewerModeling, documentView: @escaping ViewerDocumentViewMaker) -> AnyView
+    /// The app's set of windows, which makes each window's model with `makeModel` (viewer-window, Requirement 9).
+    static func makeWindows(makeModel: @escaping () -> any ViewerModeling) -> any ViewerWindowsModeling
+    /// A window's content: sidebar, tab bar, find bar, detail pane, toolbar and open panel, showing the model it gets
+    /// from `windows`. `toolbarItems` are placed at the toolbar's right-hand end, before the window's own
+    /// (viewer-window#11.1).
+    static func makeWindowView(windows: any ViewerWindowsModeling, documentView: @escaping ViewerDocumentViewMaker,
+                               toolbarItems: AnyView) -> AnyView
+    /// File menu: New Window, New Tab, Open…, Close Tab and Close Window, acting on the window in front
+    /// (viewer-window#9.2, #9.5, #10.9, #7.2).
+    static func makeFileMenuItems(windows: any ViewerWindowsModeling) -> AnyView
+    /// Edit ▸ Find: Find…, Find Next, Find Previous, Hide Find Bar and Find in Project… (viewer-window#13.9).
+    static func makeFindMenuItems(windows: any ViewerWindowsModeling) -> AnyView
+    /// Window menu: Show Next Tab and Show Previous Tab (viewer-window#10.9).
+    static func makeTabMenuItems(windows: any ViewerWindowsModeling) -> AnyView
+    /// What the tab bar shows of a tab's title: the longest form of it that `measure` says fits `width`
+    /// (viewer-window#10.8).
+    static func fittedTabTitle(_ title: String, width: Double, measure: (String) -> Double) -> String
+    /// The room each tab's title has in a tab bar whose tabs share `tabsWidth` (viewer-window#10.8).
+    static func tabTitleWidth(tabsWidth: Double, tabCount: Int) -> Double
 }

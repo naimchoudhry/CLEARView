@@ -109,11 +109,83 @@ nonisolated public protocol ProjectFileWatching: Sendable {
     func changes(of url: URL) -> AsyncStream<Void>
 }
 
+/// Where a match may sit among the words around it (project-files#8.3).
+nonisolated public enum ProjectSearchMode: String, CaseIterable, Hashable, Sendable {
+    case contains
+    case startsWith
+    case wholeWord
+    case endsWith
+}
+
+/// What to search the files for, and how to match it (project-files, Requirement 8).
+nonisolated public struct ProjectSearchQuery: Hashable, Sendable {
+    public var text: String
+    /// Off: letter case is ignored (project-files#8.2).
+    public var matchCase: Bool
+    /// On: `text` is an ICU regular expression (project-files#8.4); off: it is matched as written (#8.2).
+    public var usesRegularExpression: Bool
+    public var mode: ProjectSearchMode
+
+    public init(text: String, matchCase: Bool = false, usesRegularExpression: Bool = false,
+                mode: ProjectSearchMode = .contains) {
+        self.text = text
+        self.matchCase = matchCase
+        self.usesRegularExpression = usesRegularExpression
+        self.mode = mode
+    }
+}
+
+/// A line of a file that holds at least one match (project-files#8.1).
+nonisolated public struct ProjectSearchLine: Hashable, Sendable {
+    /// The line's number in its file, counting from 1.
+    public let number: Int
+    /// The line's text, without its line break.
+    public let text: String
+    /// Each match in `text`, in order, as a range of UTF-16 offsets into it.
+    public let matches: [Range<Int>]
+
+    public init(number: Int, text: String, matches: [Range<Int>]) {
+        self.number = number
+        self.text = text
+        self.matches = matches
+    }
+}
+
+/// A file that holds at least one match, and its lines that do (project-files#8.1).
+nonisolated public struct ProjectSearchFileResult: Hashable, Sendable, Identifiable {
+    public let file: ProjectFile
+    /// In order, each holding at least one match.
+    public let lines: [ProjectSearchLine]
+
+    public var id: String { file.relativePath }
+
+    public init(file: ProjectFile, lines: [ProjectSearchLine]) {
+        self.file = file
+        self.lines = lines
+    }
+}
+
+nonisolated public enum ProjectSearchError: Error, Hashable, Sendable {
+    /// Regular Expression is on and the text isn't a valid ICU regular expression (project-files#8.4).
+    case invalidPattern
+    /// The searching task was cancelled (project-files#8.8).
+    case cancelled
+}
+
+/// Searches the text of files (project-files, Requirement 8). Searching runs off the main actor.
+nonisolated public protocol ProjectSearching: Sendable {
+    /// Reads each file now, as the reader does, and returns the files with matches in the order given.
+    func search(_ query: ProjectSearchQuery, in files: [ProjectFile]) async throws(ProjectSearchError)
+        -> [ProjectSearchFileResult]
+}
+
 /// The entry point the evidence and `app/` call: `public enum ProjectFilesUnit: ProjectFilesEntryPoint` in `src/`.
 public protocol ProjectFilesEntryPoint {
     static func makeScanner() -> any ProjectScanning
     static func makeReader() -> any ProjectFileReading
     static func makeWatcher() -> any ProjectFileWatching
+    /// Searches files' text (project-files, Requirement 8).
+    static func makeSearcher() -> any ProjectSearching
     /// Whether a file name is a Markdown file's name (project-files#1.1).
     static func isMarkdownFileName(_ name: String) -> Bool
 }

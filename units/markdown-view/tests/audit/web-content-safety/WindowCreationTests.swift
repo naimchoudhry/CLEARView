@@ -22,10 +22,10 @@ struct WindowCreationTests {
     func uiDelegateCreatesNothing() async {
         let rig = await PageRig.make()
         let web = rig.page.webView
-        let windowsBefore = NSApplication.shared.windows.count
+        let windows = WindowWatch()
         guard let delegate = web.uiDelegate else {
             // Without a UI delegate WebKit opens nothing; that is the safe answer.
-            #expect(NSApplication.shared.windows.count == windowsBefore, "clause 2.2: expected no new window")
+            #expect(windows.appeared.isEmpty, "clause 2.2: expected no new window, got \(windows.description)")
             return
         }
         for text in ["https://example.com/", "clearview://project/x", "javascript:void(0)"] {
@@ -33,7 +33,7 @@ struct WindowCreationTests {
             let created = delegate.webView?(web, createWebViewWith: WKWebViewConfiguration(), for: action, windowFeatures: WKWindowFeatures())
             #expect(created == nil, "clause 2.2: expected no web view for a new-window request to \(text), got one")
         }
-        #expect(NSApplication.shared.windows.count == windowsBefore, "clause 2.2: expected \(windowsBefore) windows, got \(NSApplication.shared.windows.count)")
+        #expect(windows.appeared.isEmpty, "clause 2.2: expected no new window, got \(windows.description)")
     }
 
     // clear-clause: web-content-safety#2.4

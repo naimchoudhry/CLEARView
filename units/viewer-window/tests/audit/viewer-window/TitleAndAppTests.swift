@@ -104,12 +104,6 @@ func titleSubtitleProperty() async {
     }
 }
 
-// clear-clause: viewer-window#7.1
-// clear-needs: app
-@Test("viewer-window#7.1: the app has one window and quits when it is closed",
-      .disabled("NOT RUN: needs app: launch CLEARView, open a folder, check there is a single window (File ▸ Open… replaces its content, no second window), then close the window and check the app quits"))
-func oneWindowQuitsOnClose() {}
-
 // clear-clause: viewer-window#7.2
 // clear-needs: app
 @Test("viewer-window#7.2: File ▸ Open… with ⌘O shows the open panel",

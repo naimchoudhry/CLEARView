@@ -97,12 +97,12 @@ struct NavigationTests {
     func blankTarget() async {
         let rig = await PageRig.make()
         await rig.show("<div><a href=\"https://example.com/\" target=\"_blank\">x</a></div>" + PageRig.sentinelMarkdown)
-        let windowsBefore = NSApplication.shared.windows.count
+        let windows = WindowWatch()
         await rig.click("#document div a", index: 0)
         _ = await waitFor("web-content-safety#2.2", "the opener to receive https://example.com/") { !rig.openedWithoutSentinel.isEmpty }
         await rig.settle("web-content-safety#2.2")
         #expect(rig.openedWithoutSentinel == [URL(string: "https://example.com/")!], "clause 2.2: expected the opener to receive https://example.com/ once, got \(rig.openedWithoutSentinel)")
-        #expect(NSApplication.shared.windows.count == windowsBefore, "clause 2.2: expected \(windowsBefore) windows, got \(NSApplication.shared.windows.count)")
+        #expect(windows.appeared.isEmpty, "clause 2.2: expected no new window, got \(windows.description)")
         let location = await rig.location()
         #expect(location == "clearview://project/", "clause 2.2: expected the page to stay put, location is \(location)")
     }
@@ -113,12 +113,12 @@ struct NavigationTests {
     func noWindows() async {
         let rig = await PageRig.make()
         await rig.show("<div><a href=\"other.md\" target=\"_blank\">x</a></div>" + PageRig.sentinelMarkdown, at: "docs/guide.md")
-        let windowsBefore = NSApplication.shared.windows.count
+        let windows = WindowWatch()
         await rig.click("#document div a", index: 0)
         await rig.run("window.open('https://example.com/', '_blank'); window.open('clearview://project/', 'other');")
         await rig.settle("web-content-safety#2.2")
         #expect(rig.local.paths == ["docs/other.md"], "clause 2.2: expected onOpenLocalFile to receive docs/other.md once, got \(rig.local.paths)")
-        #expect(NSApplication.shared.windows.count == windowsBefore, "clause 2.2: expected \(windowsBefore) windows, got \(NSApplication.shared.windows.count)")
+        #expect(windows.appeared.isEmpty, "clause 2.2: expected no new window, got \(windows.description)")
         let location = await rig.location()
         #expect(location == "clearview://project/", "clause 2.2: expected the page to stay put, location is \(location)")
     }

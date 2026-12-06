@@ -1,0 +1,55 @@
+// clear-implements: help#4.1
+// clear-implements: help#4.2
+// clear-implements: help#4.3
+import HelpContract
+import SwiftUI
+
+/// Help ▸ Version History: what changed in each release, newest first.
+struct VersionHistoryView: View {
+    let markdown: String
+    /// Shows Markdown read-only at the app's zoom (the Markdown view, wired by the app).
+    let render: (String) -> AnyView
+
+    var body: some View {
+        render(markdown)
+            .frame(minWidth: HelpWindows.versionHistoryMinWidth, minHeight: HelpWindows.versionHistoryMinHeight)
+    }
+}
+
+enum VersionHistory {
+    /// The version of this copy of the app, as shown in About CLEARView.
+    static func currentVersion(bundleInfo info: [String: Any]?) -> String {
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+
+    static func markdown(currentVersion: String) -> String {
+        "# Version History\n\nYou're using CLEARView **\(currentVersion)**.\n\n" + releases
+    }
+
+    private static let releases = #"""
+    ## 1.1 — December 2026
+
+    - **Windows:** File ▸ New Window (⌘N) opens another window, which asks for a folder straight away, so you can read several projects side by side.
+    - **Tabs:** each window can have several files open at once. A click in the sidebar shows a file in the current tab; ⌘-click or double-click opens it in a new tab. File ▸ New Tab (⌘T), Close Tab (⌘W), and Window ▸ Show Next Tab (⇧⌘]) and Show Previous Tab (⇧⌘[). The sidebar highlights the current tab's file. Each tab shows as much of its file's path as fits, in a tab bar that looks like macOS's own window tabs.
+    - **Search the project:** the sidebar's new Search section finds text in every Markdown file in the folder, listing the files and lines that match as you type. Click a line to show it, highlighted. Edit ▸ Find ▸ Find in Project… (⇧⌘F).
+    - **Find in a tab:** ⌘F shows a find bar above the document. It highlights every match, and ⌘G and ⇧⌘G (or Return and ⇧Return) move between them.
+    - Both searches offer Match Case, Regular Expression, and Contains, Starts With, Whole Word or Ends With.
+    - **Zoom:** Zoom In and Zoom Out buttons in the toolbar, View ▸ Zoom In (⌘+), Zoom Out (⌘−) and Actual Size (⌘0), and pinch to zoom on the trackpad, from 70% to 300%. CLEARView remembers the zoom.
+    - **Dark Mode:** a menu in the toolbar and View ▸ Dark Mode: On, Off or System Default.
+    - **Help:** the CLEARView Guide (⌘?), with a Markdown syntax reference and the keyboard shortcuts, and this Version History.
+    - **Large folders:** opening a very large folder, such as a whole disk, offers Cancel after 5 seconds.
+
+    ## 1.0 — December 2026
+
+    The first release.
+
+    - Open a folder or a single Markdown file, browse its Markdown files in a sidebar of collapsible folders, and read each one rendered beside it, the way Markdown Studio's rendered pane shows it.
+    - Hidden folders, such as Kiro's `.kiro` and GitHub's `.github`, are listed with the rest. Only `.git` is left out.
+    - The project's name in the title bar, from its README's first heading, its Xcode project, its package or its folder.
+    - Links to other Markdown files in the project show them; web and mail links open in your browser or mail app.
+    - The shown file updates by itself when it changes on disk, and stays scrolled where you were.
+    - Edit in Markdown Studio: when it's installed, a toolbar button opens the shown file in Markdown Studio.
+    """#
+}

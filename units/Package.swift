@@ -14,7 +14,7 @@ let package = Package(
     name: "CLEARViewUnits",
     platforms: [.macOS(.v15)],
     products: [
-        .library(name: "CLEARViewUnits", targets: ["ProjectFiles", "MarkdownView", "ViewerWindow"]),
+        .library(name: "CLEARViewUnits", targets: ["ProjectFiles", "MarkdownView", "ViewerWindow", "ViewOptions", "Help"]),
     ],
     dependencies: [
         .package(path: "../vendor"),
@@ -29,5 +29,11 @@ let package = Package(
     .target(name: "ViewerWindowContract", dependencies: ["MarkdownViewContract", "ProjectFilesContract"], path: "viewer-window/contract", swiftSettings: settings),
     .target(name: "ViewerWindow", dependencies: ["ViewerWindowContract", "MarkdownViewContract", "ProjectFilesContract"], path: "viewer-window/src", swiftSettings: settings),
     .testTarget(name: "ViewerWindowAudit", dependencies: ["ViewerWindowContract", "ViewerWindow", "MarkdownViewContract", "ProjectFilesContract"], path: "viewer-window/tests/audit", swiftSettings: settings),
+    .target(name: "ViewOptionsContract", dependencies: [], path: "view-options/contract", swiftSettings: settings),
+    .target(name: "ViewOptions", dependencies: ["ViewOptionsContract"], path: "view-options/src", swiftSettings: settings),
+    .testTarget(name: "ViewOptionsAudit", dependencies: ["ViewOptionsContract", "ViewOptions"], path: "view-options/tests/audit", swiftSettings: settings),
+    .target(name: "HelpContract", dependencies: [], path: "help/contract", swiftSettings: settings),
+    .target(name: "Help", dependencies: ["HelpContract"], path: "help/src", swiftSettings: settings),
+    .testTarget(name: "HelpAudit", dependencies: ["HelpContract", "Help"], path: "help/tests/audit", swiftSettings: settings),
     ]
 )

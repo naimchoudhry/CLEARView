@@ -1,0 +1,941 @@
+// clear-implements: help#2.3
+// clear-implements: help#2.5
+// clear-implements: help#2.6
+import Foundation
+import HelpContract
+
+/// The content of the Help ▸ CLEARView Guide window, written in Markdown.
+enum GuideContent {
+    static let welcomeID = GuideSectionID.welcome
+    static let syntaxID = GuideSectionID.syntax
+    static let shortcutsID = GuideSectionID.shortcuts
+
+    static func section(id: GuideSection.ID?) -> GuideSection? {
+        chapters.lazy.flatMap(\.sections).first { $0.id == id }
+    }
+
+    static let chapters: [GuideChapter] = [
+        GuideChapter(id: "app", title: "Using CLEARView", sections: [
+            welcome, opening, sidebar, tabs, windows, search, find, view, linksImages, updates, editing, clear,
+            shortcuts, tips,
+        ]),
+        GuideChapter(id: "markdown", title: "Markdown Syntax", sections: [
+            syntax, headings, paragraphs, emphasis, lists, links, images, code, quotes, tables, rules, html, escaping,
+        ]),
+    ]
+
+    // MARK: - Using CLEARView
+
+    static let welcome = GuideSection(id: welcomeID, title: "Welcome", symbol: "hand.wave", markdown: #"""
+    # Welcome to CLEARView
+
+    CLEARView is a Mac app for reading all the Markdown files in a project in one window. Open a folder, and the sidebar lists every Markdown file in it, inside the folders that lead to it. Click a file to read it, rendered the way Markdown Studio's rendered pane shows it.
+
+    It's made for CLEAR projects, with their specs, deltas and findings, and it's just as good for any folder of `.md` files.
+
+    ## Getting started
+
+    1. Choose **File ▸ Open…** (⌘O), and choose a folder or a single Markdown file.
+    2. Click a file in the sidebar to read it. The first file is shown straight away.
+    3. ⌘-click a file to open it in a new tab, and ⌘F to find text in it.
+
+    CLEARView only reads your files: it never changes one. To edit a file, open it in Markdown Studio with the button at the right of the toolbar.
+
+    ## Where to go next
+
+    - **The Sidebar** and **Tabs** explain how to move around a project.
+    - **Searching the Project** and **Finding in a Tab** cover the two searches.
+    - **Markdown Syntax** (in the sidebar) is a complete reference, with examples.
+
+    > Tip: press ⌘? at any time to open this guide, or use the search field in its sidebar to find a topic.
+    """#)
+
+    static let opening = GuideSection(id: "opening", title: "Opening a Folder or File", symbol: "folder", markdown: #"""
+    # Opening a Folder or File
+
+    ## Ways to open
+
+    - **File ▸ Open…** (⌘O) shows the open panel. Choose one folder, or one `.md` or `.markdown` file.
+    - When CLEARView starts on its own, it shows the open panel straight away.
+    - In Finder, Control-click a folder or a Markdown file and choose **Open With ▸ CLEARView**, or drop it on CLEARView's icon in the Dock. CLEARView doesn't make itself the default app for Markdown files.
+    - **File ▸ New Window** (⌘N) opens another window, which shows the open panel at once. See **Windows**.
+
+    Opening something in a window replaces what it showed before, and closes its tabs.
+
+    Opening a very large folder, such as a whole disk, can take a while, as CLEARView looks for Markdown files in every folder inside it. After 5 seconds the window offers **Cancel**.
+
+    ## What's listed
+
+    The sidebar lists every Markdown file in the folder, at any depth, inside the folders that lead to it.
+
+    - Hidden files and folders, such as Kiro's `.kiro` and GitHub's `.github`, are listed like any others.
+    - The `.git` folder, folders without Markdown files, packages (such as `.xcodeproj` and `.app`) and symbolic links are left out.
+    - In each folder, its files come first, then its folders, each in Finder's name order.
+
+    ## The title bar
+
+    The window is named after the project: the first `#` heading in its README, or else its Xcode workspace or project, its `Package.swift` or `package.json` name, or the folder's own name. Below the name is the path of the file in the current tab.
+
+    ## A single file
+
+    Open one Markdown file to read it on its own: the sidebar lists just that file, and the title bar shows its name. Links to other files and images next to it work as they do in a folder.
+
+    ## When something can't be opened
+
+    If CLEARView can't open what you chose, the window says why, such as "It no longer exists", with an **Open…** button to choose something else.
+    """#)
+
+    static let sidebar = GuideSection(id: "sidebar", title: "The Sidebar", symbol: "sidebar.left", markdown: #"""
+    # The Sidebar
+
+    The sidebar has two sections. Choose between them with the two symbols at its top, as in Xcode:
+
+    - **Files** (the folder symbol) lists the project's Markdown files. Each window starts here.
+    - **Search** (the magnifying glass) searches the text of every file. See **Searching the Project**.
+
+    ## Moving around the files
+
+    - Open and close a folder with its disclosure triangle. Folders inside it stay as you left them.
+    - **Click** a file to show it in the current tab.
+    - **⌘-click** a file, **double-click** it, or Control-click it and choose **Open in New Tab**, to show it in a new tab. See **Tabs**.
+
+    The file in the current tab is highlighted. When you switch tabs, the highlight moves to that tab's file, and the folders that hold it open so you can see it. The other folders stay as they are.
+
+    ## Showing and hiding the sidebar
+
+    Click the sidebar button in the toolbar, above the sidebar, or drag the divider all the way to the left. Drag the divider to make the sidebar wider or narrower.
+    """#)
+
+    static let tabs = GuideSection(id: "tabs", title: "Tabs", symbol: "rectangle.topthird.inset.filled", markdown: #"""
+    # Tabs
+
+    Each window can have several files open at once, each in a tab of its own. The tab bar sits above the document, and looks like macOS's own window tabs.
+
+    Each tab shows its file's path in the folder, as much of it as fits, so tabs on files of the same name in different folders can be told apart. Hold the pointer over a tab to see the whole path.
+
+    ## Opening tabs
+
+    - **File ▸ New Tab** (⌘T) adds a tab showing the same file as the current tab, just after it. Then click another file in the sidebar to show it there.
+    - **⌘-click** or **double-click** a file in the sidebar, or Control-click it and choose **Open in New Tab**, to open it in a new tab.
+    - The **+** button at the end of the tab bar does what New Tab does.
+
+    A click in the sidebar, or on a link to another file, always shows the file in the current tab.
+
+    ## Moving between tabs
+
+    - Click a tab.
+    - **Window ▸ Show Next Tab** (⇧⌘]) and **Show Previous Tab** (⇧⌘[) go around the tabs in order.
+
+    Each tab keeps its place: switching away and back shows its file where you left it. Making a tab current reads its file again, so a change made while the tab was in the background shows.
+
+    ## Closing tabs
+
+    Hold the pointer over a tab and click the close button at its start, or choose **File ▸ Close Tab** (⌘W). A window always keeps one tab: with one tab left, ⌘W closes the window.
+
+    ## Each tab's find bar
+
+    Each tab has its own find bar, with its own search. See **Finding in a Tab**.
+    """#)
+
+    static let windows = GuideSection(id: "windows", title: "Windows", symbol: "macwindow.on.rectangle", markdown: #"""
+    # Windows
+
+    Open as many windows as you like, each showing its own folder or file, with its own tabs, sidebar and searches.
+
+    - **File ▸ New Window** (⌘N) opens a new window and shows the open panel. Cancel it to leave the window empty, with an **Open…** button.
+    - **File ▸ Open…** (⌘O) while only this guide or Version History is open opens a new window with the open panel.
+    - Folders and files from Finder open in the front window if it's empty, or else in a new window.
+    - **File ▸ Close Window** (⇧⌘W) closes the front window. When the last window closes, CLEARView quits.
+    - The **Window** menu lists the open windows, as in any Mac app.
+
+    Menu commands, such as **File ▸ Open…** and **Edit ▸ Find**, act on the front window.
+    """#)
+
+    static let search = GuideSection(id: "search", title: "Searching the Project", symbol: "doc.text.magnifyingglass", markdown: #"""
+    # Searching the Project
+
+    The sidebar's **Search** section finds text in every Markdown file of the project at once.
+
+    ## Searching
+
+    1. Click the magnifying glass at the top of the sidebar, or choose **Edit ▸ Find ▸ Find in Project…** (⇧⌘F).
+    2. Type in the search field. The results appear as you type.
+
+    The results list each file that holds a match, with its folder and its number of matches, and under it each line that holds one, with its line number. Matches are highlighted. The line above the results counts them, such as "12 matches in 3 files".
+
+    ## Showing a result
+
+    Click a line to show its file in the current tab, with the tab's find bar holding the same search, every match highlighted and that match made current. Click a file's row to show the file at its first match. The sidebar stays on the search, so you can go through the results one by one.
+
+    ## Options
+
+    Click the magnifying glass at the start of the field for:
+
+    | Option | What it does |
+    | --- | --- |
+    | Match Case | Matches only the same letter case. Off, "cat" also finds "Cat" and "CAT". |
+    | Regular Expression | Reads the text as a regular expression (ICU syntax, as in Xcode), such as `clause \d+\.\d+`. |
+    | Contains | Finds the text anywhere. |
+    | Starts With | Only where no letter, number or `_` comes just before it. |
+    | Whole Word | Only where none comes just before or just after it. |
+    | Ends With | Only where none comes just after it. |
+
+    The magnifying glass is filled while Regular Expression is on. An invalid expression shows "Invalid regular expression" in red.
+
+    ## What's searched
+
+    - The Markdown as written, line by line: so `**bold**` is searched with its asterisks, and a link's address is searched as well as its text.
+    - The files the sidebar lists. Files added to the folder since it was opened aren't searched: open the folder again to include them.
+    - Each search reads the files afresh, so the results are as the files are now.
+
+    When you open another folder in the window, the search runs again in it.
+    """#)
+
+    static let find = GuideSection(id: "find", title: "Finding in a Tab", symbol: "magnifyingglass", markdown: #"""
+    # Finding in a Tab
+
+    Each tab has a find bar for searching the file it shows.
+
+    ## Finding
+
+    1. Choose **Edit ▸ Find ▸ Find…** (⌘F), or click **Find** in the toolbar. The find bar appears above the document.
+    2. Type what to find. Every match is highlighted in pale yellow, and the current one in strong yellow. The end of the field shows where you are, such as "2 of 5".
+    3. Press **Return** or ⌘G for the next match, and **⇧Return** or ⇧⌘G for the previous one, or use the arrow buttons. The page scrolls to show the match.
+    4. Click **Done**, press **Escape**, or press ⌘F again to hide the bar. It keeps its search for next time.
+
+    ## Options
+
+    Click the magnifying glass at the start of the field for **Match Case**, **Regular Expression**, **Wrap Around**, and **Contains**, **Starts With**, **Whole Word** or **Ends With**, as in **Searching the Project**. With Wrap Around on (as it starts), Find Next goes on from the last match to the first.
+
+    Regular expressions here use JavaScript's syntax, with `^` and `$` matching at the start and end of each line and paragraph.
+
+    ## What's searched
+
+    The find bar searches the text as it's shown: "bold text" finds **bold** text, whatever its formatting. Each paragraph, heading, list item and table cell is a line of its own, so a search doesn't run from one into the next. A link's address isn't searched, only its text.
+
+    ## As the file changes
+
+    When the file changes on disk, or you show another file in the tab, the find bar keeps its search, and the highlights follow the new text.
+    """#)
+
+    static let view = GuideSection(id: "view", title: "Zoom & Dark Mode", symbol: "plus.magnifyingglass", markdown: #"""
+    # Zoom & Dark Mode
+
+    ## Zoom
+
+    Make every page larger or smaller, from 70% to 300%:
+
+    - The **Zoom Out** and **Zoom In** buttons in the toolbar. Hover over one to see the current zoom.
+    - **View ▸ Zoom In** (⌘+ or ⌘=), **Zoom Out** (⌘−) and **Actual Size** (⌘0).
+    - **Pinch** on the trackpad, in any window. The zoom settles on a whole percentage, and snaps to 100% when you're close.
+
+    The zoom is one setting for the whole app, including this guide, and CLEARView remembers it.
+
+    ## Dark Mode
+
+    Choose from the **Dark Mode** menu in the toolbar, or **View ▸ Dark Mode**:
+
+    | Choice | What it does |
+    | --- | --- |
+    | On | Always dark. |
+    | System Default | Follows **System Settings ▸ Appearance**. |
+    | Off | Always light. |
+
+    The choice applies to every window at once, and CLEARView remembers it.
+    """#)
+
+    static let linksImages = GuideSection(id: "links-images", title: "Links & Images", symbol: "link", markdown: #"""
+    # Links & Images
+
+    ## Links
+
+    - A link to another Markdown file in the project, such as `[Rules](../clear/rules.md)`, shows that file in the current tab and highlights it in the sidebar.
+    - A web link opens in your browser, and a mail link in your mail app.
+    - Other links do nothing, including links to a part of a page, such as `[Top](#title)`, and links to files that the sidebar doesn't list.
+
+    A relative address starts at the folder of the document it's in. One starting with `/` starts at the opened folder, as on GitHub.
+
+    ## Images
+
+    - Images in the project folder show, with relative addresses resolved like links. A path can't reach above the opened folder.
+    - Images from `https` web addresses show when you're online. Plain `http` addresses don't load.
+    - Images written inline as `data:` addresses show too.
+
+    ## Safe by design
+
+    Scripts in documents never run, a page can't navigate away or open windows, and it can load only the files inside the opened folder.
+    """#)
+
+    static let updates = GuideSection(id: "updates", title: "Live Updates", symbol: "arrow.clockwise", markdown: #"""
+    # Live Updates
+
+    CLEARView always shows the latest version of the file in the current tab. When the file changes on disk, saved from Markdown Studio or any other app, the new version shows within a second or two, scrolled where you were.
+
+    - Making another tab current reads its file again, so a change made while it was in the background shows.
+    - Files added to or removed from the folder show in the sidebar when you open the folder again.
+    - The project search reads the files each time it runs. Its results don't change by themselves: change the search to run it again.
+    """#)
+
+    static let editing = GuideSection(id: "editing", title: "Editing in Markdown Studio", symbol: "square.and.pencil", markdown: #"""
+    # Editing in Markdown Studio
+
+    CLEARView only reads files: it never changes one. When Markdown Studio is installed, the **Edit in Markdown Studio** button at the right of the toolbar opens the file in the current tab in it, ready to edit.
+
+    Each time you save in Markdown Studio, the new version shows in CLEARView (see **Live Updates**).
+
+    The button is dimmed while no file is shown, and hidden while Markdown Studio isn't installed. If Markdown Studio can't open the file, CLEARView says why.
+    """#)
+
+    static let clear = GuideSection(id: "clear", title: "CLEAR Projects", symbol: "checkmark.seal", markdown: #"""
+    # CLEAR Projects
+
+    CLEARView is made for reading projects built under CLEAR, where each feature has a spec of numbered clauses.
+
+    ## Reading a spec
+
+    - Each spec's folder lists its files first, then its folders, so `requirements.md` sits right above `deltas` and `findings`.
+    - Hidden folders are listed, so specs kept in a `.kiro` folder show too.
+    - Links between specs, such as a delta's link to its spec, show the linked file in the current tab.
+    - Open a spec's requirements in one tab and its deltas in others, and switch with ⇧⌘] and ⇧⌘[.
+
+    ## Finding clauses
+
+    - Search the project for a clause's id, such as `viewer-window#5.8`, to find every Markdown file that cites it: specs, deltas and findings. The tags in the code and tests aren't searched, as only Markdown files are.
+    - Turn on **Regular Expression** to search for patterns, such as `SUPERSEDED by` or `\[\d+\.\d+\] WHEN`.
+    - Click a result to open the file at that match, then use ⌘G to step through the file's other matches.
+
+    ## Keeping up with changes
+
+    The file in the current tab updates as it's saved, so you can read a spec while it's being written.
+    """#)
+
+    static let shortcuts = GuideSection(id: shortcutsID, title: "Keyboard Shortcuts", symbol: "keyboard", markdown: #"""
+    # Keyboard Shortcuts
+
+    ## Windows and tabs
+
+    | Action | Shortcut |
+    | --- | --- |
+    | New window | ⌘N |
+    | New tab | ⌘T |
+    | Open a folder or a Markdown file | ⌘O |
+    | Close the tab | ⌘W |
+    | Close the window | ⇧⌘W (⌘W with one tab) |
+    | Show the next tab | ⇧⌘] |
+    | Show the previous tab | ⇧⌘[ |
+    | Open a file in a new tab | ⌘-click or double-click it |
+
+    ## Finding
+
+    | Action | Shortcut |
+    | --- | --- |
+    | Show or hide the find bar | ⌘F |
+    | Find the next match | ⌘G, or Return in the find bar |
+    | Find the previous match | ⇧⌘G, or ⇧Return in the find bar |
+    | Hide the find bar | Escape |
+    | Search the project | ⇧⌘F |
+
+    ## View
+
+    | Action | Shortcut |
+    | --- | --- |
+    | Zoom in | ⌘+ (or ⌘=) |
+    | Zoom out | ⌘− |
+    | Actual size | ⌘0 |
+    | Zoom smoothly | Pinch on the trackpad |
+
+    ## Help
+
+    | Action | Shortcut |
+    | --- | --- |
+    | Open this guide | ⌘? |
+    """#)
+
+    static let tips = GuideSection(id: "tips", title: "Tips & Limitations", symbol: "lightbulb", markdown: #"""
+    # Tips & Limitations
+
+    ## Tips
+
+    - Keep a file you're reading in one tab, and follow links or search results in another: ⌘T, then click.
+    - Open two projects side by side in two windows (⌘N), each with its own tabs.
+    - The project search and the find bar keep their searches, so you can step through matches file by file.
+
+    ## Limitations
+
+    - **New files** added to the folder appear in the sidebar, and in the project search, only when you open the folder again.
+    - **The two searches count differently.** The project search reads the Markdown as written, and the find bar the text as shown, so their counts can differ: a match in a link's address, for example, is in the first but not the second.
+    - **Regular expressions** use ICU's syntax in the project search and JavaScript's in the find bar. Most patterns work in both.
+    - **Links to a part of a page**, such as `#setup`, do nothing.
+    - **Images over plain `http`** don't load. Use `https`.
+    - **Hidden text**, such as the inside of a closed `<details>` block, is found by the find bar but stays hidden until you open it.
+    """#)
+
+    // MARK: - Markdown Syntax
+
+    static let syntax = GuideSection(id: syntaxID, title: "Syntax Overview", symbol: "list.bullet.rectangle", markdown: #"""
+    # Markdown Syntax Overview
+
+    Markdown is a simple way to format plain text with punctuation characters. It was designed to be readable as-is, so a Markdown file looks good even before it's rendered. CLEARView shows **CommonMark** plus the popular **GitHub-Flavored Markdown** extensions: tables, strikethrough, checklists and automatic links, as Markdown Studio does.
+
+    ## Cheat sheet
+
+    | You write | You get |
+    | --- | --- |
+    | `# Title` | Title 1 heading |
+    | `## Section` | Title 2 heading |
+    | `**bold**` | **bold** |
+    | `*italic*` | *italic* |
+    | `~~strike~~` | ~~strike~~ |
+    | `` `code` `` | `code` |
+    | `[link](https://apple.com)` | [link](https://apple.com) |
+    | `![alt text](image.png)` | an image |
+    | `- item` | bulleted list item |
+    | `1. item` | numbered list item |
+    | `- [ ] task` | checklist item |
+    | `> quote` | block quote |
+    | `---` | horizontal rule |
+
+    ## Blocks
+
+    A Markdown document is made of **blocks**: paragraphs, headings, lists, quotes, code blocks, tables and rules. Separate blocks with a **blank line**:
+
+    ~~~markdown
+    # A heading
+
+    A paragraph of text.
+
+    - A list
+    - with two items
+    ~~~
+
+    Choose a topic in the sidebar for the full details on each element.
+    """#)
+
+    static let headings = GuideSection(id: "headings", title: "Headings", symbol: "textformat.size", markdown: #"""
+    # Headings
+
+    Start a line with one to six `#` characters, then a space. The number of `#` characters sets the level.
+
+    ~~~markdown
+    # Title 1
+    ## Title 2
+    ### Title 3
+    #### Title 4
+    ##### Title 5
+    ###### Title 6
+    ~~~
+
+    ## Result
+
+    ### Title 3
+
+    #### Title 4
+
+    ##### Title 5
+
+    ###### Title 6
+
+    ## Alternative style
+
+    You can also underline a line with `=` characters for Title 1, or `-` characters for Title 2:
+
+    ~~~markdown
+    Title 1
+    =======
+
+    Title 2
+    -------
+    ~~~
+
+    ## Notes
+
+    - The space after `#` is required: `#hashtag` is ordinary text.
+    - Optional closing `#` characters are ignored: `## Title ##`.
+    - Headings can contain inline formatting: `## The *new* version`.
+    """#)
+
+    static let paragraphs = GuideSection(id: "paragraphs", title: "Paragraphs & Line Breaks", symbol: "paragraphsign", markdown: #"""
+    # Paragraphs & Line Breaks
+
+    ## Paragraphs
+
+    A paragraph is one or more lines of text. Separate paragraphs with a **blank line**.
+
+    ~~~markdown
+    This is the first paragraph.
+
+    This is the second paragraph.
+    ~~~
+
+    ## Line wrapping
+
+    A single line break inside a paragraph is treated as a space, so you can wrap long lines in the source without affecting the result:
+
+    ~~~markdown
+    These two lines
+    become one line when rendered.
+    ~~~
+
+    These two lines
+    become one line when rendered.
+
+    ## Hard line breaks
+
+    To force a line break inside a paragraph, end the line with a **backslash** `\` or with **two or more spaces**:
+
+    ~~~markdown
+    Roses are red,\
+    Violets are blue.
+    ~~~
+
+    Roses are red,\
+    Violets are blue.
+
+    """#)
+
+    static let emphasis = GuideSection(id: "emphasis", title: "Bold, Italic & Strikethrough", symbol: "bold.italic.underline", markdown: #"""
+    # Bold, Italic & Strikethrough
+
+    | Style | Markdown | Alternative | Result |
+    | --- | --- | --- | --- |
+    | Bold | `**text**` | `__text__` | **text** |
+    | Italic | `*text*` | `_text_` | *text* |
+    | Bold italic | `***text***` | `___text___` | ***text*** |
+    | Strikethrough | `~~text~~` | | ~~text~~ |
+
+    ## Combining styles
+
+    Styles can be nested:
+
+    ~~~markdown
+    **Bold with *italic* inside** and ~~struck **bold**~~.
+    ~~~
+
+    **Bold with *italic* inside** and ~~struck **bold**~~.
+
+    ## Notes
+
+    - There must be no space just inside the markers: `** text **` is not bold.
+    - Underscores inside words are left alone, so `snake_case_name` stays as it is. Use `*` to emphasize part of a word: `un*frigging*believable`.
+    - A lone `*` surrounded by spaces, as in `2 * 3`, is just an asterisk.
+    """#)
+
+    static let lists = GuideSection(id: "lists", title: "Lists & Checklists", symbol: "list.bullet", markdown: #"""
+    # Lists & Checklists
+
+    ## Bulleted lists
+
+    Start each item with `-`, `*` or `+` followed by a space:
+
+    ~~~markdown
+    - Apples
+    - Oranges
+    - Pears
+    ~~~
+
+    - Apples
+    - Oranges
+    - Pears
+
+    ## Bullet styles
+
+    CLEARView shows each bullet character with its own style, as Markdown Studio does:
+
+    ~~~markdown
+    - Disc
+
+    * Circle
+
+    + Square
+    ~~~
+
+    - Disc
+
+    * Circle
+
+    + Square
+
+    Changing the bullet character starts a new list. Other Markdown apps usually show all three as ordinary bullets.
+
+    ## Numbered lists
+
+    Start each item with a number followed by `.` or `)`. The list starts from the first number you use, and later numbers don't matter:
+
+    ~~~markdown
+    1. Preheat the oven
+    2. Mix the ingredients
+    3. Bake for 20 minutes
+    ~~~
+
+    1. Preheat the oven
+    2. Mix the ingredients
+    3. Bake for 20 minutes
+
+    ## Nested lists
+
+    Indent an item so it lines up with the text of the item above it (two spaces after `-`, three after `1.`):
+
+    ~~~markdown
+    1. Fruit
+       - Apples
+       - Pears
+    2. Vegetables
+       - Carrots
+    ~~~
+
+    1. Fruit
+       - Apples
+       - Pears
+    2. Vegetables
+       - Carrots
+
+
+    ## Checklists
+
+    Add `[ ]` (unchecked) or `[x]` (checked) after the bullet:
+
+    ~~~markdown
+    - [x] Write the draft
+    - [ ] Check the spelling
+    - [ ] Publish
+    ~~~
+
+    - [x] Write the draft
+    - [ ] Check the spelling
+    - [ ] Publish
+
+    CLEARView shows the boxes as they're written. To tick one off, edit the file in Markdown Studio (see **Editing in Markdown Studio**).
+
+    ## Tight and loose lists
+
+    If list items are separated by blank lines, the list is **loose** and each item is spaced like a paragraph. Without blank lines, the list is **tight**.
+
+    ## Multiple paragraphs in an item
+
+    Indent extra paragraphs, code blocks or quotes to line up with the item's text:
+
+    ~~~markdown
+    - First item.
+
+      A second paragraph in the first item.
+
+    - Second item.
+    ~~~
+    """#)
+
+    static let links = GuideSection(id: "links", title: "Links", symbol: "link", markdown: #"""
+    # Links
+
+    ## Inline links
+
+    Put the link text in square brackets, followed by the address in parentheses:
+
+    ~~~markdown
+    Visit [Apple](https://www.apple.com) for more.
+    ~~~
+
+    Visit [Apple](https://www.apple.com) for more.
+
+    ## Link titles
+
+    Add a title in quotes after the address. It appears as a tooltip:
+
+    ~~~markdown
+    [Apple](https://www.apple.com "Apple's website")
+    ~~~
+
+    ## Automatic links
+
+    Web addresses starting with `http://`, `https://` or `www.` become links automatically. You can also wrap any address in angle brackets:
+
+    ~~~markdown
+    https://www.apple.com
+    <mailto:someone@example.com>
+    ~~~
+
+    ## Reference links
+
+    Keep long addresses out of your text by giving them a label, defined anywhere in the document:
+
+    ~~~markdown
+    Read the [CommonMark spec][spec] or the [GitHub guide][].
+
+    [spec]: https://spec.commonmark.org "CommonMark"
+    [GitHub guide]: https://github.github.com/gfm/
+    ~~~
+
+    Labels aren't case-sensitive. Definitions don't appear in the rendered document.
+
+    ## Links to sections and files
+
+    Addresses can be relative, such as `[Setup](docs/setup.md)`: in CLEARView, a link to another Markdown file in the opened folder shows that file (see **Links & Images**). Links to a part of a page, such as `[Top](#title)`, work on GitHub but do nothing in CLEARView.
+
+    ## Clicking links
+
+    Clicking a web link opens it in your browser, and a mail link opens your mail app. Other kinds of links do nothing.
+    """#)
+
+    static let images = GuideSection(id: "images", title: "Images", symbol: "photo", markdown: #"""
+    # Images
+
+    Images are written like links, with an exclamation mark `!` in front. The text in brackets is the **alt text**, which describes the image for screen readers and is shown if the image can't be loaded.
+
+    ~~~markdown
+    ![A sunset over the sea](https://example.com/sunset.jpg)
+    ~~~
+
+    ## Title
+
+    ~~~markdown
+    ![Logo](logo.png "Company logo")
+    ~~~
+
+    ## Linked images
+
+    Put an image inside a link to make it clickable:
+
+    ~~~markdown
+    [![Build status](https://example.com/badge.svg)](https://example.com/builds)
+    ~~~
+
+    ## Reference images
+
+    ~~~markdown
+    ![Diagram][diagram]
+
+    [diagram]: https://example.com/diagram.png
+    ~~~
+
+    ## Images next to your document
+
+    Images with relative paths, like `images/photo.png`, are found relative to the document's folder.
+
+    CLEARView finds them within the folder you opened. A path starting with `/` starts at the opened folder, and a path can't reach above it.
+
+    ## Notes
+
+    - Images from `https` web addresses are shown when you're online. Images from plain `http` addresses aren't.
+    - Images written inline as `data:` addresses are shown too.
+    - To control an image's size, use HTML instead: `<img src="photo.png" width="300">`.
+    """#)
+
+    static let code = GuideSection(id: "code", title: "Code", symbol: "chevron.left.forwardslash.chevron.right", markdown: #"""
+    # Code
+
+    ## Inline code
+
+    Wrap text in backticks to show it in a monospaced font. Markdown inside code is not formatted:
+
+    ~~~markdown
+    Use the `print()` function. `**not bold**`
+    ~~~
+
+    Use the `print()` function. `**not bold**`
+
+    To include a backtick in inline code, wrap it in double backticks: ``` `` a `tick` here `` ```.
+
+    ## Code blocks
+
+    Put three backticks (or three tildes `~~~`) on the lines before and after the code:
+
+    ~~~markdown
+    ```
+    let greeting = "Hello"
+    print(greeting)
+    ```
+    ~~~
+
+    ```
+    let greeting = "Hello"
+    print(greeting)
+    ```
+
+    ## Language names and syntax colouring
+
+    Write the language's name after the opening backticks. CLEARView then colours the code (keywords, strings, comments, numbers, types and function names), in Xcode's colours with a matching Dark Mode palette. GitHub and many other Markdown apps use the name the same way:
+
+    ~~~markdown
+    ```swift
+    struct Point { var x, y: Double }
+    ```
+    ~~~
+
+    Supported languages: Swift, Python, JavaScript and TypeScript, JSON, shell (`bash`, `sh`, `zsh`), HTML and XML, CSS, C, C++, Objective-C, Java, Kotlin, C#, Go, Rust, Ruby, SQL, YAML and diffs. Common short names such as `py`, `js`, `ts`, `sh` and `yml` work too. Code blocks without a language name, or with one that isn't supported, are shown without colour.
+
+    The colouring is only for display: copying the code gives the text exactly as written.
+
+    ## Indented code
+
+    Lines indented by four spaces also form a code block:
+
+    ~~~markdown
+        This is a code block.
+    ~~~
+
+
+    ## Showing backticks in a code block
+
+    Use more backticks for the outer fence than appear inside it, or use tildes, as this guide does.
+    """#)
+
+    static let quotes = GuideSection(id: "quotes", title: "Block Quotes", symbol: "text.quote", markdown: #"""
+    # Block Quotes
+
+    Start a line with `>` to quote it:
+
+    ~~~markdown
+    > The best way to predict the future is to invent it.
+    ~~~
+
+    > The best way to predict the future is to invent it.
+
+    ## Multiple paragraphs
+
+    Put `>` on the blank line between paragraphs too:
+
+    ~~~markdown
+    > First paragraph.
+    >
+    > Second paragraph.
+    ~~~
+
+    > First paragraph.
+    >
+    > Second paragraph.
+
+    ## Nested quotes and other elements
+
+    Quotes can contain any Markdown, including other quotes:
+
+    ~~~markdown
+    > ## A heading
+    > - A list item
+    >
+    > > A nested quote
+    ~~~
+
+    > ## A heading
+    > - A list item
+    >
+    > > A nested quote
+    """#)
+
+    static let tables = GuideSection(id: "tables", title: "Tables", symbol: "tablecells", markdown: #"""
+    # Tables
+
+    Separate columns with `|` and put a line of dashes under the header row:
+
+    ~~~markdown
+    | Fruit  | Color  | Price |
+    | ------ | ------ | ----- |
+    | Apple  | Red    | $1    |
+    | Banana | Yellow | $0.50 |
+    ~~~
+
+    | Fruit | Color | Price |
+    | --- | --- | --- |
+    | Apple | Red | $1 |
+    | Banana | Yellow | $0.50 |
+
+    The columns don't have to line up in the source, and the outer pipes are optional.
+
+    ## Alignment
+
+    Add colons to the dashes line to align a column:
+
+    ~~~markdown
+    | Left | Center | Right |
+    | :--- | :----: | ----: |
+    | a    | b      | c     |
+    ~~~
+
+    | Left | Center | Right |
+    | :--- | :---: | ---: |
+    | a | b | c |
+
+    ## Notes
+
+    - Cells can contain inline formatting: bold, italic, code and links.
+    - To use a `|` character inside a cell, write `\|`.
+    - To break a line inside a cell, use `<br>`.
+    """#)
+
+    static let rules = GuideSection(id: "rules", title: "Horizontal Rules", symbol: "minus", markdown: #"""
+    # Horizontal Rules
+
+    A line containing three or more `-`, `*` or `_` characters becomes a dividing line:
+
+    ~~~markdown
+    ---
+    ***
+    ___
+    ~~~
+
+    ---
+
+    Spaces between the characters are allowed: `- - -`.
+
+    > Leave a blank line above `---`. Directly under a line of text, `---` turns that text into a Title 2 heading instead.
+    """#)
+
+    static let html = GuideSection(id: "html", title: "HTML", symbol: "curlybraces", markdown: #"""
+    # HTML
+
+    Markdown documents can contain blocks of HTML for things Markdown can't express, such as centered text or sized images:
+
+    ~~~markdown
+    <p align="center">
+      <img src="https://example.com/logo.png" width="120">
+    </p>
+
+    <details>
+    <summary>Click to expand</summary>
+
+    Hidden content.
+
+    </details>
+    ~~~
+
+    ## How CLEARView handles HTML
+
+    - An HTML block starts with a line beginning with an HTML tag and ends at the next blank line.
+    - HTML blocks are shown rendered.
+    - For safety, scripts and other active content in HTML blocks are never run.
+    - In running text, `<br>` inserts a line break. Other inline HTML tags are shown as text.
+
+    ## Comments
+
+    HTML comments are hidden in the rendered document. Use them for notes to yourself:
+
+    ~~~markdown
+    <!-- TODO: add screenshots -->
+    ~~~
+    """#)
+
+    static let escaping = GuideSection(id: "escaping", title: "Escaping Characters", symbol: "textformat.abc", markdown: ##"""
+    # Escaping Characters
+
+    To show a character that Markdown would otherwise treat as formatting, put a backslash `\` in front of it:
+
+    ~~~markdown
+    \*not italic\*  \# not a heading  1\. not a list
+    ~~~
+
+    \*not italic\*  \# not a heading  1\. not a list
+
+    ## Characters you can escape
+
+    | Character | Name |
+    | --- | --- |
+    | `\` | backslash |
+    | `` ` `` | backtick |
+    | `*` | asterisk |
+    | `_` | underscore |
+    | `{ }` `[ ]` `( )` | braces, brackets, parentheses |
+    | `#` | hash |
+    | `+` `-` `.` `!` | plus, minus, period, exclamation mark |
+    | `\|` | pipe |
+    | `< >` | angle brackets |
+    | `~` | tilde |
+    """##)
+}

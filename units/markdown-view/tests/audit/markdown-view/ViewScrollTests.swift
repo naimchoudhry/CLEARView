@@ -15,8 +15,7 @@ import MarkdownView
     init(_ doc: MarkdownDocument, _ cfg: MarkdownViewConfiguration) {
         host = NSHostingView(rootView: MarkdownViewUnit.makeView(document: doc, configuration: cfg))
         host.frame = CGRect(x: 0, y: 0, width: 1200, height: 800)
-        window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window = AuditWindows.make(host.frame)
         window.contentView = host
         host.layoutSubtreeIfNeeded()
     }

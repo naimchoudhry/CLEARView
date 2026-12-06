@@ -15,15 +15,16 @@ time_limit: 60
 # Project files
 
 What CLEARView finds in a folder the user opens, the order it lists it in, what it calls the project, how it reads
-a file, and how it tells when a file changes. A folder is scanned once, when it is opened; a file is read each time
-it is shown, and again each time it changes while it is shown (viewer-window#5.8).
+a file, how it tells when a file changes, and how it searches files' text. A folder is scanned once, when it is
+opened; a file is read each time it is shown, and again each time it changes while it is shown (viewer-window#5.8);
+the listed files are read again for each search (viewer-window#12.4).
 
 Examples write a folder's contents as paths relative to it: a path ending in `/` is an empty folder, and
 `name → target` is a symbolic link. "Lists" gives the tree's items depth first, as relative paths, in order: a
 folder, then what it holds. `/tmp/P` stands for a temporary folder.
 
 Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFileReading`), THE File_Watcher
-(`ProjectFileWatching`), THE Entry_Point (`ProjectFilesEntryPoint`).
+(`ProjectFileWatching`), THE Project_Searcher (`ProjectSearching`), THE Entry_Point (`ProjectFilesEntryPoint`).
 
 ### Requirement 1: Markdown files
 
@@ -274,3 +275,83 @@ task of its own; a report is one element of that sequence.
   - Decided: 2026-12-05. CLEARView has read-write access to what the user opens (viewer-window#7.6), so that
     Markdown Studio can save a file CLEARView hands it, and the sandbox no longer makes sure CLEARView doesn't
     change a file. Asked for by the owner (2026-12-05).
+
+### Requirement 8: Searching files
+
+"Searching" means calling `search(_:in:)` on the searcher made by `ProjectFilesEntryPoint.makeSearcher()`, with a
+query (`ProjectSearchQuery`) and files from a scanned tree. A file's lines are the parts of its text, as the
+File_Reader reads it (5.1, 5.2), between line breaks: `\n`, `\r\n` or `\r`. Lines are numbered from 1, and a line's
+text doesn't include its line break. A match is a range of a line's text; offsets are UTF-16 offsets into it. A
+word character is a letter or a number, of any script, or `_`.
+
+- [8.1] WHEN files are searched, THE Project_Searcher SHALL return, in the order the files were given, each file
+  with at least one match, with its lines that hold a match, in order, each with its number, its text and its
+  matches' offsets, in order.
+  - Must not: return a file or a line without a match, or change the files' order.
+  - Example: `a.md` holding "one cat\ntwo\nthree cats" and `b.md` holding "dog", query "cat" → one result, `a.md`,
+    with line 1, "one cat", matches [4..<7], and line 3, "three cats", matches [6..<9].
+  - Example: `x.md` holding "cat\r\ndog\rcat" → lines 1 and 3, each "cat" with matches [0..<3].
+  - Example: files `b.md` then `a.md`, each holding "cat" → `b.md`, then `a.md`.
+  - Example: a line "cat cat cat" → matches [0..<3], [4..<7], [8..<11].
+  - Example: a line "😀 cat" → matches [3..<6] ("😀" is two UTF-16 code units).
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for a search of every file in the project, as Xcode's find
+    navigator has, listing the files that match as the query is typed (viewer-window, Requirement 12).
+
+- [8.2] WHILE Regular Expression is off, THE Project_Searcher SHALL match the query's text as written, each
+  character standing for itself; WHILE Match Case is off, it SHALL match whatever the letter case, as
+  `NSRegularExpression`'s `.caseInsensitive` option does, and WHILE it is on, only in the same case.
+  - Example: "Cat cAT cat", query "cat" → 3 matches; with Match Case on → 1, [8..<11].
+  - Example: "a.b axb", query "a.b" → 1 match, [0..<3]; "f(x)", query "(x)" → [1..<4].
+  - Example: "ÉCOLE école", query "école" → 2 matches; with Match Case on → 1, [6..<11].
+  - Decided: 2026-12-05. The owner chose (2026-12-05) Markdown Studio's search options for both searches: Match
+    Case, Regular Expression, and Contains, Starts With, Whole Word or Ends With.
+
+- [8.3] THE Project_Searcher SHALL find, in the mode Starts With, only matches with no word character just before
+  them; in Ends With, only matches with none just after them; in Whole Word, only matches with neither; and in
+  Contains, matches wherever they are. The mode is part of the search, around the whole query, literal or regular
+  expression, as a lookbehind and a lookahead are: where the query's text fails the mode, the search goes on, so a
+  later or shorter match can still be found.
+  - Example: "cat concat cats _cat", query "cat": Contains → 4 matches; Starts With → [0..<3], [11..<14]; Ends With
+    → [0..<3], [7..<10], [17..<20]; Whole Word → [0..<3].
+  - Example: "été2 été", query "été", Whole Word → [5..<8] (a number is a word character).
+  - Example: "x-ray", query "x", Whole Word → [0..<1] (`-` isn't a word character).
+  - Example: "ab12 ab", query "ab\\d*" with Regular Expression on, Whole Word → [0..<4], [5..<7].
+  - Example: "aaa", query "aa": Starts With → [0..<2]; Ends With → [1..<3]; Whole Word → no match.
+  - Example: "abc", query "\\w\\w" with Regular Expression on, Ends With → [1..<3].
+  - Decided: 2026-12-05. Markdown Studio's find applies the mode this way, and so does the find bar
+    (markdown-view#6.4): "aaa" ends with "aa".
+
+- [8.4] WHILE Regular Expression is on, THE Project_Searcher SHALL read the query as an ICU regular expression, as
+  `NSRegularExpression` does, and search each line on its own, so `^` and `$` match only at the line's start and
+  end; WHEN the query isn't a valid regular expression on its own, or with the mode around it (8.3), it SHALL throw
+  `.invalidPattern`.
+  - Example: "cat\ndog cat", query "^cat" → line 1 only; query "cat$" → lines 1 and 2.
+  - Example: "a1 b22", query "[a-z]\\d+" → [0..<2], [3..<6].
+  - Example: query "(" → throws `.invalidPattern`; with Regular Expression off, "(" → the lines holding "(".
+  - Example: query ")(" with Ends With → throws `.invalidPattern` (the mode's brackets don't make it valid).
+  - Example: "a b", query "(?x)a #b" (free spacing, with a comment running to the end): Contains → [0..<1];
+    Starts With → throws `.invalidPattern`, as the comment takes in the mode's closing bracket.
+  - Example: query "CAT" with Match Case off → matches "cat"; with Match Case on → doesn't.
+
+- [8.5] THE Project_Searcher SHALL never return an empty match, and SHALL return matches that don't overlap, found
+  from the start of the line.
+  - Example: "aaaa", query "aa" → [0..<2], [2..<4].
+  - Example: Regular Expression on, query "x*": "axxb" → [1..<3]; "ab" → no match, so the line isn't listed.
+
+- [8.6] WHEN the query's text is empty, THE Project_Searcher SHALL return no results and SHALL not throw, whatever
+  its options.
+  - Example: query "" → []; query "" with Regular Expression on → [].
+
+- [8.7] WHEN a file can't be read (5.3), THE Project_Searcher SHALL leave it out and search the others.
+  - Must not: fail the whole search.
+  - Example: `a.md` holding "cat" with permissions `000`, then `b.md` holding "cat" → `b.md` only.
+  - Example: a file that no longer exists, then `b.md` holding "cat" → `b.md` only.
+
+- [8.8] WHEN the task searching is cancelled, THE Project_Searcher SHALL stop and throw `.cancelled`.
+  - Example: a search run in a task that is cancelled before the search starts → throws `.cancelled`.
+
+- [8.9] WHEN files are searched, THE Project_Searcher SHALL leave every file and folder as it was.
+  - Must not: create, change, move or delete a file or folder, or change its permissions.
+  - Example: `/tmp/P` holding `README.md`, `docs/guide.md` and `notes.txt`; searching `README.md` and
+    `docs/guide.md` for "a" → `/tmp/P` holds the same items, each with the same size, contents, modification date
+    and permissions.

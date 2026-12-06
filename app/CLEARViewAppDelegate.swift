@@ -1,28 +1,51 @@
+// clear-implements: view-options#3.1
+// clear-implements: view-options#4.3
 // clear-implements: viewer-window#1.1
 // clear-implements: viewer-window#1.2
-// clear-implements: viewer-window#5.8
-// clear-implements: viewer-window#7.1
 // clear-implements: viewer-window#7.3
-// clear-implements: viewer-window#8.2
+// clear-implements: viewer-window#9.1
+// clear-implements: viewer-window#9.3
+// clear-implements: viewer-window#9.7
+// clear-implements: viewer-window#9.8
 import AppKit
-import ProjectFiles
-import ViewerWindow
-import ViewerWindowContract
 
-/// Passes the app's launch and the folders and files Finder hands it to the viewer model, which watches the shown
-/// file and can open it in Markdown Studio.
+/// Owns the app-wide objects; passes the app's launch, and the folders and files Finder hands it, to the window set.
 final class CLEARViewAppDelegate: NSObject, NSApplicationDelegate {
-    let model = ViewerWindowUnit.makeModel(scanner: ProjectFilesUnit.makeScanner(), reader: ProjectFilesUnit.makeReader(),
-                                           watcher: ProjectFilesUnit.makeWatcher(),
-                                           editor: ViewerWindowUnit.makeMarkdownStudioEditor())
+    let services = AppServices()
+    private var hasFinishedLaunching = false
 
-    /// At launch this comes before `applicationDidFinishLaunching`, so the model knows not to show the open panel.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // The app's own tabs take the place of macOS's window tabs.
+        NSWindow.allowsAutomaticWindowTabbing = false
+        // Before any window, or the open panel, appears.
+        services.appearance.applyStoredAppearance()
+        services.pinch.start()
+    }
+
+    /// At launch this comes before `applicationDidFinishLaunching`, so the items wait for windows of their own.
     func application(_ application: NSApplication, open urls: [URL]) {
-        model.open(urls)
+        let aViewerWindowIsOpen = !services.windows.models.isEmpty
+        services.windows.open(urls)
+        // With no viewer window open, as when only a Help window is, there's none to open the items' windows.
+        if hasFinishedLaunching, !aViewerWindowIsOpen {
+            openViewerWindow()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        model.appDidFinishLaunching()
+        hasFinishedLaunching = true
+        services.windows.appDidFinishLaunching()
+        // Launched to open items, SwiftUI opens no window, as no scene takes them (`handlesExternalEvents`), so the
+        // app opens the window the first item waits for.
+        if !services.windows.models.isEmpty, !NSApp.windows.contains(where: \.isVisible) {
+            openViewerWindow()
+        }
+    }
+
+    /// Opens a viewer window from outside any window, where SwiftUI's `openWindow` isn't to hand: AppKit's request
+    /// for an untitled window, which SwiftUI answers with a window of the app's window group.
+    private func openViewerWindow() {
+        _ = NSApp.delegate?.applicationOpenUntitledFile?(NSApp)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

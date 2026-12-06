@@ -3,8 +3,15 @@
 // clear-implements: markdown-view#1.8
 // clear-implements: markdown-view#1.9
 // clear-implements: markdown-view#2.3
+// clear-implements: markdown-view#2.4
 // clear-implements: markdown-view#3.1
 // clear-implements: markdown-view#4.2
+// clear-implements: markdown-view#6.1
+// clear-implements: markdown-view#6.6
+// clear-implements: markdown-view#6.7
+// clear-implements: markdown-view#6.8
+// clear-implements: markdown-view#6.10
+// clear-implements: markdown-view#6.11
 // clear-implements: web-content-safety#1.1
 // clear-implements: web-content-safety#2.1
 // clear-implements: web-content-safety#2.2
@@ -17,14 +24,20 @@ import MarkdownStudioScripts
 import MarkdownViewContract
 import WebKit
 
-/// The app's page in its own web view, showing one document at a time.
+/// The app's page in its own web view, showing one document at a time, at the configuration's zoom, and finding text
+/// in it.
 ///
 /// Document content reaches the page only as the converter's HTML. The page's Content-Security-Policy lets no script
 /// run but the app's own user scripts, every navigation after the page's own load is cancelled, and no window is
 /// ever opened: a clicked link comes back here as a message, to act on (markdown-view#4.2).
+///
+/// Showing, finding and selecting a match run one at a time, in the order they're asked for, and each find result the
+/// page comes to goes to `onFindResult` before the call that led to it returns (markdown-view#6.11).
 final class MarkdownPage: NSObject, MarkdownPageHosting {
     let webView: WKWebView
-    var configuration: MarkdownViewConfiguration
+    var configuration: MarkdownViewConfiguration {
+        didSet { applyZoom() }
+    }
 
     /// Set when the page's own navigation is allowed, so every later one is cancelled.
     fileprivate(set) var pageHasLoaded = false
@@ -37,7 +50,10 @@ final class MarkdownPage: NSObject, MarkdownPageHosting {
     private var hasShownDocument = false
     private var lastRequestedDocument: MarkdownDocument?
     private var lastRequestedRoot: URL?
-    private var renderingChain: Task<Void, Never>?
+    /// The last call asked for; the next one starts when it ends.
+    private var lastOperation: Task<Void, Never>?
+    /// Set once the page has been handed to `onFinderReady` (markdown-view#6.10).
+    private var hasHandedOverFinder = false
     private let relay = MarkdownPageRelay()
 
     init(configuration: MarkdownViewConfiguration) {
@@ -58,6 +74,7 @@ final class MarkdownPage: NSObject, MarkdownPageHosting {
         relay.page = self
         webView.navigationDelegate = relay
         webView.uiDelegate = relay
+        applyZoom()
         webView.loadHTMLString(MarkdownPageResources.html, baseURL: MarkdownPageNames.pageURL)
     }
 
@@ -81,13 +98,76 @@ final class MarkdownPage: NSObject, MarkdownPageHosting {
     @discardableResult private func enqueue(_ document: MarkdownDocument) -> Task<Void, Never> {
         lastRequestedDocument = document
         lastRequestedRoot = configuration.root
-        let previous = renderingChain
-        let rendering = Task {
+        return inOrder { await self.render(document) }
+    }
+
+    func find(_ search: MarkdownFindSearch?) async -> MarkdownFindResult {
+        await inOrder {
+            let result = await self.callFinding("return window.clearView.find(search)",
+                                                arguments: ["search": Self.scriptValue(of: search)])
+            return self.report(result)
+        }.value
+    }
+
+    func selectMatch(_ index: Int) async -> MarkdownFindResult {
+        await inOrder {
+            let result = await self.callFinding("return window.clearView.selectMatch(index)",
+                                                arguments: ["index": index])
+            return self.report(result)
+        }.value
+    }
+
+    /// Runs `operation` once every call asked for before it has ended.
+    private func inOrder<Value: Sendable>(_ operation: @escaping @MainActor () async -> Value) -> Task<Value, Never> {
+        let previous = lastOperation
+        let task = Task {
             await previous?.value
-            await render(document)
+            return await operation()
         }
-        renderingChain = rendering
-        return rendering
+        lastOperation = Task { _ = await task.value }
+        return task
+    }
+
+    /// Tells `onFindResult` a result the page came to.
+    private func report(_ result: MarkdownFindResult) -> MarkdownFindResult {
+        configuration.onFindResult?(result)
+        return result
+    }
+
+    /// Calls one of the page script's find functions once the page has loaded, and reads the result it returns.
+    private func callFinding(_ script: String, arguments: [String: Any]) async -> MarkdownFindResult {
+        await waitUntilLoaded()
+        let returned = try? await webView.callAsyncJavaScript(script, arguments: arguments, in: nil, contentWorld: .page)
+        return Self.findResult(fromScript: returned as? String) ?? .none
+    }
+
+    /// A search as the page's script takes it, or null for none.
+    private static func scriptValue(of search: MarkdownFindSearch?) -> Any {
+        guard let search else { return NSNull() }
+        return ["query": search.query, "matchCase": search.matchCase,
+                "usesRegularExpression": search.usesRegularExpression, "mode": search.mode.rawValue]
+    }
+
+    /// A result as the page's script returns it: JSON with `count`, `current` and `error`, the last two null for none.
+    private static func findResult(fromScript json: String?) -> MarkdownFindResult? {
+        guard let data = json?.data(using: .utf8),
+              let result = try? JSONDecoder().decode(ScriptFindResult.self, from: data)
+        else { return nil }
+        return MarkdownFindResult(count: result.count, current: result.current, error: result.error)
+    }
+
+    private nonisolated struct ScriptFindResult: Decodable {
+        let count: Int
+        let current: Int?
+        let error: String?
+    }
+
+    /// Lays the page out at the configuration's zoom, which `pageZoom` does without rendering the document again; a
+    /// zoom that isn't a finite number above 0 shows the page at 1 (markdown-view#2.4).
+    private func applyZoom() {
+        let zoom = configuration.zoom
+        let pageZoom = zoom.isFinite && zoom > 0 ? zoom : 1
+        if webView.pageZoom != pageZoom { webView.pageZoom = pageZoom }
     }
 
     private func render(_ document: MarkdownDocument) async {
@@ -99,11 +179,21 @@ final class MarkdownPage: NSObject, MarkdownPageHosting {
         shownDocumentPath = document.relativePath
         shownDocumentRoot = root
         hasShownDocument = true
-        _ = try? await webView.callAsyncJavaScript(
+        // With a search active, the page searches the new content again: the same document keeps its current match,
+        // and another has none (markdown-view#6.8).
+        let searchedAgain = try? await webView.callAsyncJavaScript(
             "return window.clearView.show(markdown, base, keepPlace)",
             arguments: ["markdown": document.text, "base": Self.baseAddress(forDocumentAt: document.relativePath),
                         "keepPlace": keepsPlace],
             in: nil, contentWorld: .page)
+        if let result = Self.findResult(fromScript: searchedAgain as? String) {
+            _ = report(result)
+        }
+        // Once it shows its first document, the page can be searched (markdown-view#6.10).
+        if !hasHandedOverFinder {
+            hasHandedOverFinder = true
+            configuration.onFinderReady?(self)
+        }
     }
 
     /// The document's folder under the page's address: relative images resolve against it, and the URL parser stops

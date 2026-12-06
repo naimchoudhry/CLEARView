@@ -1,0 +1,143 @@
+---
+clear: 1.3
+spec: help
+tier: 3
+owners:
+  spec: "@naimchoudhry"
+units: [help]
+evidence: tests/audit/help/
+run: "cd units && swift test --filter 'HelpAudit'"
+setup: none
+time_limit: 60
+---
+
+# Help
+
+The Help menu, the CLEARView Guide window with its searchable sidebar, and the Version History window, as Markdown
+Studio has them (its help). Entry point: `HelpUnit` (`HelpEntryPoint`). The guide's prose is content: these clauses
+fix its structure (chapters, sections and ids), not its wording. Markdown is shown read-only by a renderer the app
+passes in (the Markdown view, markdown-view), at the app's zoom.
+
+Subjects: THE Help_Menu, THE Guide (the guide window and its content), THE Guide_Search (the guide's sidebar
+search), THE Version_History (the Version History window and page).
+
+### Requirement 1: The Help menu
+
+- [1.1] THE Help_Menu SHALL replace the standard Help menu with, in order: "CLEARView Guide" (⌘?), "Markdown Syntax
+  Reference", "Keyboard Shortcuts", a divider, and "Version History".
+  - Must not: keep the standard "CLEARView Help" item, which has no help book behind it.
+  - Example: `HelpMenuItem.allCases.map(\.title)` → the four titles above, in order; only `.guide` has a key
+    equivalent ("?").
+  - Example: in the running app, the Help menu shows these items, and ⌘? opens the guide. (Checked by hand in the
+    running app.)
+  - Decided: 2026-12-05. As in Markdown Studio (its help). The owner asked (2026-12-05) for full Help menu guides
+    like Markdown Studio's, with a version history.
+
+- [1.2] WHEN CLEARView Guide, Markdown Syntax Reference or Keyboard Shortcuts is chosen, THE Help_Menu SHALL select
+  the guide section "welcome", "syntax" or "shortcuts" and open the guide window, or bring it to the front if it is
+  open.
+  - Must not: open a second guide window.
+  - Example: `HelpMenuItem.syntaxReference.sectionID` → "syntax"; `.keyboardShortcuts.sectionID` → "shortcuts";
+    `.guide.sectionID` → "welcome"; `.versionHistory.sectionID` → nil.
+  - Example: in the running app, with the guide open at "Links", choosing Keyboard Shortcuts shows Keyboard
+    Shortcuts in the same window. (Checked by hand in the running app.)
+
+- [1.3] WHEN Version History is chosen, THE Help_Menu SHALL open the Version History window, or bring it to the front
+  if it is open.
+  - Must not: open a second Version History window.
+  - Example: in the running app, choosing Version History twice shows one Version History window. (Checked by hand
+    in the running app.)
+
+### Requirement 2: The guide window
+
+- [2.1] THE Guide SHALL be a single window, the app's window scene "CLEARView Guide" (id "guide"), opening at
+  960 × 700 points, with a sidebar (at least 200 points wide, ideally 240) and the selected section beside it.
+  - Example: `HelpWindows.guideWindowID` → "guide", `.guideWindowTitle` → "CLEARView Guide",
+    `.guideDefaultWidth` → 960, `.guideDefaultHeight` → 700.
+
+- [2.2] THE Guide's sidebar SHALL list each chapter, titled, with its sections under it, each showing its symbol and
+  title, in the guide's order (2.5).
+  - Example: in the running app, the first group is "Using CLEARView", starting with "Welcome" and a waving hand.
+    (Checked by hand in the running app.)
+
+- [2.3] THE Guide SHALL show the selected section's Markdown, rendered read-only at the app's zoom
+  (view-options#1.1) and in the app's appearance (view-options#4.1), with the section's title in the window's
+  title bar; WHEN no section, or an unknown one, is selected, it SHALL show the first section of the first chapter.
+  - Must not: let the guide's text be edited.
+  - Example: `displayedGuideSection(for: "tables").title` → "Tables".
+  - Example: `displayedGuideSection(for: nil).id` and `displayedGuideSection(for: "no-such-id").id` → "welcome".
+
+- [2.4] THE Guide SHALL start with the Welcome section selected, and keep one selection for the app, shared by the
+  Help menu and the window.
+  - Example: `makeGuideNavigation().selection` → "welcome".
+
+- [2.5] THE guide SHALL have two chapters, in this order, with these sections (id, title and symbol), in this
+  order:
+  - "Using CLEARView" (id "app"): welcome "Welcome" `hand.wave`; opening "Opening a Folder or File" `folder`;
+    sidebar "The Sidebar" `sidebar.left`; tabs "Tabs" `rectangle.topthird.inset.filled`; windows "Windows"
+    `macwindow.on.rectangle`; search "Searching the Project" `doc.text.magnifyingglass`; find "Finding in a Tab"
+    `magnifyingglass`; view "Zoom & Dark Mode" `plus.magnifyingglass`; links-images "Links & Images" `link`;
+    updates "Live Updates" `arrow.clockwise`; editing "Editing in Markdown Studio" `square.and.pencil`; clear
+    "CLEAR Projects" `checkmark.seal`; shortcuts "Keyboard Shortcuts" `keyboard`; tips "Tips & Limitations"
+    `lightbulb`.
+  - "Markdown Syntax" (id "markdown"): syntax "Syntax Overview" `list.bullet.rectangle`; headings "Headings"
+    `textformat.size`; paragraphs "Paragraphs & Line Breaks" `paragraphsign`; emphasis "Bold, Italic &
+    Strikethrough" `bold.italic.underline`; lists "Lists & Checklists" `list.bullet`; links "Links" `link`; images
+    "Images" `photo`; code "Code" `chevron.left.forwardslash.chevron.right`; quotes "Block Quotes" `text.quote`;
+    tables "Tables" `tablecells`; rules "Horizontal Rules" `minus`; html "HTML" `curlybraces`; escaping "Escaping
+    Characters" `textformat.abc`.
+  - Must not: repeat a section id. Every section's Markdown starts with a "# " heading.
+  - Example: `guideChapters.map(\.id)` → ["app", "markdown"], with 14 and 13 sections.
+  - Example: `guideSection(id: "shortcuts")?.title` → "Keyboard Shortcuts"; `guideSection(id: "nope")` → nil;
+    `guideSection(id: nil)` → nil.
+
+- [2.6] THE guide's Keyboard Shortcuts section SHALL list every keyboard shortcut of the app's own menu
+  items, with what it does: those of File, Edit ▸ Find, View, Window's tab items and Help. The standard items macOS
+  gives every app, such as Hide, Quit, Copy, Minimize and Enter Full Screen, are left out, as in Markdown Studio's
+  guide.
+  - Example: the section's Markdown holds "⌘N", "⌘T", "⌘O", "⌘W", "⇧⌘W", "⇧⌘]", "⇧⌘[", "⌘F", "⌘G", "⇧⌘G",
+    "⇧⌘F", "⌘+", "⌘−", "⌘0" and "⌘?".
+
+### Requirement 3: Searching the guide
+
+- [3.1] THE Guide's sidebar SHALL have a search field with the prompt "Search the Guide".
+  - Example: `HelpWindows.searchPrompt` → "Search the Guide".
+
+- [3.2] WHEN the search text, trimmed at either end of white space (the tab and every Unicode space separator, such
+  as the space, the no-break space U+00A0, the em space U+2003 and the ideographic space U+3000), is empty, THE
+  Guide_Search SHALL list every chapter and section; otherwise it SHALL list only the sections whose title or
+  Markdown contains the trimmed text, ignoring case as Foundation's `.caseInsensitive` search does
+  (`String.range(of:options:)`, the same in every locale), keeping chapter and section order, and leaving out
+  chapters with no such section.
+  - Must not: match ignoring accents, reorder sections by relevance, or remove white space from inside the text.
+  - Example: chapters A [s1 "Links" / "Use brackets", s2 "Tables" / "Pipes"] and B [s3 "Code" / "Fenced links"]:
+    "links" → A [s1], B [s3]; "  PIPES " → A [s2]; "zzz" → []; "" → both chapters, all sections.
+  - Example: "cafe" doesn't match "café"; "CAFÉ" does.
+  - Example: "STRASSE" matches "Straße", and "ss" matches "ß" (full case folding).
+  - Example: "\u{00A0}pipes\u{3000}" → A [s2]; "\u{2003}\t" → both chapters, all sections; "use  brackets" (two
+    spaces) → [].
+
+- [3.3] WHILE a search hides the selected section, THE Guide SHALL keep showing it.
+  - Must not: change the selection, or clear the section shown, because of a search.
+  - Example: in the running app, showing Tables, searching "links" leaves Tables shown, though it isn't listed.
+    (Checked by hand in the running app.)
+
+### Requirement 4: Version History
+
+- [4.1] THE Version_History SHALL be a single window titled "Version History" (id "version-history"), opening at
+  720 × 760 points and at least 480 × 400, showing the Version History page rendered read-only at the app's zoom
+  and appearance.
+  - Example: `HelpWindows.versionHistoryWindowID` → "version-history", `.versionHistoryDefaultWidth` → 720,
+    `.versionHistoryMinHeight` → 400.
+
+- [4.2] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
+  **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first, each
+  listing what the release brought.
+  - Example: `versionHistoryMarkdown(currentVersion: "1.1 (2)")` starts with "# Version History\n\nYou're using
+    CLEARView **1.1 (2)**.\n\n## 1.1 — December 2026".
+  - Example: the release headings run "## 1.1 — December 2026", then "## 1.0 — December 2026".
+
+- [4.3] THE Version_History SHALL read the running version as "<CFBundleShortVersionString> (<CFBundleVersion>)"
+  from the app's bundle, with "?" for either that is missing.
+  - Example: ["CFBundleShortVersionString": "1.1", "CFBundleVersion": "2"] → "1.1 (2)".
+  - Example: ["CFBundleShortVersionString": "1.1"] → "1.1 (?)"; nil → "? (?)".
