@@ -17,7 +17,7 @@ The ticket, the current `specs/*/requirements.md`, `units/*/contract/`, and `cle
 
 ```yaml
 ---
-clear: 1.3
+clear: 0.3
 spec: <spec-name>
 tier: 2
 owners:

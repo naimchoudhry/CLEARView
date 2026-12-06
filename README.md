@@ -215,7 +215,7 @@ you open, though it never writes, and Markdown Studio can save the file.
 
 ### Built under CLEAR
 
-CLEARView follows CLEAR 1.3 (`clear/rules.md`). Each feature has a spec of numbered clauses
+CLEARView follows CLEAR 0.3 (`clear/rules.md`). Each feature has a spec of numbered clauses
 (`specs/<feature>/requirements.md`, changed only through deltas in `specs/<feature>/deltas/`) and a unit in the
 `units/` Swift package with a narrow contract, an implementation, and audit tests written by an independent auditor
 from the spec and contract alone. `app/` only wires the units together. `clear/bin/clear` runs the checks and the

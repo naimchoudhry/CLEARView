@@ -1,6 +1,6 @@
 # CLEAR rules for CLEARView
 
-CLEARView follows CLEAR 1.3 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
+CLEARView follows CLEAR 0.3 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
 independently, Regenerable not repaired). Every agent except the auditor follows this file. The auditor follows
 only its role file in `clear/roles/`, plus the platform facts in `clear/environment.md`, which every role may read.
 
