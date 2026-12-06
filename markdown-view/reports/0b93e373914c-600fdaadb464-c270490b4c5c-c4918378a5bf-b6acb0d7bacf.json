@@ -1,0 +1,234 @@
+{
+  "spec": "markdown-view",
+  "tier": 3,
+  "clear": "1.3",
+  "command": "0.2.0",
+  "written_at": "2026-12-06T15:27:15Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "a4ebecc43bbdade834e413e58d56e31179985039",
+  "fingerprints": {
+    "spec": "0b93e373914c",
+    "contract": "600fdaadb464",
+    "evidence": "c270490b4c5c",
+    "units": "c4918378a5bf",
+    "environment": "b6acb0d7bacf"
+  },
+  "seed": 36647014725066,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 5,
+      "notes": "4 live tests for 5 lines"
+    },
+    {
+      "id": "1.5",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "1.6",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "1.7",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "1.8",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "1.9",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 4,
+      "notes": "1 live tests for 4 lines"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 7,
+      "notes": "6 live tests for 7 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 live tests for 4 lines"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "2 live tests for 4 lines"
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 9,
+      "notes": ""
+    },
+    {
+      "id": "4.2",
+      "result": "NOT RUN",
+      "tests": 5,
+      "lines": 6,
+      "notes": "needs app"
+    },
+    {
+      "id": "5.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "6.1",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "6.2",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "6.3",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "6.4",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "6.5",
+      "result": "PASS",
+      "tests": 11,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "6.6",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "6.7",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "6.8",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "6.9",
+      "result": "NOT RUN",
+      "tests": 7,
+      "lines": 6,
+      "notes": "needs app"
+    },
+    {
+      "id": "6.10",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "6.11",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "CV-1.md",
+    "CV-2.md",
+    "CV-4.md",
+    "CV-5.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d72",
+  "release": "blocked until 4.2, 6.9 pass where their needs are met, or a person checks them by hand"
+}
