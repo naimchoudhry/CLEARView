@@ -6,10 +6,10 @@ import Help
 // help#1: the Help menu.
 
 // clear-clause: help#1.1
-@Test("help#1.1: the four menu titles in order, only the guide has a key equivalent")
+@Test("help#1.1: the five menu titles in order, only the guide has a key equivalent")
 func menuTitlesAndKeyEquivalent() {
     let titles = HelpMenuItem.allCases.map(\.title)
-    let expected = ["CLEARView Guide", "Markdown Syntax Reference", "Keyboard Shortcuts", "Version History"]
+    let expected = ["CLEARView Guide", "Markdown Syntax Reference", "Keyboard Shortcuts", "What is CLEAR?", "Version History"]
     #expect(titles == expected, "clause 1.1: expected \(expected), got \(titles)")
     let withKeys = HelpMenuItem.allCases.filter { $0.keyEquivalent != nil }
     #expect(withKeys == [.guide], "clause 1.1: expected only .guide to have a key equivalent, got \(withKeys)")
@@ -21,21 +21,23 @@ func menuTitlesAndKeyEquivalent() {
 func menuHasNoStandardHelpItem() {
     let titles = HelpMenuItem.allCases.map(\.title)
     #expect(!titles.contains("CLEARView Help"), "clause 1.1: expected no \"CLEARView Help\" item, got \(titles)")
-    #expect(HelpMenuItem.allCases.count == 4, "clause 1.1: expected 4 items, got \(HelpMenuItem.allCases.count)")
+    #expect(HelpMenuItem.allCases.count == 5, "clause 1.1: expected 5 items, got \(HelpMenuItem.allCases.count)")
 }
 
 // clear-clause: help#1.1
 // clear-needs: app
-@Test("help#1.1: in the running app the Help menu shows these items with a divider before Version History, ⌘? opens the guide",
-      .disabled("NOT RUN: needs app: open the Help menu: CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, Version History, and no CLEARView Help item; press ⌘? and the guide opens"))
+@Test("help#1.1: in the running app the Help menu shows these items with a divider before What is CLEAR? and Version History, ⌘? opens the guide",
+      .disabled("NOT RUN: needs app: open the Help menu: CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, What is CLEAR?, Version History, with the divider between Keyboard Shortcuts and What is CLEAR? and none elsewhere, and no CLEARView Help item; press ⌘? and the guide opens"))
 func menuInRunningApp() {}
 
 // clear-clause: help#1.2
-@Test("help#1.2: menu items map to the guide sections welcome, syntax, shortcuts, and nil")
+@Test("help#1.2: menu items map to the guide sections welcome, what-is-clear, syntax, shortcuts, and nil")
 func menuSectionIDs() {
     #expect(HelpMenuItem.syntaxReference.sectionID == "syntax", "clause 1.2: expected \"syntax\", got \(String(describing: HelpMenuItem.syntaxReference.sectionID))")
     #expect(HelpMenuItem.keyboardShortcuts.sectionID == "shortcuts", "clause 1.2: expected \"shortcuts\", got \(String(describing: HelpMenuItem.keyboardShortcuts.sectionID))")
     #expect(HelpMenuItem.guide.sectionID == "welcome", "clause 1.2: expected \"welcome\", got \(String(describing: HelpMenuItem.guide.sectionID))")
+    #expect(HelpMenuItem.whatIsCLEAR.sectionID == "what-is-clear", "clause 1.2: expected \"what-is-clear\", got \(String(describing: HelpMenuItem.whatIsCLEAR.sectionID))")
+    #expect(GuideSectionID.whatIsCLEAR == "what-is-clear", "clause 1.2: expected GuideSectionID.whatIsCLEAR to be \"what-is-clear\", got \(GuideSectionID.whatIsCLEAR)")
     #expect(HelpMenuItem.versionHistory.sectionID == nil, "clause 1.2: expected nil, got \(String(describing: HelpMenuItem.versionHistory.sectionID))")
 }
 
@@ -51,13 +53,13 @@ func menuSectionIDsExistInGuide() {
 // clear-clause: help#1.2
 // clear-needs: app
 @Test("help#1.2: choosing a guide item selects its section in the one guide window",
-      .disabled("NOT RUN: needs app: with the guide open at Links, choose Keyboard Shortcuts: the same window shows Keyboard Shortcuts; choose the guide, then Markdown Syntax Reference, and see Welcome, then Syntax Overview, in that window; with the guide closed, each choice opens it"))
+      .disabled("NOT RUN: needs app: with the guide open at Links, choose Keyboard Shortcuts: the same window shows Keyboard Shortcuts; choose the guide, then Markdown Syntax Reference, then What is CLEAR?, and see Welcome, then Syntax Overview, then What is CLEAR?, in that window; with the guide closed, each choice opens it"))
 func menuSelectsSectionInRunningApp() {}
 
 // clear-clause: help#1.2
 // clear-needs: app
 @Test("help#1.2: choosing a guide item never opens a second guide window",
-      .disabled("NOT RUN: needs app: choose each of the three guide items several times, also with the guide behind other windows: still exactly one guide window (its title bar shows the section's title), brought to the front"))
+      .disabled("NOT RUN: needs app: choose each of the four guide items several times, also with the guide behind other windows: still exactly one guide window (its title bar shows the section's title), brought to the front"))
 func menuNoSecondGuideWindow() {}
 
 // clear-clause: help#1.3

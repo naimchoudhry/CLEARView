@@ -15,13 +15,14 @@ time_limit: 60
 # Viewer window
 
 CLEARView's windows. Each has a sidebar that lists the opened folder's Markdown files (project-files) or searches
-them, and beside it the window's tabs, each showing a file rendered (markdown-view) under a find bar of its own.
-This spec covers:
+them, and beside it the window's tabs, each showing a file rendered (markdown-view), or a folder's page, under a
+find bar of its own. This spec covers:
 - launching, and opening a folder or a single file;
 - selecting, and folders opening and closing;
 - what a window shows when there is nothing to show, and its title;
 - showing a file's changes, and editing a file in Markdown Studio;
-- the app's windows, a window's tabs, the toolbar, the project search and the find bar.
+- the app's windows, a window's tabs, the toolbar, the project search and the find bar;
+- folder pages: what a folder holds and, in a CLEAR project, what it is for.
 
 Each window's state is held by its viewer model (`ViewerModeling`), which the window's views show. The app's
 windows are held by the window set (`ViewerWindowsModeling`), made by `ViewerWindowEntryPoint.makeWindows`.
@@ -36,8 +37,8 @@ Phrases used in examples:
 - "Selecting X" means `select(X)` and waiting likewise.
 - "The watcher reports X" means that the sequence the model got from `changes(of:)` for X's URL yields a report,
   and the model has acted on it.
-- "The tabs are [a.md, b.md*]" lists the tabs' files in the tab bar's order, `*` marking the current tab, and `-`
-  standing for a tab that shows no file.
+- "The tabs are [a.md, b.md*]" lists the tabs' files and folders in the tab bar's order, `*` marking the current
+  tab, and `-` standing for a tab that shows neither.
 - "The page" is a finder under the test's control, handed to the model with `pageDidLoad(_:inTab:)`.
 
 Trees are written as in project-files. `/tmp/P` stands for a folder.
@@ -179,26 +180,9 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Example: `setFolder("nope", expanded: true)` or `setFolder("README.md", expanded: true)`, neither a listed
     folder → `expandedFolders` unchanged.
 
-- [5.3] WHEN the user selects a file in the sidebar, THE Viewer SHALL read it (project-files#5.1) at that moment and
-  show it in the detail pane; only files listed in the tree can be selected.
-  - Example: selecting `specs/a/requirements.md` → the reader is asked for that file's URL once, and `detail` is
-    `.document` with the text it returned, at path `specs/a/requirements.md`.
-  - Example: selecting `specs` (a folder) or `nope.md` (not listed) → selection and detail unchanged.
-  - Example: selecting `a.md` (reader returns "one"), then `b.md`, then `a.md` again (reader now returns "two") →
-    `detail` shows "two".
-  - Example: `a.md` selected (the reader returned "one"); the reader now returns "two"; selecting `a.md` again →
-    the reader is asked again, and `detail` shows "two".
-  - Example: `a.md` selected (the reader returned "one"); selecting `a.md` again, the reader still returning "one"
-    → `detail` is the same `.document` as before, which the page leaves as it is, scrolled where the reader left it
-    (markdown-view#1.7).
-  - Example: while `/tmp/P` is loading, selecting `README.md` → selection nil, and the reader isn't asked.
+- [5.3] SUPERSEDED by 5.10 on 2026-12-06 (delta CV-5)
 
-- [5.4] WHEN a link in the shown document leads to a file the tree lists (markdown-view#4.2), THE Viewer SHALL
-  open the folders that hold it, leaving the other folders as they are, select it and show it; a link to anything
-  else SHALL change nothing.
-  - Example: with `expandedFolders` {`clear`}, `openLinkedFile("specs/b/x.md")` → selection `specs/b/x.md`,
-    `expandedFolders` {`clear`, `specs`, `specs/b`}, and `detail` is `.document` with its text.
-  - Example: `openLinkedFile("src/main.swift")` (not listed) → selection, detail and `expandedFolders` unchanged.
+- [5.4] SUPERSEDED by 5.11 on 2026-12-06 (delta CV-5)
 
 - [5.5] WHEN the user selects another file before the earlier one has been read, THE Viewer SHALL show only the
   file selected last.
@@ -215,9 +199,7 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     it.", and no Open… button.
   - Example: any other error for `a.md` (`.notMarkdown` or `.cancelled`) → the `.notFound` text.
 
-- [5.7] WHILE the opened tree lists files and none is selected, THE Viewer SHALL ask for one in the detail pane.
-  - Example: selecting nil → `detail` is `.message` with title "No File Selected", text "Select a file in the
-    sidebar.", and no Open… button.
+- [5.7] SUPERSEDED by 5.12 on 2026-12-06 (delta CV-5)
 
 - [5.8] WHILE a file is selected, THE Viewer SHALL watch it (project-files, Requirement 6), and WHEN the watcher
   reports that it changed, SHALL read it again and show it as it does when the file is selected (5.3, 5.6), leaving
@@ -241,6 +223,69 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     Markdown Studio (Requirement 8). Only the selected file is watched: the sidebar isn't scanned again when files
     are added or removed.
 
+- [5.9] WHILE the opened tree lists `clear/rules.md`, as a CLEAR project's does, THE Viewer's sidebar SHALL show
+  each of CLEAR's folders with a folder icon of its own (5.1), the symbol `folderSymbol` gives: by its path, `clear`
+  a seal with a check mark ("checkmark.seal"), `clear/roles` two people ("person.2"), `docs` a closed book
+  ("book.closed"), `specs` a stack of layers ("square.stack.3d.up"), `specs/policies` a shield ("shield"), and each
+  other folder in `specs` or `specs/policies`, a spec, a clipboard with a list ("list.bullet.clipboard"); else by
+  its name: `deltas` a triangle ("triangle") and `findings` a magnifying glass on text ("text.magnifyingglass"),
+  each in lower case only, and a name ending in "notes", in any case, a note ("note.text"). Every other folder, and
+  every folder of a tree that doesn't list `clear/rules.md`, SHALL keep the plain folder icon ("folder").
+  - Example: a tree listing `clear/rules.md`, `clear/deltas/C-1.md`, `clear/roles/builder.md`,
+    `docs/hand-checks.md`, `docs/clear-rewrite-notes/a.md`, `specs/policies/web-content-safety/requirements.md`,
+    `specs/viewer-window/requirements.md`, `specs/viewer-window/deltas/CV-1-add.md`,
+    `specs/viewer-window/findings/CV-5-3.md` and `vendor/README.md` → `folderSymbol` gives "checkmark.seal" for
+    `clear`, "triangle" for `clear/deltas` and `specs/viewer-window/deltas`, "person.2" for `clear/roles`,
+    "book.closed" for `docs`, "note.text" for `docs/clear-rewrite-notes`, "square.stack.3d.up" for `specs`, "shield"
+    for `specs/policies`, "list.bullet.clipboard" for `specs/policies/web-content-safety` and `specs/viewer-window`,
+    "text.magnifyingglass" for `specs/viewer-window/findings`, and "folder" for `vendor`.
+  - Example: the same tree without `clear/rules.md` → "folder" for every one of its folders.
+  - Example: in a tree that lists `clear/rules.md`, `specs/deltas` and `specs/release-notes` →
+    "list.bullet.clipboard", as specs: the path decides before the name; `units/a/Notes` → "note.text"; `docs/roles`
+    and `units/clear` → "folder".
+  - Example: in the running app, opening CLEARView's own folder → the sidebar shows these symbols on `clear`, its
+    `deltas` and `roles`, `docs`, `specs`, each spec and its `deltas` and `findings`, and `specs/policies`, and the
+    folder icon on `vendor`. (Checked by hand in the running app.)
+  - Decided: 2026-12-06. The owner asked (2026-12-06) for a CLEAR project's folders to show what they're for, and
+    chose these symbols from a sheet of options. A CLEAR project is told by its `clear/rules.md` alone.
+
+- [5.10] WHEN the user selects a file or a folder in the sidebar, THE Viewer SHALL show it in the current tab: a
+  file read (project-files#5.1) at that moment and shown in the detail pane, a folder as its page (Requirement 14).
+  Only files and folders the tree lists can be selected.
+  - Example: selecting `specs/a/requirements.md` → the reader is asked for that file's URL once, and `detail` is
+    `.document` with the text it returned, at path `specs/a/requirements.md`.
+  - Example: selecting `specs` (a listed folder) → `selection` is `specs`, and `detail` is `.folder` with the page
+    of `specs` (14.1).
+  - Example: selecting `nope.md` or `nope` (neither listed) → selection and detail unchanged.
+  - Example: selecting `a.md` (reader returns "one"), then `b.md`, then `a.md` again (reader now returns "two") →
+    `detail` shows "two".
+  - Example: `a.md` selected (the reader returned "one"); the reader now returns "two"; selecting `a.md` again →
+    the reader is asked again, and `detail` shows "two".
+  - Example: `a.md` selected (the reader returned "one"); selecting `a.md` again, the reader still returning "one"
+    → `detail` is the same `.document` as before, which the page leaves as it is, scrolled where the reader left it
+    (markdown-view#1.7).
+  - Example: while `/tmp/P` is loading, selecting `README.md` → selection nil, and the reader isn't asked.
+  - Example: in the running app, clicking a folder's row shows its page in the current tab, with the row selected.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-06. The owner asked (2026-12-06) for a click on a folder to show what the folder holds: it
+    left the file shown before.
+
+- [5.11] WHEN a link in the shown document or folder page leads to a file or a folder the tree lists
+  (markdown-view#4.2), THE Viewer SHALL open the folders that hold it, leaving the other folders as they are,
+  select it and show it (5.10); a link to anything else SHALL change nothing.
+  - Example: with `expandedFolders` {`clear`}, `openLinkedFile("specs/b/x.md")` → selection `specs/b/x.md`,
+    `expandedFolders` {`clear`, `specs`, `specs/b`}, and `detail` is `.document` with its text.
+  - Example: with `expandedFolders` {}, `openLinkedFile("specs/b")` → selection `specs/b`, `expandedFolders`
+    {`specs`}, and `detail` is `.folder` with the page of `specs/b`.
+  - Example: `openLinkedFile("src/main.swift")` (not listed) → selection, detail and `expandedFolders` unchanged.
+  - Decided: 2026-12-06. A folder's page links to the folders it holds (14.2), so a link to a listed folder shows
+    its page.
+
+- [5.12] WHILE the opened tree lists files and neither a file nor a folder is selected, THE Viewer SHALL ask for
+  one in the detail pane.
+  - Example: selecting nil → `detail` is `.message` with title "No File Selected", text "Select a file in the
+    sidebar.", and no Open… button.
+
 ### Requirement 6: Title
 
 - [6.1] THE Viewer SHALL title the window with the project's name (project-files#4.1) while a folder is open; with
@@ -250,9 +295,12 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Example: a single-file tree for `/tmp/P/notes.md` → "notes.md"; loading `/tmp/P` → "P"; a new model → "CLEARView";
     a failed open → "CLEARView".
 
-- [6.2] THE Viewer SHALL give the window a subtitle: the selected file's path relative to the opened folder while a
-  folder is open, and nothing otherwise.
-  - Example: selection `specs/a/requirements.md` in a folder tree → `windowSubtitle` "specs/a/requirements.md".
+- [6.2] SUPERSEDED by 6.3 on 2026-12-06 (delta CV-5)
+
+- [6.3] THE Viewer SHALL give the window a subtitle: the path, relative to the opened folder, of the current tab's
+  file or folder while a folder is open, and nothing otherwise.
+  - Example: selection `specs/a/requirements.md` in a folder tree → `windowSubtitle` "specs/a/requirements.md";
+    selection `specs/a` → "specs/a".
   - Example: a single-file tree, or nothing selected, or nothing open → "".
 
 ### Requirement 7: The app
@@ -438,10 +486,10 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 
 ### Requirement 10: Tabs
 
-- [10.1] WHILE a folder or file is open, THE Viewer SHALL have at least one tab, each showing one listed file or
-  none. WHEN a folder or file is opened, it SHALL replace the window's tabs with one tab showing the first file
-  (3.1, 4.1), or none when there is none (3.3). WHILE nothing is open, or something is loading or failed to open,
-  it SHALL have no tabs.
+- [10.1] WHILE a folder or file is open, THE Viewer SHALL have at least one tab, each showing one listed file, one
+  listed folder's page (Requirement 14), or neither. WHEN a folder or file is opened, it SHALL replace the window's
+  tabs with one tab showing the first file (3.1, 4.1), or none when there is none (3.3). WHILE nothing is open, or
+  something is loading or failed to open, it SHALL have no tabs.
   - Example: a new model → `tabs` is [] and `currentTabID` nil.
   - Example: opening `/tmp/P`, whose first file is `README.md` → the tabs are [README.md*].
   - Example: with the tabs [a.md, b.md*], opening `/tmp/Q`, whose first file is `x.md` → while it loads, `tabs` is
@@ -451,40 +499,49 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Decided: 2026-12-05. The owner asked (2026-12-05) for each window to have several tabs open at once, with the
     sidebar the same for every tab.
 
-- [10.2] THE Viewer SHALL show the current tab: the sidebar's selection is its file, the detail pane shows what it
-  shows, and the window's subtitle (6.2) and Edit in Markdown Studio button (8.1) follow it. Selecting a file in
-  the sidebar (5.3) and following a link (5.4) SHALL show the file in the current tab.
+- [10.2] THE Viewer SHALL show the current tab: the sidebar's selection is its file or folder, the detail pane shows
+  what it shows, and the window's subtitle (6.3) and Edit in Markdown Studio button (8.1) follow it. Selecting a
+  file or a folder in the sidebar (5.10) and following a link (5.11) SHALL show it in the current tab.
   - Example: the tabs [a.md*, b.md]; selecting `c.md` → the tabs are [c.md*, b.md], `selection` is `c.md`, and
     `detail` shows `c.md`'s text.
   - Example: the tabs [a.md, b.md*]; `openLinkedFile("c.md")` → the tabs are [a.md, c.md*].
+  - Example: the tabs [a.md*, b.md]; selecting `specs` → the tabs are [specs*, b.md], and `detail` is `.folder`.
   - Example: each tab's `detail` is what the pane shows for it: with the tabs [a.md*, b.md], `tabs[1].detail` is
     `.document` with `b.md`'s text, as read when it was last current.
   - Decided: 2026-12-05. The owner chose (2026-12-05) Xcode's way: a click shows the file in the current tab.
 
 - [10.3] WHEN the user chooses File ▸ New Tab (⌘T), THE Viewer SHALL add a tab just after the current one, showing
-  the current tab's file, read again (5.3), or no file when the current tab shows none, and make it current.
+  what the current tab shows: its file, read again (5.10), its folder's page, made again (14.1), or neither; and
+  make it current.
   - Example: the tabs [a.md*, b.md]; `newTab()` → the tabs are [a.md, a.md*, b.md], and the reader is asked for
     `a.md` again.
+  - Example: the tabs [specs*]; `newTab()` → the tabs are [specs, specs*], and the new tab's `detail` is
+    `.folder`.
   - Example: the tabs [-*] in `/tmp/Empty`; `newTab()` → the tabs are [-, -*].
   - Example: with nothing open, `newTab()` → `tabs` is still [].
 
-- [10.4] WHEN the user ⌘-clicks a listed file in the sidebar, double-clicks it, or chooses Open in New Tab from its
-  shortcut menu, THE Viewer SHALL add a tab just after the current one showing that file (5.3), and make it
-  current. After a double-click, whose first click showed the file in the current tab (5.3), the tab that was
-  current SHALL show again the file it showed before that click.
+- [10.4] WHEN the user ⌘-clicks a listed file or folder in the sidebar, double-clicks it, or chooses Open in New Tab
+  from its shortcut menu, THE Viewer SHALL add a tab just after the current one showing it (5.10), and make it
+  current. After a double-click, whose first click showed it in the current tab (5.10), the tab that was current
+  SHALL show again what it showed before that click.
   - Example: the tabs [a.md*, b.md]; `openInNewTab("c.md")` → the tabs are [a.md, c.md*, b.md].
+  - Example: the tabs [a.md*]; `openInNewTab("specs")` (a folder) → the tabs are [a.md, specs*], and `detail` is
+    `.folder`.
   - Example: the tabs [a.md*]; selecting `b.md` (the double-click's first click), then
     `openInNewTabFromDoubleClick("b.md")` → the tabs are [a.md, b.md*].
+  - Example: the tabs [a.md*]; selecting `specs`, then `openInNewTabFromDoubleClick("specs")` → the tabs are
+    [a.md, specs*].
   - Example: the tabs [a.md*]; `openInNewTabFromDoubleClick("a.md")` without a selection before it → the tabs are
     [a.md, a.md*].
-  - Example: `openInNewTab("specs")` (a folder) or `openInNewTab("nope.md")` (not listed) → nothing changes.
-  - Example: in the running app, ⌘-clicking, double-clicking, and Open in New Tab each open the file in a new tab.
-    (Checked by hand in the running app.)
+  - Example: `openInNewTab("nope.md")` or `openInNewTab("nope")` (neither listed) → nothing changes.
+  - Example: in the running app, ⌘-clicking, double-clicking, and Open in New Tab each open the file or folder in
+    a new tab. (Checked by hand in the running app.)
   - Decided: 2026-12-05. The owner chose (2026-12-05) ⌘-click and double-click for a new tab, as in Xcode.
 
-- [10.5] WHEN the user makes another tab current, THE Viewer SHALL read its file again and show it (5.3, 5.6),
-  watch it in place of the file of the tab that was current (5.8), and open the sidebar's folders that hold it,
-  leaving the other folders as they are, so that its row shows selected, scrolled into view.
+- [10.5] WHEN the user makes another tab current, THE Viewer SHALL show again what it shows: its file read again and
+  shown (5.10, 5.6), or its folder's page made again (14.1). It SHALL watch the tab's file, if it shows one, in
+  place of the file of the tab that was current (5.8), and open the sidebar's folders that hold its file or
+  folder, leaving the other folders as they are, so that its row shows selected, scrolled into view.
   - Must not: watch the file of a tab that isn't current.
   - Example: the tabs [a.md*, specs/b/x.md] and `expandedFolders` {`clear`}; `selectTab` of the second →
     `selection` is `specs/b/x.md`, `expandedFolders` is {`clear`, `specs`, `specs/b`}, the reader is asked for
@@ -508,17 +565,19 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     `showPreviousTab()` → c.md current.
   - Example: the tabs [a.md*] → `showNextTab()` changes nothing, and the reader isn't asked again.
 
-- [10.8] THE Viewer SHALL title each tab with its file's path in the opened folder, and a tab showing no file
-  "No File". THE tab bar SHALL show the longest form of a tab's title that fits the room the tab has
+- [10.8] THE Viewer SHALL title each tab with the path of its file or folder in the opened folder, and a tab showing
+  neither "No File". THE tab bar SHALL show the longest form of a tab's title that fits the room the tab has
   (`fittedTabTitle`): the whole title; else "…/" followed by as many whole names from its end as fit, at least the
   name of the folder holding the file and the file's name; else "…" followed by as much of the end of the holding
   folder's name as fits, then "/" and the file's name; else the file's name alone, even if that doesn't fit, which
-  the tab then cuts in the middle. A title with no folder in it shows whole. Each tab's room is an equal share of
-  the width the tabs fill (10.10), or all of it while there are no tabs, less 48 points (`tabTitleWidth`), measured
-  in the system font at 13 points.
+  the tab then cuts in the middle. A title with no folder in it shows whole, and a folder's title fits as a file's
+  does, its own name in place of the file's name. Each tab's room is an equal share of the width the tabs fill
+  (10.10), or all of it while there are no tabs, less 48 points (`tabTitleWidth`), measured in the system font at
+  13 points.
   - Must not: fit a title by cutting or leaving out the file's name, or by cutting the name of any folder but the
     one holding the file.
-  - Example: the tabs [specs/a/requirements.md*, -] → titles "specs/a/requirements.md" and "No File".
+  - Example: the tabs [specs/a/requirements.md*, specs/a, -] → titles "specs/a/requirements.md", "specs/a" and "No
+    File".
   - Example (width in characters): `fittedTabTitle` of "specs/viewer-window/requirements.md" with width 35 → the
     whole title; width 31 → "…/viewer-window/requirements.md"; width 30 → "…viewer-window/requirements.md"; width
     20 → "…dow/requirements.md"; width 17 → "…/requirements.md"; width 16, or 10 → "requirements.md". Of "No File",
@@ -545,19 +604,26 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Example: in the running app, ⌘T adds a tab, ⇧⌘] and ⇧⌘[ move between tabs, and ⌘W closes the current tab.
     (Checked by hand in the running app.)
 
-- [10.10] WHILE the window has tabs, THE Viewer SHALL show a tab bar above the detail pane, below the toolbar,
-  drawn as macOS draws its own window tabs, which Markdown Studio uses: each tab a capsule with its title (10.8) in
-  the middle, all of one width and filling the bar up to the + button; the current tab raised, its title in the
-  primary colour; each other tab outlined and faintly filled, more so under the pointer, its title in the secondary
-  colour; a close button at the start of the tab under the pointer while there is more than one tab; and a round
-  New Tab button (+) at the end, raised as the current tab is, which reacts when pressed. A click on a tab makes it
-  current (10.5). Each tab's help tag is its file's path. For accessibility, each tab SHALL be one element
-  named by its whole title (10.8), however much of it shows, which a press makes current, with a Close Tab action
-  while there is more than one tab, and the + button SHALL be named "New Tab".
-  - Example: in the running app, with two tabs, the current one is raised, the tab under the pointer shows a close
-    button, and clicking the other makes it current. (Checked by hand in the running app.)
+- [10.10] WHILE the window has tabs, THE Viewer SHALL show a tab bar above the detail pane, below the toolbar, drawn
+  as macOS draws its own window tabs, which Markdown Studio uses, in flat colours, none of it glass: the tabs side
+  by side on one grey track shaped as a capsule with a hairline edge, each with its title (10.8) in the middle, all
+  of one width and filling the track up to the + button, every title in the primary colour; the current tab a white
+  pill on the track (in Dark Mode a lighter grey one with a bright rim); every other tab the track's grey, on a
+  darker pill while under the pointer; a thin line between two tabs where neither is the current tab or under the
+  pointer; a close button at the start of the tab under the pointer while there is more than one tab; and a round
+  New Tab button at the end, grey with a hairline edge as the track is, its + in the secondary colour, which under
+  the pointer darkens, its + turning to the primary colour, and darkens more when pressed. A click on a tab makes it
+  current (10.5). Each tab's help tag is its file's path. For accessibility, each tab SHALL be one element named by
+  its whole title (10.8), however much of it shows, which a press makes current, with a Close Tab action while there
+  is more than one tab, and the + button SHALL be named "New Tab".
+  - Example: in the running app, with three tabs, the first current: it is a white pill (lighter grey in Dark Mode),
+    the other two are the track's grey with a line between them, all three titles are in the primary colour, the
+    tab under the pointer shows a close button, and clicking another tab makes it current. (Checked by hand in the
+    running app.)
   - Decided: 2026-12-06. The owner asked (2026-12-06) for the tab bar to look more like Markdown Studio's, which
-    uses macOS's own window tabs. CLEARView can't use those (9.7): its tabs share one window's sidebar.
+    uses macOS's own window tabs, and then, as the current tab didn't stand out, for the other tabs to be grey, as
+    Xcode and Markdown Studio show them, with their titles in the same black as the current one's. CLEARView can't
+    use macOS's tabs (9.7): its tabs share one window's sidebar.
 
 - [10.11] WHILE a tab isn't current, THE Viewer SHALL keep its page as it was, so that it shows again scrolled where
   it was when it is made current (unless its file has changed, markdown-view#1.9).
@@ -637,7 +703,7 @@ sidebar's Search section.
     by hand in the running app.)
 
 - [12.6] WHEN the user clicks a result, THE Viewer SHALL show its file in the current tab, opening the sidebar's
-  folders that hold it as in 5.4, and show the tab's find bar holding the project search's text and options, with
+  folders that hold it as in 5.11, and show the tab's find bar holding the project search's text and options, with
   the matches in the page highlighted (13.5). The current match SHALL be the first for a click on a file's row and,
   for a click on a line, the match whose index is the number of matches in the file's lines before it (the last
   match when the page has fewer), revealed in the page. The sidebar SHALL stay on the Search section.
@@ -661,6 +727,13 @@ sidebar's Search section.
   no results, keeping the search's text and options.
   - Example: a new model; `setProjectSearch` with "cat" → `projectSearch` is "cat", `projectSearchResults` is [],
     `projectSearchSummary` is "", and the searcher isn't asked.
+
+- [12.9] WHEN the results change, THE Viewer SHALL show each line under its own file (12.5), also where lines of
+  different files have the same number.
+  - Example: in the running app, with `a.md` holding "# Alpha", "", "alpha apple" and "alpha avocado", `b.md`
+    "# Beta", "", "beta apple" and "beta banana", and `c.md` "# Gamma", "", "gamma avocado" and "gamma apple",
+    searching "a" and then "ap" → under `a.md` shows "3 alpha apple", under `b.md` "3 beta apple", and under `c.md`
+    "4 gamma apple". (Checked by hand in the running app.)
 
 ### Requirement 13: Find bar
 
@@ -754,3 +827,149 @@ tab's.
   - and a Done button.
   - Example: in the running app, ⌘F shows the bar with these controls; Return and Shift-Return in the field move
     between matches, and Escape hides the bar. (Checked by hand in the running app.)
+
+### Requirement 14: Folder pages
+
+A folder's page shows what the folder holds: each of its files with a summary, then each of its folders with a line
+about it, each name a link to the file or folder. In a CLEAR project, it first says what the folder is for. In this
+requirement's Examples, text in quotes is written as a Swift string literal, and text in a code span as it is.
+
+- [14.1] WHEN a tab is to show a listed folder (5.10, 5.11, 10.3, 10.4, 10.5), THE Viewer SHALL make the folder's
+  page at that moment, reading the files it needs: `detail` is `.folder` with the folder's path, what it is for
+  (14.5), and an entry for each item the folder holds, in the sidebar's order (its files, then its folders), each
+  with the item's name, its path, whether it is a folder, and its line: a file's summary of its text (14.3), or a
+  folder's line (14.4). A file that can't be read has the summary "". While a tab shows a folder's page, no file is
+  watched (5.8).
+  - Must not: show an earlier selection's text or page after a later selection, whichever read finishes first (as
+    5.5).
+  - Example: a tree listing `a.md`, `specs/x.md` ("# X\n\nText here.") and `specs/b/README.md` ("Bee.");
+    selecting `specs` → `detail` is `.folder` with the path `specs`, no purpose (nil), and the entries `x.md`
+    (`specs/x.md`, a file, "Text here.") and `b` (`specs/b`, a folder, "Bee.").
+  - Example: the reader throws `.notFound` for `specs/x.md` → its entry's summary is "", and the page still shows.
+  - Example: selecting `specs` (its reads held back), then `a.md` (the reader returns "A") → `detail` shows "A",
+    also once the reads for `specs` return.
+  - Example: `a.md` selected and watched; selecting `specs` → the model watches nothing.
+  - Example: in the running app, clicking `specs` in CLEARView's own folder shows its page; clicking a name on the
+    page shows that spec's page, and clicking a file's name there shows the file. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-06. The owner asked (2026-12-06) for a folder's page in place of the file shown before: in a
+    CLEAR project, what the folder is for; in any project, its files with a brief summary of each, each name a link
+    that opens the file. The owner chose (2026-12-06) the summary's rule (14.3), and that the folders inside are
+    listed too, after the files, each linked, with a line about it (14.4).
+
+- [14.2] THE Viewer SHALL show a folder's page as a Markdown document (`folderPageDocument`) placed in the folder, at
+  the path `<folder>/folder-page`, so that its links lead from the folder (markdown-view#4.1). Its text SHALL be:
+  - "# " and the folder's path;
+  - what the folder is for, if anything, as a paragraph;
+  - if it holds files, "## Files", then an item for each: "- [", the name, "](./", the name, ")";
+  - if it holds folders, "## Folders", then an item for each: "- [", the name, "/](./", the name, "/)";
+  - after an item whose line isn't "", a backslash, a new line, two spaces and the line.
+
+  The heading, the paragraph, each heading of a list and each list are separated by a blank line. In the text, a
+  backslash goes before each `\`, `` ` ``, `*`, `_`, `[`, `]`, `<`, `>`, `&`, `~`, `|` and `#` of a name or a path.
+  A line, and what the folder is for, keep their code spans and escaped backticks (14.3) and are escaped likewise
+  elsewhere, with a backslash before a `-`, `+` or `=` at the start, or before a `.` or `)` after digits there. In
+  an address, every character of the name but ASCII letters, digits, `-`, `.`, `_` and `~` is percent-encoded.
+  - Must not: let a name, a path, a line or what the folder is for make a link, an image, HTML, emphasis, a heading
+    or a list, or end a link's address.
+  - Example: the page of `specs` with no purpose, the file `x.md` ("Text here.") and the folder `b` ("Bee.") →
+    the text "# specs\n\n## Files\n\n- [x.md](./x.md)\\\n  Text here.\n\n## Folders\n\n- [b/](./b/)\\\n  Bee.\n",
+    at the path `specs/folder-page`.
+  - Example: the page of `docs` with the purpose "What `x` is." and the file `a.md` ("") → "# docs\n\nWhat `x`
+    is.\n\n## Files\n\n- [a.md](./a.md)\n".
+  - Example: a file named `a_b [1].md` → the item `- [a\_b \[1\].md](./a_b%20%5B1%5D.md)`; a folder named `#x` →
+    `- [\#x/](./%23x/)`; the page of `my <notes>` → the heading `# my \<notes\>`.
+  - Example: the line ``Use `a_b` and *c*.`` → ``Use `a_b` and \*c\*.``; `1. First` → `1\. First`; `- dash` →
+    `\- dash`; ``Escaped \` tick`` → ``Escaped \` tick``.
+  - Example: in the running app, a folder's page follows the zoom and Dark Mode, and ⌘F finds in it, as in a
+    document. (Checked by hand in the running app.)
+  - Decided: 2026-12-06. The page is a document like any other, so it is shown, zoomed, searched and linked as one
+    (markdown-view).
+
+- [14.3] THE Viewer SHALL summarize a file's text (`fileSummary`) by the opening sentences of its first paragraph,
+  as plain text in which code spans are written as in Markdown:
+  - Front matter is passed over: from a first line `---` to the next line `---` or `...`; a first line `---` with
+    neither after it is a thematic break. So are headings, code blocks (fenced, or indented by 4 spaces), HTML
+    comments, tables, thematic breaks and link reference definitions.
+  - The first paragraph is the first other block that gives text: a paragraph; a block quote, less a GitHub
+    alert's marker line, such as "[!NOTE]"; a list's first item; or an HTML block, without its tags, each `<code>`
+    element as a code span, and with `&lt;`, `&gt;`, `&quot;`, `&#39;`, `&apos;`, `&nbsp;` and `&amp;` read.
+  - Images are left out. Links, emphasis, strikethrough, inline HTML tags, character references and backslash
+    escapes become the text they show. Each run of white space, no-break spaces included, becomes one space, and
+    the text is trimmed.
+  - A code span is written between runs of one more backtick than the longest run it holds, with a space inside
+    each end where its text starts or ends with a backtick, or starts and ends with a space. A backtick outside a
+    code span gets a backslash before it.
+  - A sentence ends at a `.`, `!` or `?` outside code, with any closing quotes and brackets after it, where the text
+    ends, or where a space follows and then a capital letter, a digit, an opening quote or bracket, or a code span.
+    The last `.` of "e.g." or "i.e." ends no sentence.
+  - The summary is as many whole sentences as fit in 200 characters, and at least the first. A first sentence
+    longer than that is cut at its last space outside code within its first 200 characters, or, with no such
+    space, after 199 characters, moved back to the start of a code span or escaped backtick that the cut would
+    split, unless that span starts the text. Its trailing spaces, `,`, `;` and `:` are then dropped, and "…" added.
+  - A text with no such block is summarized by its first heading's text, as a paragraph would be; a text with no
+    heading either, by "".
+  - Example: "---\ntitle: X\n---\n\n# Title\n\nFirst sentence here. Second one.\n" → "First sentence here. Second
+    one."
+  - Example: "# Only a heading\n" → "Only a heading"; "```\ncode only\n```\n" → ""; "" → "".
+  - Example: "<p align=\"center\"><img src=\"logo.png\"></p>\n\n<h1 align=\"center\">Proj</h1>\n\n<p
+    align=\"center\">A tool that does <code>x</code> &amp; y.</p>\n" → "A tool that does `x` & y."
+  - Example: "[![Build](b.svg)](https://x) [![L](l.svg)](https://y)\n\nReal text." → "Real text."
+  - Example: "Emphasis *here* and **there** and [a link](x.md)." → "Emphasis here and there and a link."
+  - Example: "Read the guide, e.g. `docs/a.md` first. Then go." and "Ends here. and continues." → each the same
+    text.
+  - Example: "> [!NOTE]\n> Useful information." → "Useful information."; "- First item text\n- Second\n" →
+    "First item text".
+  - Example: "| a | b |\n|---|---|\n| 1 | 2 |\n\nAfter the table." → "After the table."; "```\ncode\n```\n\nText
+    after code." → "Text after code."; "Title\n=====\n\nBody text." → "Body text."
+  - Example: "A `` code with ` backtick `` here." → "A ``code with ` backtick`` here."; "Type `` ` `` to start
+    code." and "Escaped \\` backtick." → each the same text.
+  - Example: 150 "a"s, ". B", 60 "b"s and "." → the 150 "a"s and "."; 150 "a"s, ". ", 40 "b"s and "." → the whole
+    text; "word " 60 times, then "end." → 40 "word"s with a space between each, then "…" (200 characters).
+  - Example: 250 "a"s and "." → 199 "a"s and "…"; 190 "a"s, a code span of 40 "c"s, 30 "b"s and "." → the 190
+    "a"s and "…".
+  - Example: "---\ntitle: X\n\nText." → "title: X"; "A&nbsp;&nbsp;b and c&#160;d." → "A b and c d."
+
+- [14.4] THE Viewer SHALL give each folder on a page a line: in a CLEAR project (5.9), for a spec's folder (one 5.9
+  gives a clipboard), the summary of its `requirements.md`; else the summary of its `README.md` or
+  `README.markdown`, in any letter case; else, in a CLEAR project, the first sentence of what it is for (14.5); else
+  what it holds, counted: "1 file", "2 files", "1 folder", "3 folders", "2 files and 1 folder". A summary that is "",
+  or whose file can't be read, gives way to the next.
+  - Example: a folder `api` holding `README.md` ("# API\n\nThe API reference, generated from the code.") and
+    `endpoints.md` → "The API reference, generated from the code."
+  - Example: a folder holding only the folder `2026` → "1 folder"; one holding `a.md`, `b.md` and the folder `c` →
+    "2 files and 1 folder".
+  - Example: in CLEARView's own folder, a CLEAR project: `viewer-window` on the page of `specs` → the summary of
+    `specs/viewer-window/requirements.md`; `deltas` on the page of `specs/viewer-window` → "Every change to this
+    spec's clauses, one file per change: why it was made, which clauses it adds, supersedes or retires, and the
+    questions it leaves for the owner."
+  - Example: the same folders in a tree that doesn't list `clear/rules.md` → `viewer-window` has "1 file and 2
+    folders", as it has no README.
+
+- [14.5] WHILE the opened tree lists `clear/rules.md` (5.9), THE Viewer SHALL say what each of CLEAR's folders is for
+  (`folderPurpose`), in a paragraph that starts with the sentence below: each folder 5.9 gives a symbol of its own,
+  of the kind 5.9 chooses, except that `clear/deltas` has a paragraph of its own. Every other folder, and every
+  folder of a tree that doesn't list `clear/rules.md`, SHALL have none (nil).
+  - `clear`: "This project is built under CLEAR: each feature is a spec of numbered clauses, every change to a
+    clause is recorded in a delta, and independent auditors check the code against the clauses."
+  - `clear/roles`: "One file for each role in the process, such as the drafter, who writes the clauses, the
+    builder, who writes the code, and the auditors, who write the evidence and review each change."
+  - `clear/deltas`: "The changes to the process itself, one file each: to its rules, its roles and its tools."
+  - `docs`: "Documentation for people."
+  - `specs`: "The specs, one folder for each feature."
+  - `specs/policies`: "Policies: specs that every unit keeps, such as what a rendered page may never do."
+  - a spec: "A spec: one feature's numbered clauses in `requirements.md`, the source of truth for what its code
+    does, with every change to them in `deltas` and the auditors' reviews of those changes in `findings`."
+  - `deltas`: "Every change to this spec's clauses, one file per change: why it was made, which clauses it adds,
+    supersedes or retires, and the questions it leaves for the owner."
+  - `findings`: "The backward auditor's reviews of changes to this spec, one file per review, never edited
+    afterwards."
+  - a name ending in "notes": "Notes kept while the work was done, such as briefs and reports."
+  - Example: in a tree listing `clear/rules.md`, `folderPurpose` of `specs/viewer-window/deltas` → a paragraph
+    starting "Every change to this spec's clauses"; of `specs/deltas` → one starting "A spec:", as the path decides
+    before the name (5.9); of `clear/deltas` → one starting "The changes to the process itself"; of `vendor` → nil.
+  - Example: the same tree without `clear/rules.md` → nil for every folder.
+  - Example: in the running app, the page of `clear` in CLEARView's own folder starts by saying what CLEAR is.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-06. Each paragraph says what the folder holds and how it changes, as `clear/rules.md` has it.
+    After its first sentence, the wording is content.

@@ -36,6 +36,45 @@ nonisolated public struct ViewerMessage: Hashable, Sendable {
 nonisolated public enum ViewerDetail: Hashable, Sendable {
     case message(ViewerMessage)
     case document(MarkdownDocument)
+    /// A listed folder's page (viewer-window, Requirement 14).
+    case folder(ViewerFolderPage)
+}
+
+/// A folder's page: what it is for, in a CLEAR project, and what it holds (viewer-window#14.1).
+nonisolated public struct ViewerFolderPage: Hashable, Sendable {
+    /// The folder, relative to the tree's root.
+    public let relativePath: String
+    /// What the folder is for, while the tree is a CLEAR project's (viewer-window#14.5), or nil.
+    public let purpose: String?
+    /// The folder's files, then its folders, in the sidebar's order.
+    public let entries: [ViewerFolderEntry]
+
+    public init(relativePath: String, purpose: String?, entries: [ViewerFolderEntry]) {
+        self.relativePath = relativePath
+        self.purpose = purpose
+        self.entries = entries
+    }
+}
+
+/// A file or folder on a folder's page, with a line about it (viewer-window#14.1).
+nonisolated public struct ViewerFolderEntry: Hashable, Sendable, Identifiable {
+    public let name: String
+    /// Relative to the tree's root.
+    public let relativePath: String
+    public let isFolder: Bool
+    /// A file's summary (viewer-window#14.3) or a folder's line (viewer-window#14.4), or "" when there is none. Its
+    /// code spans are written as in Markdown, and a backtick outside them with a backslash before it; the rest is
+    /// plain text.
+    public let summary: String
+
+    public var id: String { relativePath }
+
+    public init(name: String, relativePath: String, isFolder: Bool, summary: String) {
+        self.name = name
+        self.relativePath = relativePath
+        self.isFolder = isFolder
+        self.summary = summary
+    }
 }
 
 /// The toolbar's Edit in Markdown Studio button (viewer-window#8.1).
@@ -52,9 +91,10 @@ nonisolated public enum ViewerEditButton: Hashable, Sendable {
 nonisolated public struct ViewerTab: Hashable, Sendable, Identifiable {
     /// Never used for another of the window's tabs while the window is open.
     public let id: Int
-    /// The listed file the tab shows, relative to the tree's root, or nil when it shows none (viewer-window#10.1).
+    /// The listed file or folder the tab shows, relative to the tree's root, or nil when it shows neither
+    /// (viewer-window#10.1).
     public let relativePath: String?
-    /// The tab bar's title for it: its file's path in the opened folder, or "No File" (viewer-window#10.8).
+    /// The tab bar's title for it: its file's or folder's path in the opened folder, or "No File" (viewer-window#10.8).
     public let title: String
     /// What the tab's pane shows. The current tab's is the model's `detail`.
     public let detail: ViewerDetail
@@ -114,7 +154,7 @@ public protocol ViewerFileEditing: AnyObject {
 /// One window's state. The window's views show it, and pass the user's actions to it.
 public protocol ViewerModeling: AnyObject, Observable {
     var state: ViewerState { get }
-    /// The current tab's file, relative to the tree's root, or nil (viewer-window#5.3, #10.2).
+    /// The current tab's file or folder, relative to the tree's root, or nil (viewer-window#5.10, #10.2).
     var selection: String? { get }
     /// The relative paths of the folders open in the sidebar (viewer-window#3.2, #5.2).
     var expandedFolders: Set<String> { get }
@@ -141,12 +181,13 @@ public protocol ViewerModeling: AnyObject, Observable {
     var isOpeningSlowly: Bool { get }
     /// The progress message's Cancel button: stops what is being opened (viewer-window#3.7).
     func cancelOpening()
-    /// Shows a listed file, or nothing, in the current tab; the returned task finishes once it has been read
-    /// (viewer-window#5.3, #10.2).
+    /// Shows a listed file, a listed folder's page, or nothing, in the current tab; the returned task finishes once it
+    /// has been read (viewer-window#5.10, #10.2, #14.1).
     @discardableResult func select(_ relativePath: String?) -> Task<Void, Never>
     /// Opens or closes a folder in the sidebar (viewer-window#5.2).
     func setFolder(_ relativePath: String, expanded: Bool)
-    /// A link in the shown document led to this path (viewer-window#5.4); the task finishes once it is shown.
+    /// A link in the shown document or folder page led to this path, a file's or a folder's (viewer-window#5.11); the
+    /// task finishes once it is shown.
     @discardableResult func openLinkedFile(_ relativePath: String) -> Task<Void, Never>
     /// The Edit in Markdown Studio button (viewer-window#8.2, #8.3); the task finishes once the editor has answered.
     @discardableResult func editInMarkdownStudio() -> Task<Void, Never>
@@ -161,10 +202,10 @@ public protocol ViewerModeling: AnyObject, Observable {
     var currentTabID: ViewerTab.ID? { get }
     /// File ▸ New Tab (viewer-window#10.3).
     @discardableResult func newTab() -> Task<Void, Never>
-    /// Command-click, or Open in New Tab, on a listed file (viewer-window#10.4).
+    /// Command-click, or Open in New Tab, on a listed file or folder (viewer-window#10.4).
     @discardableResult func openInNewTab(_ relativePath: String) -> Task<Void, Never>
-    /// A double-click on a listed file, whose first click showed it in the current tab (`select`): that tab shows
-    /// again what it showed before that `select`, and the file opens in a new tab (viewer-window#10.4).
+    /// A double-click on a listed file or folder, whose first click showed it in the current tab (`select`): that tab
+    /// shows again what it showed before that `select`, and the file or folder opens in a new tab (viewer-window#10.4).
     @discardableResult func openInNewTabFromDoubleClick(_ relativePath: String) -> Task<Void, Never>
     /// A click on a tab in the tab bar (viewer-window#10.5).
     @discardableResult func selectTab(_ id: ViewerTab.ID) -> Task<Void, Never>
@@ -313,4 +354,14 @@ public protocol ViewerWindowEntryPoint {
     static func fittedTabTitle(_ title: String, width: Double, measure: (String) -> Double) -> String
     /// The room each tab's title has in a tab bar whose tabs share `tabsWidth` (viewer-window#10.8).
     static func tabTitleWidth(tabsWidth: Double, tabCount: Int) -> Double
+    /// The symbol the sidebar shows for the folder at `relativePath` in `tree`: CLEAR's own for CLEAR's folders while
+    /// `tree` lists `clear/rules.md`, else "folder". Of `tree`, only whether it lists that file counts; the path
+    /// decides the rest (viewer-window#5.9).
+    static func folderSymbol(_ relativePath: String, in tree: ProjectTree) -> String
+    /// A file's summary on a folder's page: the opening sentences of its first paragraph (viewer-window#14.3).
+    static func fileSummary(_ text: String) -> String
+    /// What the folder at `relativePath` is for, while `tree` lists `clear/rules.md`, or nil (viewer-window#14.5).
+    static func folderPurpose(_ relativePath: String, in tree: ProjectTree) -> String?
+    /// The Markdown document a folder's page is shown as (viewer-window#14.2).
+    static func folderPageDocument(_ page: ViewerFolderPage) -> MarkdownDocument
 }

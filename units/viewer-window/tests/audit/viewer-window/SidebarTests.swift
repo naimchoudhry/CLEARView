@@ -62,8 +62,8 @@ func setFolderProperty() async {
     }
 }
 
-// clear-clause: viewer-window#5.3
-@Test("viewer-window#5.3: selecting a file reads it once and shows its text")
+// clear-clause: viewer-window#5.10
+@Test("viewer-window#5.10: selecting a file reads it once and shows its text")
 func selectReadsAndShows() async {
     let h = Harness()
     let root = url("/tmp/P")
@@ -71,30 +71,49 @@ func selectReadsAndShows() async {
     let file = url("/tmp/P/specs/a/requirements.md")
     h.reader.gate.set(file, .success("# Requirements"))
     await h.model.select("specs/a/requirements.md").value
-    #expect(h.reader.gate.callCount(file) == 1, "clause 5.3: expected the reader asked for \(file.path) once, got \(h.reader.gate.callCount(file))")
-    #expect(h.model.selection == "specs/a/requirements.md", "clause 5.3: expected selection specs/a/requirements.md, got \(describe(h.model.selection))")
+    #expect(h.reader.gate.callCount(file) == 1, "clause 5.10: expected the reader asked for \(file.path) once, got \(h.reader.gate.callCount(file))")
+    #expect(h.model.selection == "specs/a/requirements.md", "clause 5.10: expected selection specs/a/requirements.md, got \(describe(h.model.selection))")
     let expected = MarkdownDocument(text: "# Requirements", relativePath: "specs/a/requirements.md")
-    #expect(h.model.detail == .document(expected), "clause 5.3: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.model.detail == .document(expected), "clause 5.10: expected \(describe(expected)), got \(describe(h.model.detail))")
 }
 
-// clear-clause: viewer-window#5.3
-@Test("viewer-window#5.3: selecting a folder or an unlisted path changes nothing")
+// clear-clause: viewer-window#5.10, viewer-window#14.1
+@Test("viewer-window#5.10: selecting a listed folder selects it and shows its page")
+func selectFolderShowsPage() async {
+    let h = Harness()
+    let tree = await h.openFolder(url("/tmp/P"), files: ["README.md", "specs/a/requirements.md", "specs/b.md"])
+    await h.model.select("README.md").value
+    await h.model.select("specs").value
+    #expect(h.model.selection == "specs", "clause 5.10: expected selection specs, got \(describe(h.model.selection))")
+    let expected = ViewerDetail.folder(ViewerFolderPage(relativePath: "specs", purpose: nil, entries: FolderPageOracle.entries(ofFolder: "specs", in: tree)))
+    #expect(h.model.detail == expected, "clause 5.10: expected \(describe(expected)), got \(describe(h.model.detail))")
+    await h.model.select("specs/a").value
+    #expect(h.model.selection == "specs/a", "clause 5.10: expected selection specs/a, got \(describe(h.model.selection))")
+    if case .folder(let page) = h.model.detail {
+        #expect(page.relativePath == "specs/a", "clause 5.10: expected the page of specs/a, got the page of \(page.relativePath)")
+    } else {
+        Issue.record("clause 5.10: expected .folder for specs/a, got \(describe(h.model.detail))")
+    }
+}
+
+// clear-clause: viewer-window#5.10
+@Test("viewer-window#5.10: selecting an unlisted path changes nothing")
 func selectUnlistedDoesNothing() async {
     let h = Harness()
     let root = url("/tmp/P")
     await h.openFolder(root, files: ["README.md", "specs/a/requirements.md"])
     await h.model.select("specs/a/requirements.md").value
     let selection = h.model.selection, detail = h.model.detail, reads = h.reader.gate.calls
-    for path in ["specs", "specs/a", "nope.md", "", "../README.md", "/tmp/P/README.md", "README.md/"] {
+    for path in ["nope.md", "nope", "", "../README.md", "/tmp/P/README.md", "README.md/", "specs/", "specs//a", "specs/zzz", "SPECS"] {
         await h.model.select(path).value
-        #expect(h.model.selection == selection, "clause 5.3: select(\(path)): expected selection \(describe(selection)), got \(describe(h.model.selection))")
-        #expect(h.model.detail == detail, "clause 5.3: select(\(path)): expected detail unchanged, got \(describe(h.model.detail))")
+        #expect(h.model.selection == selection, "clause 5.10: select(\(path)): expected selection \(describe(selection)), got \(describe(h.model.selection))")
+        #expect(h.model.detail == detail, "clause 5.10: select(\(path)): expected detail unchanged, got \(describe(h.model.detail))")
     }
-    #expect(h.reader.gate.calls == reads, "clause 5.3: expected no read for unlisted paths, got \(h.reader.gate.calls)")
+    #expect(h.reader.gate.calls == reads, "clause 5.10: expected no read for unlisted paths, got \(h.reader.gate.calls)")
 }
 
-// clear-clause: viewer-window#5.3
-@Test("viewer-window#5.3: a file is read again each time it is selected")
+// clear-clause: viewer-window#5.10
+@Test("viewer-window#5.10: a file is read again each time it is selected")
 func selectReadsAgain() async {
     let h = Harness()
     let root = url("/tmp/P")
@@ -106,27 +125,27 @@ func selectReadsAgain() async {
     await h.model.select("b.md").value
     h.reader.gate.set(a, .success("two"))
     await h.model.select("a.md").value
-    #expect(h.model.detail == .document(MarkdownDocument(text: "two", relativePath: "a.md")), "clause 5.3: expected \"two\", got \(describe(h.model.detail))")
+    #expect(h.model.detail == .document(MarkdownDocument(text: "two", relativePath: "a.md")), "clause 5.10: expected \"two\", got \(describe(h.model.detail))")
 }
 
-// clear-clause: viewer-window#5.3
-@Test("viewer-window#5.3: selecting the selected file again reads it again")
+// clear-clause: viewer-window#5.10
+@Test("viewer-window#5.10: selecting the selected file again reads it again")
 func selectSameReadsAgain() async {
     let h = Harness()
     await h.openFolder(url("/tmp/P"), files: ["a.md", "b.md"])
     let a = url("/tmp/P/a.md")
     h.reader.gate.set(a, .success("one"))
     await h.model.select("a.md").value
-    #expect(h.model.detail == .document(MarkdownDocument(text: "one", relativePath: "a.md")), "clause 5.3: instrument fault: expected \"one\", got \(describe(h.model.detail))")
+    #expect(h.model.detail == .document(MarkdownDocument(text: "one", relativePath: "a.md")), "clause 5.10: instrument fault: expected \"one\", got \(describe(h.model.detail))")
     let before = h.reader.gate.callCount(a)
     h.reader.gate.set(a, .success("two"))
     await h.model.select("a.md").value
-    #expect(h.reader.gate.callCount(a) == before + 1, "clause 5.3: expected the reader asked again (\(before + 1) calls), got \(h.reader.gate.callCount(a))")
-    #expect(h.model.detail == .document(MarkdownDocument(text: "two", relativePath: "a.md")), "clause 5.3: expected \"two\", got \(describe(h.model.detail))")
+    #expect(h.reader.gate.callCount(a) == before + 1, "clause 5.10: expected the reader asked again (\(before + 1) calls), got \(h.reader.gate.callCount(a))")
+    #expect(h.model.detail == .document(MarkdownDocument(text: "two", relativePath: "a.md")), "clause 5.10: expected \"two\", got \(describe(h.model.detail))")
 }
 
-// clear-clause: viewer-window#5.3
-@Test("viewer-window#5.3: selecting the same unchanged file again gives an equal detail")
+// clear-clause: viewer-window#5.10
+@Test("viewer-window#5.10: selecting the same unchanged file again gives an equal detail")
 func selectSameUnchanged() async {
     let h = Harness()
     await h.openFolder(url("/tmp/P"), files: ["a.md", "b.md"])
@@ -134,29 +153,31 @@ func selectSameUnchanged() async {
     await h.model.select("a.md").value
     let before = h.model.detail
     await h.model.select("a.md").value
-    #expect(h.model.detail == before, "clause 5.3: expected detail \(describe(before)), got \(describe(h.model.detail))")
+    #expect(h.model.detail == before, "clause 5.10: expected detail \(describe(before)), got \(describe(h.model.detail))")
 }
 
-// clear-clause: viewer-window#5.3
-@Test("viewer-window#5.3: selecting while a folder is loading changes nothing and doesn't ask the reader")
+// clear-clause: viewer-window#5.10
+@Test("viewer-window#5.10: selecting while a folder is loading changes nothing and doesn't ask the reader")
 func selectWhileLoading() async {
     let h = Harness()
     let root = url("/tmp/P")
-    h.stage(folder: root, files: ["README.md"])
+    h.stage(folder: root, files: ["README.md", "specs/a.md"])
     h.scanner.gate.hold(root)
     let task = h.model.open([root])
-    await waitForScan(h, root, clause: "5.3")
+    await waitForScan(h, root, clause: "5.10")
     let detail = h.model.detail
-    await h.model.select("README.md").value
-    #expect(h.model.selection == nil, "clause 5.3: expected no selection while loading, got \(describe(h.model.selection))")
-    #expect(h.model.detail == detail, "clause 5.3: expected detail unchanged, got \(describe(h.model.detail))")
-    #expect(h.reader.gate.calls.isEmpty, "clause 5.3: expected the reader not asked, got \(h.reader.gate.calls)")
+    for path in ["README.md", "specs"] {
+        await h.model.select(path).value
+        #expect(h.model.selection == nil, "clause 5.10: select(\(path)): expected no selection while loading, got \(describe(h.model.selection))")
+        #expect(h.model.detail == detail, "clause 5.10: select(\(path)): expected detail unchanged, got \(describe(h.model.detail))")
+    }
+    #expect(h.reader.gate.calls.isEmpty, "clause 5.10: expected the reader not asked, got \(h.reader.gate.calls)")
     h.scanner.gate.release(root)
     await task.value
 }
 
-// clear-clause: viewer-window#5.3
-@Test("viewer-window#5.3: property: selecting any listed file shows it, any other path changes nothing")
+// clear-clause: viewer-window#5.10
+@Test("viewer-window#5.10: property: selecting any listed file shows it, any listed folder shows its page, any other path changes nothing")
 func selectProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 53)
     for round in 0..<120 {
@@ -165,7 +186,8 @@ func selectProperty() async {
         let root = url("/tmp/P")
         let tree = await h.openFolder(root, files: files)
         let listed = TreeOracle.allFiles(tree.items).map(\.relativePath)
-        let candidates = listed + TreeOracle.allFolders(tree.items) + ["nope.md", "x/y.md", "README"]
+        let folders = TreeOracle.allFolders(tree.items)
+        let candidates = listed + folders + ["nope.md", "x/y.md", "README", "", "specs/", "a.md/"]
         for _ in 0..<8 {
             let path = candidates.randomElement(using: &rng)!
             let before = (h.model.selection, h.model.detail)
@@ -173,47 +195,72 @@ func selectProperty() async {
             if listed.contains(path) {
                 let expected = MarkdownDocument(text: "text of /tmp/P/\(path)", relativePath: path)
                 #expect(h.model.selection == path && h.model.detail == .document(expected),
-                        "clause 5.3: round \(round), files \(files), select(\(path)): expected \(describe(expected)), got \(describe(h.model.detail)) \(seedNote(rng))")
+                        "clause 5.10: round \(round), files \(files), select(\(path)): expected \(describe(expected)), got \(describe(h.model.detail)) \(seedNote(rng))")
+            } else if folders.contains(path) {
+                let page = ViewerFolderPage(relativePath: path, purpose: nil, entries: FolderPageOracle.entries(ofFolder: path, in: tree))
+                #expect(h.model.selection == path && h.model.detail == .folder(page),
+                        "clause 5.10: round \(round), files \(files), select(\(path)): expected \(describe(ViewerDetail.folder(page))), got \(describe(h.model.detail)) \(seedNote(rng))")
             } else {
                 #expect(h.model.selection == before.0 && h.model.detail == before.1,
-                        "clause 5.3: round \(round), select(\(path)) of an unlisted path: expected no change, got \(describe(h.model.selection)) \(seedNote(rng))")
+                        "clause 5.10: round \(round), select(\(path)) of an unlisted path: expected no change, got \(describe(h.model.selection)) \(seedNote(rng))")
             }
         }
     }
 }
 
-// clear-clause: viewer-window#5.4
-@Test("viewer-window#5.4: a link to a listed file opens its folders, selects it and shows it")
+// clear-clause: viewer-window#5.10
+// clear-needs: app
+@Test("viewer-window#5.10: in the running app, clicking a folder's row shows its page in the current tab, with the row selected",
+      .disabled("NOT RUN: needs app: open a folder with files and folders in it; click a file's row: its text shows; click a folder's row (not its disclosure triangle): the folder's page shows in the same tab in place of the file, the folder's row is selected (highlighted), the tab's title and the window's subtitle read the folder's path, and the Edit in Markdown Studio button is dimmed; click the file's row again: the file shows"))
+func selectFolderByHand() {}
+
+// clear-clause: viewer-window#5.11
+@Test("viewer-window#5.11: a link to a listed file opens its folders, selects it and shows it")
 func linkedFileListed() async {
     let h = Harness()
     await h.openFolder(url("/tmp/P"), files: ["README.md", "clear/rules.md", "specs/a/requirements.md", "specs/b/x.md"])
     h.model.setFolder("clear", expanded: true)
-    #expect(h.model.expandedFolders == ["clear"], "clause 5.4: instrument fault: expected {clear} at the start, got \(h.model.expandedFolders)")
+    #expect(h.model.expandedFolders == ["clear"], "clause 5.11: instrument fault: expected {clear} at the start, got \(h.model.expandedFolders)")
     await h.model.openLinkedFile("specs/b/x.md").value
-    #expect(h.model.selection == "specs/b/x.md", "clause 5.4: expected selection specs/b/x.md, got \(describe(h.model.selection))")
+    #expect(h.model.selection == "specs/b/x.md", "clause 5.11: expected selection specs/b/x.md, got \(describe(h.model.selection))")
     let folders: Set<String> = ["clear", "specs", "specs/b"]
-    #expect(h.model.expandedFolders == folders, "clause 5.4: expected \(folders), got \(h.model.expandedFolders)")
+    #expect(h.model.expandedFolders == folders, "clause 5.11: expected \(folders), got \(h.model.expandedFolders)")
     let expected = MarkdownDocument(text: "text of /tmp/P/specs/b/x.md", relativePath: "specs/b/x.md")
-    #expect(h.model.detail == .document(expected), "clause 5.4: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.model.detail == .document(expected), "clause 5.11: expected \(describe(expected)), got \(describe(h.model.detail))")
 }
 
-// clear-clause: viewer-window#5.4
-@Test("viewer-window#5.4: a link to a file the tree doesn't list changes nothing")
+// clear-clause: viewer-window#5.11
+@Test("viewer-window#5.11: a link to a listed folder opens the folders that hold it, selects it and shows its page")
+func linkedFolderListed() async {
+    let h = Harness()
+    let tree = await h.openFolder(url("/tmp/P"), files: ["README.md", "specs/a/requirements.md", "specs/b/x.md"])
+    #expect(h.model.expandedFolders == [], "clause 5.11: instrument fault: expected no open folders, got \(h.model.expandedFolders)")
+    await h.model.openLinkedFile("specs/b").value
+    #expect(h.model.selection == "specs/b", "clause 5.11: expected selection specs/b, got \(describe(h.model.selection))")
+    #expect(h.model.expandedFolders == ["specs"], "clause 5.11: expected expandedFolders {specs}, got \(h.model.expandedFolders)")
+    let page = ViewerFolderPage(relativePath: "specs/b", purpose: nil, entries: FolderPageOracle.entries(ofFolder: "specs/b", in: tree))
+    #expect(h.model.detail == .folder(page), "clause 5.11: expected \(describe(ViewerDetail.folder(page))), got \(describe(h.model.detail))")
+}
+
+// clear-clause: viewer-window#5.11
+@Test("viewer-window#5.11: a link to anything the tree doesn't list changes nothing")
 func linkedFileUnlisted() async {
     let h = Harness()
     await h.openFolder(url("/tmp/P"), files: ["README.md", "specs/a/requirements.md"])
     let before = (h.model.selection, h.model.detail, h.model.expandedFolders, h.model.state)
     let reads = h.reader.gate.calls
-    await h.model.openLinkedFile("src/main.swift").value
-    #expect(h.model.selection == before.0, "clause 5.4: expected selection \(describe(before.0)), got \(describe(h.model.selection))")
-    #expect(h.model.detail == before.1, "clause 5.4: expected detail unchanged, got \(describe(h.model.detail))")
-    #expect(h.model.expandedFolders == before.2, "clause 5.4: expected expandedFolders \(before.2), got \(h.model.expandedFolders)")
-    #expect(h.model.state == before.3, "clause 5.4: expected state unchanged, got \(describe(h.model.state))")
-    #expect(h.reader.gate.calls == reads, "clause 5.4: expected no read, got \(h.reader.gate.calls)")
+    for link in ["src/main.swift", "src", "specs/zzz"] {
+        await h.model.openLinkedFile(link).value
+        #expect(h.model.selection == before.0, "clause 5.11: link \(link): expected selection \(describe(before.0)), got \(describe(h.model.selection))")
+        #expect(h.model.detail == before.1, "clause 5.11: link \(link): expected detail unchanged, got \(describe(h.model.detail))")
+        #expect(h.model.expandedFolders == before.2, "clause 5.11: link \(link): expected expandedFolders \(before.2), got \(h.model.expandedFolders)")
+        #expect(h.model.state == before.3, "clause 5.11: link \(link): expected state unchanged, got \(describe(h.model.state))")
+    }
+    #expect(h.reader.gate.calls == reads, "clause 5.11: expected no read, got \(h.reader.gate.calls)")
 }
 
-// clear-clause: viewer-window#5.4
-@Test("viewer-window#5.4: property: a link to a listed file shows it with its folders open and others kept; any other string changes nothing")
+// clear-clause: viewer-window#5.11
+@Test("viewer-window#5.11: property: a link to a listed file or folder shows it with its folders open and others kept; any other string changes nothing")
 func linkedFileProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 54)
     for round in 0..<120 {
@@ -221,24 +268,27 @@ func linkedFileProperty() async {
         let files = TreeGenerator.randomFiles(&rng)
         let tree = await h.openFolder(url("/tmp/P"), files: files)
         let listed = TreeOracle.allFiles(tree.items).map(\.relativePath)
-        for folder in TreeOracle.allFolders(tree.items) where Bool.random(using: &rng) {
+        let folders = TreeOracle.allFolders(tree.items)
+        for folder in folders where Bool.random(using: &rng) {
             h.model.setFolder(folder, expanded: Bool.random(using: &rng))
         }
-        let others = ["nope.md", "", "/", "../x.md", "a//b.md", "\u{0}", "specs", "ünï.md", String(repeating: "a/", count: 50)]
-        let link = (listed + others).randomElement(using: &rng)!
+        let others = ["nope.md", "", "/", "../x.md", "a//b.md", "\u{0}", "ünï.md", String(repeating: "a/", count: 50)]
+        let link = (listed + folders + others).randomElement(using: &rng)!
         let beforeFolders = h.model.expandedFolders
         let before = (h.model.selection, h.model.detail)
         await h.model.openLinkedFile(link).value
-        if listed.contains(link) {
-            let expected = MarkdownDocument(text: "text of /tmp/P/\(link)", relativePath: link)
-            #expect(h.model.selection == link && h.model.detail == .document(expected),
-                    "clause 5.4: round \(round), files \(files), link \(link): expected \(describe(expected)), got \(describe(h.model.detail)) \(seedNote(rng))")
+        if listed.contains(link) || folders.contains(link) {
+            let expected: ViewerDetail = listed.contains(link)
+                ? .document(MarkdownDocument(text: "text of /tmp/P/\(link)", relativePath: link))
+                : .folder(ViewerFolderPage(relativePath: link, purpose: nil, entries: FolderPageOracle.entries(ofFolder: link, in: tree)))
+            #expect(h.model.selection == link && h.model.detail == expected,
+                    "clause 5.11: round \(round), files \(files), link \(link): expected \(describe(expected)), got \(describe(h.model.detail)) \(seedNote(rng))")
             let need = beforeFolders.union(TreeOracle.ancestorFolders(of: link))
             #expect(h.model.expandedFolders == need,
-                    "clause 5.4: round \(round), link \(link): expected expandedFolders to be \(need), got \(h.model.expandedFolders) \(seedNote(rng))")
+                    "clause 5.11: round \(round), link \(link): expected expandedFolders to be \(need), got \(h.model.expandedFolders) \(seedNote(rng))")
         } else {
             #expect(h.model.selection == before.0 && h.model.detail == before.1 && h.model.expandedFolders == beforeFolders,
-                    "clause 5.4: round \(round), link \(link): expected no change, got selection \(describe(h.model.selection)), folders \(h.model.expandedFolders) \(seedNote(rng))")
+                    "clause 5.11: round \(round), link \(link): expected no change, got selection \(describe(h.model.selection)), folders \(h.model.expandedFolders) \(seedNote(rng))")
         }
     }
 }
@@ -348,14 +398,25 @@ func firstFileUnreadable() async {
     #expect(h.model.state == .open(tree), "clause 5.6: expected the tree open, got \(describe(h.model.state))")
 }
 
-// clear-clause: viewer-window#5.7
-@Test("viewer-window#5.7: with a folder open and nothing selected the detail pane asks for a file")
+// clear-clause: viewer-window#5.12
+@Test("viewer-window#5.12: with a folder open and nothing selected the detail pane asks for a file")
 func noFileSelected() async {
     let h = Harness()
     let tree = await h.openFolder(url("/tmp/P"), files: ["README.md", "a.md"])
     await h.model.select(nil).value
-    #expect(h.model.selection == nil, "clause 5.7: expected no selection, got \(describe(h.model.selection))")
+    #expect(h.model.selection == nil, "clause 5.12: expected no selection, got \(describe(h.model.selection))")
     let expected = ViewerDetail.message(ViewerOracle.noFileSelected)
-    #expect(h.model.detail == expected, "clause 5.7: expected \(describe(expected)), got \(describe(h.model.detail))")
-    #expect(h.model.state == .open(tree), "clause 5.7: expected the tree open, got \(describe(h.model.state))")
+    #expect(h.model.detail == expected, "clause 5.12: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.model.state == .open(tree), "clause 5.12: expected the tree open, got \(describe(h.model.state))")
+}
+
+// clear-clause: viewer-window#5.12
+@Test("viewer-window#5.12: selecting nil after a folder's page asks for a file again")
+func noFileAfterFolder() async {
+    let h = Harness()
+    await h.openFolder(url("/tmp/P"), files: ["README.md", "specs/a.md"])
+    await h.model.select("specs").value
+    await h.model.select(nil).value
+    #expect(h.model.selection == nil, "clause 5.12: expected no selection, got \(describe(h.model.selection))")
+    #expect(h.model.detail == .message(ViewerOracle.noFileSelected), "clause 5.12: expected No File Selected, got \(describe(h.model.detail))")
 }

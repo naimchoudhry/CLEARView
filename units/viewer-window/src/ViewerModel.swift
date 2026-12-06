@@ -14,14 +14,14 @@
 // clear-implements: viewer-window#3.7
 // clear-implements: viewer-window#4.1
 // clear-implements: viewer-window#5.2
-// clear-implements: viewer-window#5.3
-// clear-implements: viewer-window#5.4
 // clear-implements: viewer-window#5.5
 // clear-implements: viewer-window#5.6
-// clear-implements: viewer-window#5.7
 // clear-implements: viewer-window#5.8
+// clear-implements: viewer-window#5.10
+// clear-implements: viewer-window#5.11
+// clear-implements: viewer-window#5.12
 // clear-implements: viewer-window#6.1
-// clear-implements: viewer-window#6.2
+// clear-implements: viewer-window#6.3
 // clear-implements: viewer-window#8.1
 // clear-implements: viewer-window#8.2
 // clear-implements: viewer-window#8.3
@@ -52,14 +52,15 @@
 // clear-implements: viewer-window#13.6
 // clear-implements: viewer-window#13.7
 // clear-implements: viewer-window#13.8
+// clear-implements: viewer-window#14.1
 import Foundation
 import MarkdownViewContract
 import Observation
 import ProjectFilesContract
 import ViewerWindowContract
 
-/// One window's state: what is open, the window's tabs and what each shows, which folders are open, the project
-/// search, and each tab's find bar.
+/// One window's state: what is open, the window's tabs and the file or folder each shows, which folders are open, the
+/// project search, and each tab's find bar.
 @Observable
 final class ViewerModel: ViewerModeling {
     private(set) var state: ViewerState = .nothingOpen
@@ -101,7 +102,7 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private var openedURL: URL?
     @ObservationIgnored private var accessedURL: URL?
     @ObservationIgnored private var listedFiles: [String: ProjectFile] = [:]
-    @ObservationIgnored private var listedFolders: Set<String> = []
+    @ObservationIgnored private var listedFolders: [String: ProjectFolder] = [:]
     /// The listed files as the sidebar lists them with every folder open: the order the project search goes in.
     @ObservationIgnored private var filesInListOrder: [ProjectFile] = []
     @ObservationIgnored private var nextTabID = 1
@@ -126,13 +127,13 @@ final class ViewerModel: ViewerModeling {
 
     var tabs: [ViewerTab] {
         openTabs.map { tab in
-            ViewerTab(id: tab.id, relativePath: tab.file?.relativePath,
-                      title: tab.file?.relativePath ?? "No File", detail: tab.detail)
+            ViewerTab(id: tab.id, relativePath: tab.shown?.relativePath,
+                      title: tab.shown?.relativePath ?? "No File", detail: tab.detail)
         }
     }
 
     var selection: String? {
-        currentTab?.file?.relativePath
+        currentTab?.shown?.relativePath
     }
 
     var detail: ViewerDetail {
@@ -190,9 +191,14 @@ final class ViewerModel: ViewerModeling {
         }
     }
 
-    /// What a tab showing no file says.
+    /// What a tab showing neither a file nor a folder says.
     private func noFileMessage(_ tree: ProjectTree) -> ViewerMessage {
         tree.items.isEmpty ? ViewerMessages.noMarkdownFiles(openedURL ?? tree.root) : ViewerMessages.noFileSelected
+    }
+
+    /// Whether the opened tree is a CLEAR project's: its folders' pages say what they are for (14.5).
+    private var isCLEARProject: Bool {
+        if case .open(let tree) = state { ViewerFolderSymbol.isCLEARProject(tree) } else { false }
     }
 
     private var currentIndex: Int? {
@@ -239,7 +245,7 @@ final class ViewerModel: ViewerModeling {
         beforeLastSelect = nil
         expandedFolders = []
         listedFiles = [:]
-        listedFolders = []
+        listedFolders = [:]
         filesInListOrder = []
         // The earlier tree's results go at once; the new tree is searched once it's open.
         searchProject()
@@ -285,7 +291,7 @@ final class ViewerModel: ViewerModeling {
         state = .open(tree)
         list(tree.items)
         let first = tree.firstFile
-        let id = addTab(showing: first,
+        let id = addTab(showing: first.map(ShownItem.file),
                         detail: .message(first == nil ? noFileMessage(tree)
                                                       : ViewerMessages.opening(openedURL ?? tree.root)),
                         at: 0)
@@ -297,24 +303,24 @@ final class ViewerModel: ViewerModeling {
         await read(first, intoTab: id).value
     }
 
-    // MARK: The current tab's file
+    // MARK: The current tab's file or folder
 
     @discardableResult func select(_ relativePath: String?) -> Task<Void, Never> {
         guard case .open(let tree) = state, let current = currentIndex else { return Task {} }
-        var file: ProjectFile?
+        var item: ShownItem?
         if let relativePath {
-            guard let listed = listedFiles[relativePath] else { return Task {} }
-            file = listed
+            guard let listed = listedItem(relativePath) else { return Task {} }
+            item = listed
         }
-        let before = TabContent(tabID: openTabs[current].id, file: openTabs[current].file,
+        let before = TabContent(tabID: openTabs[current].id, shown: openTabs[current].shown,
                                 detail: openTabs[current].detail)
-        let reading = showInCurrentTab(file, tree: tree)
+        let showing = showInCurrentTab(item, tree: tree)
         beforeLastSelect = before
-        return reading
+        return showing
     }
 
     func setFolder(_ relativePath: String, expanded: Bool) {
-        guard listedFolders.contains(relativePath) else { return }
+        guard listedFolders[relativePath] != nil else { return }
         if expanded {
             expandedFolders.insert(relativePath)
         } else {
@@ -323,12 +329,12 @@ final class ViewerModel: ViewerModeling {
     }
 
     @discardableResult func openLinkedFile(_ relativePath: String) -> Task<Void, Never> {
-        guard case .open(let tree) = state, currentIndex != nil, let file = listedFiles[relativePath] else {
+        guard case .open(let tree) = state, currentIndex != nil, let item = listedItem(relativePath) else {
             return Task {}
         }
         expandedFolders.formUnion(Self.folders(holding: relativePath))
         beforeLastSelect = nil
-        return showInCurrentTab(file, tree: tree)
+        return showInCurrentTab(item, tree: tree)
     }
 
     @discardableResult func editInMarkdownStudio() -> Task<Void, Never> {
@@ -363,19 +369,28 @@ final class ViewerModel: ViewerModeling {
         accessedURL = nil
     }
 
-    /// Shows a listed file, or none, in the current tab: reads it now and watches it.
-    private func showInCurrentTab(_ file: ProjectFile?, tree: ProjectTree) -> Task<Void, Never> {
+    /// Shows a listed file or folder, or neither, in the current tab: a file is read now and watched, and a folder's
+    /// page is made now.
+    private func showInCurrentTab(_ item: ShownItem?, tree: ProjectTree) -> Task<Void, Never> {
         guard let current = currentIndex else { return Task {} }
         let id = openTabs[current].id
-        openTabs[current].file = file
+        openTabs[current].shown = item
         pendingResults[id] = nil
-        watch(file)
-        guard let file else {
+        watch(item?.file)
+        guard let item else {
             cancelRead()
             openTabs[current].detail = .message(noFileMessage(tree))
             return Task {}
         }
-        return read(file, intoTab: id)
+        return load(item, intoTab: id)
+    }
+
+    /// Reads a file, or makes a folder's page, now into its tab.
+    private func load(_ item: ShownItem, intoTab id: ViewerTab.ID) -> Task<Void, Never> {
+        switch item {
+        case .file(let file): read(file, intoTab: id)
+        case .folder(let folder): makePage(of: folder, intoTab: id)
+        }
     }
 
     /// Reads the file now into its tab; only the latest read's result is shown, and only while the tab still shows the
@@ -391,11 +406,32 @@ final class ViewerModel: ViewerModeling {
             } catch {
                 detail = .message(ViewerMessages.cantRead(file, error))
             }
-            guard number == readNumber, let index = index(ofTab: id), openTabs[index].file == file else { return }
+            guard number == readNumber, let index = index(ofTab: id), openTabs[index].shown == .file(file) else {
+                return
+            }
             if case .document = detail {
                 markdownStudioIsInstalled = editor.isAvailable
             }
             openTabs[index].detail = detail
+        }
+        readTask = task
+        return task
+    }
+
+    /// Makes a folder's page now into its tab, reading each file it lists for its summary. As with a file, only the
+    /// latest read's result is shown, and only while the tab still shows the folder (14.1).
+    private func makePage(of folder: ProjectFolder, intoTab id: ViewerTab.ID) -> Task<Void, Never> {
+        cancelRead()
+        let number = readNumber
+        let isCLEARProject = isCLEARProject
+        let task = Task {
+            let page = await ViewerFolderPageMaker.page(of: folder, isCLEARProject: isCLEARProject) { file in
+                try? await reader.read(file.url)
+            }
+            guard number == readNumber, let index = index(ofTab: id), openTabs[index].shown == .folder(folder) else {
+                return
+            }
+            openTabs[index].detail = .folder(page)
         }
         readTask = task
         return task
@@ -406,7 +442,8 @@ final class ViewerModel: ViewerModeling {
         readNumber += 1
     }
 
-    /// Watches the current tab's file, and only that file, reading it again each time it changes.
+    /// Watches the current tab's file, and only that file, reading it again each time it changes. A folder's page
+    /// watches nothing.
     private func watch(_ file: ProjectFile?) {
         watchTask?.cancel()
         watchTask = nil
@@ -414,7 +451,7 @@ final class ViewerModel: ViewerModeling {
         let changes = watcher.changes(of: file.url)
         watchTask = Task { [weak self] in
             for await _ in changes {
-                guard let self, let id = currentTabID, currentTab?.file == file else { return }
+                guard let self, let id = currentTabID, currentTab?.shown == .file(file) else { return }
                 await read(file, intoTab: id).value
             }
         }
@@ -424,30 +461,30 @@ final class ViewerModel: ViewerModeling {
 
     @discardableResult func newTab() -> Task<Void, Never> {
         guard case .open = state, let current = currentIndex else { return Task {} }
-        let shown = openTabs[current]
-        return makeCurrent(addTab(showing: shown.file, detail: shown.detail, at: current + 1))
+        let tab = openTabs[current]
+        return makeCurrent(addTab(showing: tab.shown, detail: tab.detail, at: current + 1))
     }
 
     @discardableResult func openInNewTab(_ relativePath: String) -> Task<Void, Never> {
-        guard case .open = state, let current = currentIndex, let file = listedFiles[relativePath] else {
+        guard case .open = state, let current = currentIndex, let item = listedItem(relativePath) else {
             return Task {}
         }
-        return makeCurrent(addTab(showing: file, detail: placeholder(for: file, shownIn: openTabs[current]),
+        return makeCurrent(addTab(showing: item, detail: placeholder(for: item, shownIn: openTabs[current]),
                                   at: current + 1))
     }
 
     @discardableResult func openInNewTabFromDoubleClick(_ relativePath: String) -> Task<Void, Never> {
-        guard case .open = state, let current = currentIndex, let file = listedFiles[relativePath] else {
+        guard case .open = state, let current = currentIndex, let item = listedItem(relativePath) else {
             return Task {}
         }
-        let shown = openTabs[current]
-        let detail = placeholder(for: file, shownIn: shown)
-        // The double-click's first click showed the file in this tab: it shows again what it showed before.
-        if let before = beforeLastSelect, before.tabID == shown.id, shown.file == file {
-            openTabs[current].file = before.file
+        let tab = openTabs[current]
+        let detail = placeholder(for: item, shownIn: tab)
+        // The double-click's first click showed the item in this tab: it shows again what it showed before.
+        if let before = beforeLastSelect, before.tabID == tab.id, tab.shown == item {
+            openTabs[current].shown = before.shown
             openTabs[current].detail = before.detail
         }
-        return makeCurrent(addTab(showing: file, detail: detail, at: current + 1))
+        return makeCurrent(addTab(showing: item, detail: detail, at: current + 1))
     }
 
     @discardableResult func selectTab(_ id: ViewerTab.ID) -> Task<Void, Never> {
@@ -478,34 +515,39 @@ final class ViewerModel: ViewerModeling {
         return makeCurrent(openTabs[(current + offset + openTabs.count) % openTabs.count].id)
     }
 
-    /// Adds a tab showing a file, or none; a new tab gets an id no tab of the window has had.
-    private func addTab(showing file: ProjectFile?, detail: ViewerDetail, at index: Int) -> ViewerTab.ID {
+    /// Adds a tab showing a file or a folder, or neither; a new tab gets an id no tab of the window has had.
+    private func addTab(showing item: ShownItem?, detail: ViewerDetail, at index: Int) -> ViewerTab.ID {
         let id = nextTabID
         nextTabID += 1
-        openTabs.insert(OpenTab(id: id, file: file, detail: detail), at: index)
+        openTabs.insert(OpenTab(id: id, shown: item, detail: detail), at: index)
         return id
     }
 
-    /// What a new tab shows until its file has been read: the file as the current tab shows it, if it's the same file.
-    private func placeholder(for file: ProjectFile, shownIn tab: OpenTab) -> ViewerDetail {
-        tab.file == file ? tab.detail : .message(ViewerMessages.opening(file.url))
+    /// What a new tab shows until its file has been read or its folder's page made: what the current tab shows, if it
+    /// shows the same file or folder.
+    private func placeholder(for item: ShownItem, shownIn tab: OpenTab) -> ViewerDetail {
+        guard tab.shown != item else { return tab.detail }
+        return switch item {
+        case .file(let file): .message(ViewerMessages.opening(file.url))
+        case .folder(let folder): .message(ViewerMessages.opening(named: folder.name))
+        }
     }
 
-    /// Makes a tab current: reads its file again and shows it, watches it in place of the file of the tab that was
-    /// current, and opens the folders that hold it, so its row shows selected.
+    /// Makes a tab current: reads its file again, or makes its folder's page again, and shows it; watches its file in
+    /// place of the file of the tab that was current; and opens the folders that hold it, so its row shows selected.
     private func makeCurrent(_ id: ViewerTab.ID) -> Task<Void, Never> {
         guard case .open(let tree) = state, let index = index(ofTab: id) else { return Task {} }
         currentTabID = id
         beforeLastSelect = nil
-        let file = openTabs[index].file
-        watch(file)
-        guard let file else {
+        let shown = openTabs[index].shown
+        watch(shown?.file)
+        guard let shown else {
             cancelRead()
             openTabs[index].detail = .message(noFileMessage(tree))
             return Task {}
         }
-        expandedFolders.formUnion(Self.folders(holding: file.relativePath))
-        return read(file, intoTab: id)
+        expandedFolders.formUnion(Self.folders(holding: shown.relativePath))
+        return load(shown, intoTab: id)
     }
 
     // MARK: Project search
@@ -534,10 +576,10 @@ final class ViewerModel: ViewerModeling {
         beforeLastSelect = nil
         openTabs[current].findBar.search = search
         openTabs[current].findBar.isShown = true
-        let reading = showInCurrentTab(file, tree: tree)
+        let reading = showInCurrentTab(.file(file), tree: tree)
         return Task {
             await reading.value
-            guard !hasClosed, let index = index(ofTab: id), openTabs[index].file == file,
+            guard !hasClosed, let index = index(ofTab: id), openTabs[index].shown == .file(file),
                   case .document(let document) = openTabs[index].detail
             else { return }
             let result = ResultToFind(document: document, search: search, matchIndex: matchIndex)
@@ -709,10 +751,16 @@ final class ViewerModel: ViewerModeling {
                 listedFiles[file.relativePath] = file
                 filesInListOrder.append(file)
             case .folder(let folder):
-                listedFolders.insert(folder.relativePath)
+                listedFolders[folder.relativePath] = folder
                 list(folder.items)
             }
         }
+    }
+
+    /// The listed file or folder at a path, or nil.
+    private func listedItem(_ relativePath: String) -> ShownItem? {
+        if let file = listedFiles[relativePath] { return .file(file) }
+        return listedFolders[relativePath].map(ShownItem.folder)
     }
 
     /// The folders that hold a path: `specs/a/x.md` → `specs`, `specs/a`.
@@ -728,18 +776,36 @@ final class ViewerModel: ViewerModeling {
     }
 }
 
-/// A tab: the file it shows, what its pane shows, and its find bar.
+/// A tab: the file or folder it shows, what its pane shows, and its find bar.
 private struct OpenTab {
     let id: ViewerTab.ID
-    var file: ProjectFile?
+    var shown: ShownItem?
     var detail: ViewerDetail
     var findBar = ViewerFindBar.hiddenAndEmpty
+}
+
+/// What a tab shows: a listed file, or a listed folder's page.
+private enum ShownItem: Equatable {
+    case file(ProjectFile)
+    case folder(ProjectFolder)
+
+    var relativePath: String {
+        switch self {
+        case .file(let file): file.relativePath
+        case .folder(let folder): folder.relativePath
+        }
+    }
+
+    /// The file shown, which is watched; a folder's page watches nothing.
+    var file: ProjectFile? {
+        if case .file(let file) = self { file } else { nil }
+    }
 }
 
 /// What a tab showed.
 private struct TabContent {
     let tabID: ViewerTab.ID
-    let file: ProjectFile?
+    let shown: ShownItem?
     let detail: ViewerDetail
 }
 
@@ -772,7 +838,11 @@ enum ViewerMessages {
 
     /// A folder or file being opened. It has no text: the pane shows it as progress.
     static func opening(_ url: URL) -> ViewerMessage {
-        ViewerMessage(title: "Opening “\(url.lastPathComponent)”…", text: "", offersOpenButton: false)
+        opening(named: url.lastPathComponent)
+    }
+
+    static func opening(named name: String) -> ViewerMessage {
+        ViewerMessage(title: "Opening “\(name)”…", text: "", offersOpenButton: false)
     }
 
     /// Shown under the progress, with Cancel, once opening has taken 5 seconds (viewer-window#3.7).

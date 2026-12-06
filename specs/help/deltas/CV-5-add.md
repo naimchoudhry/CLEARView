@@ -1,6 +1,6 @@
 ---
 kind: add
-clauses: { add: ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3"] }
+clauses: { add: ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3"] }
 ticket: CV-5
 tier: 3
 emergency: false
@@ -76,3 +76,28 @@ change:
 - Open 3 (Escape and ⌘-click in the shortcut tables): 2.6 asks for every shortcut of the app's own menu items; the
   two keys that aren't menu items are extra, which 2.6 doesn't rule out. Left as it is.
 - Open 4: 3.7 needs only the offer of Cancel. No change.
+
+After that, the owner asked (2026-12-06) for the Help menu to explain what CLEAR is, and whether the CLEAR site's
+pages could show in the guide. They can't as written: they are self-contained web pages with their own styles,
+scripts and drawings, which the guide's Markdown view keeps out (web-content-safety), and their links between their
+own sections would go nowhere. The owner chose (2026-12-06) a guide section that ends with links to the site, over
+a menu item that only opens the site, as part of 1.1:
+- 1.1 and 1.2 now list "What is CLEAR?" after the divider, just above "Version History", opening the new section
+  "what-is-clear". It was first listed second, after "CLEARView Guide"; the owner then asked (2026-12-06) for it to
+  move below the divider;
+- 2.5 adds the section "What is CLEAR?" before "CLEAR Projects";
+- 2.7 adds what the section holds: what CLEAR is, then links to the site's overview and reference, which open in
+  the default browser as any web link in a document does (markdown-view#4.2).
+
+Contract: `HelpMenuItem` gains `.whatIsCLEAR`, between `.keyboardShortcuts` and `.versionHistory`, with the menu's
+divider now before it, and `GuideSectionID` gains `whatIsCLEAR`. The Help menu lists every item in order, so `app/`
+doesn't change.
+- Open question for Gate 1: the section's text is the app's own summary of CLEAR 1.3, so it doesn't change when
+  the site does; the links always lead to the site's latest pages.
+- From the audit of these: the menu's and the guide's tests now expect What is CLEAR? (1.1, 1.2 and 2.5), and new
+  tests check 2.7's Example; that its links open in the browser is a hand check, as the contract can't reach the
+  browser. The auditor asked:
+  - whether the closing list must be bulleted: yes, 2.7 now says so;
+  - whether the addresses are compared as written: yes, 2.7's Example now says so;
+  - what the links' text and the section's wording must be: neither is fixed, as the guide's prose is content.
+- The evidence passes with the evidence auditor's updated and new tests and hand checks (2026-12-06).

@@ -36,6 +36,7 @@ nonisolated public struct GuideChapter: Identifiable, Hashable, Sendable {
 /// Section ids the Help menu opens (help#1.2).
 nonisolated public enum GuideSectionID {
     public static let welcome = "welcome"
+    public static let whatIsCLEAR = "what-is-clear"
     public static let syntax = "syntax"
     public static let shortcuts = "shortcuts"
 }
@@ -56,11 +57,12 @@ nonisolated public enum HelpWindows {
     public static let versionHistoryMinHeight = 400.0
 }
 
-/// The Help menu's items, in order, with a divider before Version History (help#1.1).
+/// The Help menu's items, in order, with a divider before What is CLEAR? (help#1.1).
 nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
     case guide
     case syntaxReference
     case keyboardShortcuts
+    case whatIsCLEAR
     case versionHistory
 
     public var title: String {
@@ -68,6 +70,7 @@ nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
         case .guide: "CLEARView Guide"
         case .syntaxReference: "Markdown Syntax Reference"
         case .keyboardShortcuts: "Keyboard Shortcuts"
+        case .whatIsCLEAR: "What is CLEAR?"
         case .versionHistory: "Version History"
         }
     }
@@ -78,6 +81,7 @@ nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
         case .guide: GuideSectionID.welcome
         case .syntaxReference: GuideSectionID.syntax
         case .keyboardShortcuts: GuideSectionID.shortcuts
+        case .whatIsCLEAR: GuideSectionID.whatIsCLEAR
         case .versionHistory: nil
         }
     }

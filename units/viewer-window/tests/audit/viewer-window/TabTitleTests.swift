@@ -171,3 +171,15 @@ func roomSmallShare() {
         #expect(actual <= 0, "clause 10.8: tabTitleWidth(\(tabsWidth), \(tabCount)): expected 0 or less, got \(actual)")
     }
 }
+
+// clear-clause: viewer-window#10.8
+@Test("viewer-window#10.8: a folder's title fits as a file's does, its own name in place of the file's name")
+func fitFolderTitle() {
+    let title = "specs/viewer-window"
+    #expect(title.count == 19, "instrument fault: expected the example title to be 19 characters, got \(title.count)")
+    let cases: [(Double, String)] = [(19, title), (18, "…ecs/viewer-window"), (15, "…/viewer-window"), (14, "viewer-window"), (3, "viewer-window")]
+    for (width, expected) in cases {
+        let actual = fit(title, width)
+        #expect(actual == expected, "clause 10.8: \(title) with width \(width): expected \(expected), got \(actual)")
+    }
+}

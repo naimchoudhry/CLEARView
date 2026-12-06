@@ -20,4 +20,8 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func makeTabMenuItems(windows: any ViewerWindowsModeling) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func fittedTabTitle(_ title: String, width: Double, measure: (String) -> Double) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func tabTitleWidth(tabsWidth: Double, tabCount: Int) -> Double { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func folderSymbol(_ relativePath: String, in tree: ProjectTree) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func fileSummary(_ text: String) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func folderPurpose(_ relativePath: String, in tree: ProjectTree) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func folderPageDocument(_ page: ViewerFolderPage) -> MarkdownDocument { fatalError("stub: the auditor's sandbox has no implementation") }
 }

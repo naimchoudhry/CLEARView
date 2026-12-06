@@ -18,6 +18,7 @@ private let expectedApp: [(id: String, title: String, symbol: String)] = [
     ("links-images", "Links & Images", "link"),
     ("updates", "Live Updates", "arrow.clockwise"),
     ("editing", "Editing in Markdown Studio", "square.and.pencil"),
+    ("what-is-clear", "What is CLEAR?", "questionmark.circle"),
     ("clear", "CLEAR Projects", "checkmark.seal"),
     ("shortcuts", "Keyboard Shortcuts", "keyboard"),
     ("tips", "Tips & Limitations", "lightbulb"),
@@ -129,11 +130,11 @@ func navigationKeepsSelection() {
 func sharedSelectionInRunningApp() {}
 
 // clear-clause: help#2.5
-@Test("help#2.5: two chapters app and markdown with 14 and 13 sections")
+@Test("help#2.5: two chapters app and markdown with 15 and 13 sections")
 func chapterIDsAndCounts() {
     let chapters = HelpUnit.guideChapters
     #expect(chapters.map(\.id) == ["app", "markdown"], "clause 2.5: expected [\"app\", \"markdown\"], got \(chapters.map(\.id))")
-    #expect(chapters.map { $0.sections.count } == [14, 13], "clause 2.5: expected [14, 13], got \(chapters.map { $0.sections.count })")
+    #expect(chapters.map { $0.sections.count } == [15, 13], "clause 2.5: expected [15, 13], got \(chapters.map { $0.sections.count })")
 }
 
 // clear-clause: help#2.5
@@ -258,3 +259,97 @@ func shortcutsLeaveOutStandardItems() {
 @Test("help#2.6: the shortcuts page lists every shortcut the menus give, with what it does",
       .disabled("NOT RUN: needs app: compare each key equivalent in the app's menus (File, Edit/Find, View, Window, Help) with the Keyboard Shortcuts page: none missing, each with a description"))
 func shortcutsMatchMenusInRunningApp() {}
+
+// MARK: 2.7
+
+/// The lines of `markdown` with the trailing blank ones removed.
+private func linesWithoutTrailingBlanks(_ markdown: String) -> [String] {
+    var lines = markdown.components(separatedBy: "\n")
+    while let last = lines.last, last.trimmingCharacters(in: .whitespaces).isEmpty { lines.removeLast() }
+    return lines
+}
+
+/// The text of a list item's line, if it is one (`-`, `*` or `+` and a space).
+private func listItem(_ line: String) -> String? {
+    let trimmed = line.trimmingCharacters(in: .whitespaces)
+    guard let first = trimmed.first, "-*+".contains(first), trimmed.dropFirst().first == " " else { return nil }
+    return String(trimmed.dropFirst(2))
+}
+
+/// The addresses of the links in `text`: `[words](address)` and `<address>`.
+private func linkAddresses(_ text: String) -> [String] {
+    var addresses: [String] = []
+    var rest = Substring(text)
+    while let open = rest.range(of: "](") {
+        let after = rest[open.upperBound...]
+        guard let close = after.firstIndex(of: ")") else { break }
+        addresses.append(String(after[..<close]).trimmingCharacters(in: .whitespaces))
+        rest = after[after.index(after: close)...]
+    }
+    if addresses.isEmpty, text.hasPrefix("<"), text.hasSuffix(">") { addresses.append(String(text.dropFirst().dropLast())) }
+    return addresses
+}
+
+private let overviewURL = "https://naimchoudhry.github.io/CLEAR-Principles/"
+private let referenceURL = "https://naimchoudhry.github.io/CLEAR-Principles/CLEAR-Code-Principles.html"
+
+// clear-clause: help#2.7
+@Test("help#2.7: the What is CLEAR? section ends with a list of two items, a link to the overview and then one to the reference")
+func whatIsCLEAREndsWithTwoLinks() {
+    let markdown = HelpUnit.guideSection(id: "what-is-clear")?.markdown ?? ""
+    let lines = linesWithoutTrailingBlanks(markdown)
+    #expect(lines.count >= 3, "clause 2.7: expected the section to hold text and a list, got \(lines.count) lines")
+    guard lines.count >= 3 else { return }
+    let last = lines[lines.count - 1], previous = lines[lines.count - 2]
+    let items = [listItem(previous), listItem(last)]
+    #expect(items[0] != nil && items[1] != nil, "clause 2.7: expected the last two lines to be list items, got \(previous.debugDescription) and \(last.debugDescription)")
+    guard let first = items[0], let second = items[1] else { return }
+    #expect(linkAddresses(first) == [overviewURL], "clause 2.7: expected the first item's link to be \(overviewURL), got \(linkAddresses(first)) in \(first.debugDescription)")
+    #expect(linkAddresses(second) == [referenceURL], "clause 2.7: expected the second item's link to be \(referenceURL), got \(linkAddresses(second)) in \(second.debugDescription)")
+}
+
+// clear-clause: help#2.7
+@Test("help#2.7: the list is exactly two items long")
+func whatIsCLEARListHasTwoItems() {
+    let lines = linesWithoutTrailingBlanks(HelpUnit.guideSection(id: "what-is-clear")?.markdown ?? "")
+    guard lines.count >= 3 else {
+        Issue.record("clause 2.7: expected the section to hold text and a list, got \(lines.count) lines")
+        return
+    }
+    var run = 0
+    for line in lines.reversed() {
+        if listItem(line) != nil { run += 1 }
+        else if line.trimmingCharacters(in: .whitespaces).isEmpty, run > 0 { continue }
+        else { break }
+    }
+    #expect(run == 2, "clause 2.7: expected a closing list of 2 items, got \(run) trailing list items")
+}
+
+// clear-clause: help#2.7
+@Test("help#2.7: the section says what CLEAR is before the list")
+func whatIsCLEARSaysWhatItIs() {
+    let markdown = HelpUnit.guideSection(id: "what-is-clear")?.markdown ?? ""
+    let lines = linesWithoutTrailingBlanks(markdown)
+    let body = lines.dropLast(2).filter { line in
+        let t = line.trimmingCharacters(in: .whitespaces)
+        return !t.isEmpty && !t.hasPrefix("#")
+    }
+    #expect(!body.isEmpty, "clause 2.7: expected prose about CLEAR between the heading and the list, got \(lines.dropLast(2))")
+    #expect(body.joined(separator: " ").contains("CLEAR"), "clause 2.7: expected the prose to name CLEAR, got \(body.joined(separator: " ").prefix(200).debugDescription)")
+    #expect(lines.first?.hasPrefix("# ") == true, "clause 2.7: expected the section to start with a heading, got \(String(describing: lines.first))")
+}
+
+// clear-clause: help#2.7
+@Test("help#2.7: the section is the one the Help menu's What is CLEAR? item opens, titled What is CLEAR?, before CLEAR Projects")
+func whatIsCLEARSectionIdentity() {
+    let section = HelpUnit.guideSection(id: HelpMenuItem.whatIsCLEAR.sectionID)
+    #expect(section?.title == "What is CLEAR?", "clause 2.7: expected the title \"What is CLEAR?\", got \(String(describing: section?.title))")
+    let ids = HelpUnit.guideChapters.first { $0.id == "app" }?.sections.map(\.id) ?? []
+    #expect(ids.firstIndex(of: "what-is-clear").map { $0 + 1 } == ids.firstIndex(of: "clear"), "clause 2.7: expected what-is-clear directly before clear, got \(ids)")
+}
+
+// clear-clause: help#2.7
+// clear-needs: app
+@Test("help#2.7: in the running app, clicking either link opens its page in the default browser",
+      .disabled("NOT RUN: needs app: choose Help > What is CLEAR?: the guide shows What is CLEAR? with a paragraph saying what CLEAR is and, at its end, two links; click the first: the default browser opens https://naimchoudhry.github.io/CLEAR-Principles/ and the guide stays as it was; click the second: the browser opens https://naimchoudhry.github.io/CLEAR-Principles/CLEAR-Code-Principles.html"))
+func whatIsCLEARLinksInRunningApp() {}

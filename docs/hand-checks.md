@@ -1,7 +1,7 @@
 # CLEARView 1.1: hand checks
 
-The release is held until a person records these 68 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 41 in viewer-window, 12 in help, 10 in
+The release is held until a person records these 75 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 47 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
 
 CV-5 changed the viewer-window unit, so its 1.0 checks are stale and come again here.
@@ -156,12 +156,15 @@ not a record: only your own check counts.
 
 ### Tabs
 
-**viewer-window#10.4: opening a file in a new tab**
+**viewer-window#10.4: opening a file or folder in a new tab**
 - Check: ⌘-clicking a file in the sidebar, double-clicking it, and choosing Open in New Tab from its shortcut menu
   (Control-click) each open it in a new tab just after the current one, and make that tab current.
-- Check: after a double-click, the tab that was current shows the file it showed before.
+- Check: the same three with a folder each open its page in a new tab.
+- Check: after a double-click, the tab that was current shows what it showed before.
 - Seen: double-clicking CLAUDE.md while AGENTS.md's tab was current added a CLAUDE.md tab just after it, made it
-  current, and left AGENTS.md in the first tab. ⌘-click and the shortcut menu were not tried.
+  current, and left AGENTS.md in the first tab. ⌘-click and the shortcut menu were not tried. With a folder, only
+  the call behind the three was tried, in a test window: it opened `docs` in a new tab after the `notes` tab,
+  showing `docs`'s page, and made it current.
 
 **viewer-window#10.5 and #10.11: switching tabs**
 - Check: scroll a tab halfway down, make another tab current, then the first again: it shows halfway down.
@@ -190,18 +193,22 @@ not a record: only your own check counts.
   tabs, and File ▸ Close Tab closed the current tab and made the next one current. The shortcuts were not tried.
 
 **viewer-window#10.10: the tab bar**
-- Check: with two tabs, the tab bar sits above the document, below the toolbar, and looks like Markdown Studio's
-  tabs, which are macOS's own: each tab a capsule of the same width, filling the bar, with its title in the middle;
-  the current tab raised (glass on macOS 26 and later); the other tabs outlined, darker under the pointer, with
-  grey titles; and a round + button at the end.
+- Check: with three tabs, the tab bar sits above the document, below the toolbar, and looks like Markdown Studio's
+  tabs, which are macOS's own, in flat colours, none of it glass: the tabs on one grey track with a hairline edge,
+  each of the same width, filling it, with its title in the middle; the current tab a white pill (in Dark Mode a
+  lighter grey one with a bright rim); the other tabs the track's grey, on a darker pill under the pointer; every
+  title in black (white in Dark Mode); a thin line between two tabs where neither is current or under the pointer;
+  and a round grey + button at the end, with a hairline edge as the track has, its + grey, turning black (white in
+  Dark Mode) as the button darkens under the pointer, and the button darker still when pressed.
 - Check: the pointer over a tab shows a close button at the tab's start, only while there is more than one tab,
   and clicking it closes that tab. Clicking another tab makes it current, and a tab's help tag is its file's path.
 - Check: with VoiceOver, each tab reads as its whole path, however much of it shows, and pressing it makes it
   current. Close Tab is among its actions while there is more than one tab, and the + button reads "New Tab".
-- Seen: in the same test window, in Light and Dark: capsules of one width filling the bar, the current one
-  raised in glass, and a round glass + button. In the installed app, the + button added a second tab; the two tabs
-  were each 397 points wide and filled the bar, each was named "README.md" for accessibility, and the + button
-  "New Tab". The close button, a click on a tab, the help tags and VoiceOver were not tried.
+- Seen: in a test window, in Light and Dark, with four tabs, the second current: the tabs of one width on a grey
+  track, the current one a white pill (lighter grey in Dark Mode), the others the track's grey, every title in black
+  (white), a line between the third and fourth tabs only, and a round grey + button. In the installed app, the +
+  button added two tabs; the three were each 230 points wide and filled the track up to the 28-point + button. The
+  pointer, the close button, a click on a tab, the help tags and VoiceOver were not tried.
 
 ### The sidebar and the project search
 
@@ -212,6 +219,19 @@ not a record: only your own check counts.
   row is selected, and no row from the first folder shows.
 - Seen: the heading "CLEARView", document rows with their symbol, and closed folders with triangles. In 1.0,
   after a second open, the accessibility tree held only the new folder's rows.
+
+**viewer-window#5.9: CLEAR's folders**
+- Check: open CLEARView's own folder, a CLEAR project, and open `clear`, `specs`, `specs/policies` and one spec.
+  `clear` shows a seal with a check mark, its `deltas` a triangle and its `roles` two people; `docs` a closed book;
+  `specs` stacked layers, each spec a clipboard with a list, `specs/policies` a shield, and a spec's `deltas` a
+  triangle and `findings` a magnifying glass on text; `vendor` the plain folder icon. Every row is as tall as the
+  others.
+- Check: open Markdown Studio's folder, a CLEAR project too: `docs/clear-rewrite-notes` shows a note.
+- Check: open a folder that has no `clear/rules.md`. Every folder shows the plain folder icon.
+- Seen: in a test window, CLEARView's own folder showed these symbols, in light and Dark Mode, each row as tall as
+  the others, and Markdown Studio's `docs/clear-rewrite-notes` showed a note. In the installed app, the labels of
+  `clear`, `docs`, `specs` and `vendor` were 20, 18, 21 and 16 points high, for four different symbols, and every
+  row was 32 points tall. The window sat in the Stage Manager strip, so the symbols themselves were not seen there.
 
 **viewer-window#12.1: Files and Search**
 - Check: the top of the sidebar shows a folder symbol and a magnifying glass, the chosen one highlighted, as in
@@ -240,6 +260,46 @@ not a record: only your own check counts.
 - Check: with Regular Expression on, type `(`: "Invalid regular expression" shows in red in place of the summary.
 - Seen: searching "pinch" showed "38 matches in 5 files", each file with its name, folder and count, and numbered
   lines with "pinch" highlighted. The invalid expression was not tried.
+
+**viewer-window#12.9: lines under their own files**
+- Check: make a folder with the three files of 12.9's Example, open it, and type "a" and then "ap" in the search
+  field. Under `a.md` shows "3 alpha apple", under `b.md` "3 beta apple", and under `c.md` "4 gamma apple": each
+  line under its own file.
+- Seen: in a test window, with those three files, "a" and then "ap" showed each file's own line. Before the fix,
+  `a.md` showed `b.md`'s "3 beta apple". In the installed app, after "a" and then "p", the lines under `a.md`,
+  `b.md` and `c.md` were 70, 64 and 82 points wide, the widths of "alpha apple", "beta apple" and "gamma apple".
+  The window sat in the Stage Manager strip, so the words were not read.
+
+### Folder pages
+
+**viewer-window#5.10 and #14.1: a folder's page**
+- Check: open CLEARView's own folder and click `specs`. The current tab shows its page, titled `specs`: a paragraph
+  on what the folder is for, then each spec as a link with the start of its requirements under it. The row is
+  selected, the window's subtitle is `specs`, and the folder stays open or closed as it was.
+- Check: click `viewer-window` on the page. Its page shows, and `specs` opens in the sidebar with `viewer-window`
+  selected. Click `requirements.md` on that page: the file shows.
+- Check: open a folder that has no `clear/rules.md` and click a folder in it: its page lists its files, each with
+  the opening sentences of its first paragraph, and its folders, with no paragraph before them.
+- Seen: in a test window built from the app's own view code, on CLEARView's own folder, selecting `specs` showed its
+  page in the tab, titled `specs`, with the paragraph and each spec's opening sentences; the row was selected, the
+  subtitle read `specs`, and `specs` stayed closed. The call a click on its `viewer-window` link makes showed that
+  page and opened `specs` with `viewer-window` selected, and the one for `requirements.md` showed the file. In a
+  folder with no `clear/rules.md`, `notes` listed `b.md`, which holds only code, with no line, and `2026/`, which
+  has no README, with "1 file"; `docs` listed `guide.md` with "How to use it. Start with `make`." and `api/` with
+  its README's first sentence. Neither had a paragraph before its lists, and each page took under 50 ms. The
+  installed app's sidebar can't be driven in the background, so none of this was tried there.
+
+**viewer-window#14.2: a folder's page as a document**
+- Check: on a folder's page, zoom in and out, turn Dark Mode on and off, and find a word with ⌘F. The page follows
+  each, as a document does.
+- Seen: in a test window, the pages showed in Light and in Dark as a file does, with their headings, links and
+  code spans styled the same. Zoom and ⌘F were not tried.
+
+**viewer-window#14.5: what CLEAR's folders are for**
+- Check: click `clear` in CLEARView's own folder. Its page starts by saying that the project is built under CLEAR,
+  then lists `environment.md` and `rules.md`, and the folders `deltas` and `roles`, each with a line under it.
+- Seen: in a test window, `clear`'s page began "This project is built under CLEAR: …", then listed those two
+  files with their opening sentences, and `deltas/` and `roles/` with the first sentence of what each is for.
 
 ### Finding in a tab
 
@@ -371,16 +431,17 @@ not a record: only your own check counts.
 ### Help
 
 **help#1.1: the Help menu**
-- Check: the Help menu holds CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider and
-  Version History, and no CLEARView Help item.
+- Check: the Help menu holds CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, What
+  is CLEAR? and Version History, and no CLEARView Help item.
 - Check: ⌘? opens the Guide.
-- Seen: the four items in that order, and no CLEARView Help. The divider and ⌘? were not checked.
+- Seen: CLEARView Guide, Markdown Syntax Reference, Keyboard Shortcuts, What is CLEAR? and Version History, in
+  that order, and no CLEARView Help. The divider and ⌘? were not checked.
 
 **help#1.2 and #2.4: one Guide window, one selection**
 - Check: with the Guide open at Links, choose Help ▸ Keyboard Shortcuts: the same window shows it. Choose CLEARView
-  Guide, then Markdown Syntax Reference: the same window shows Welcome, then Syntax Overview. With the Guide closed,
-  each item opens it.
-- Check: choose each of the three items several times, also with the Guide behind other windows. There is only
+  Guide, then What is CLEAR?, then Markdown Syntax Reference: the same window shows Welcome, then What is CLEAR?,
+  then Syntax Overview. With the Guide closed, each item opens it.
+- Check: choose each of the four items several times, also with the Guide behind other windows. There is only
   ever one Guide window, brought to the front.
 - Check: pick Tables in the Guide's sidebar, then choose Help ▸ Keyboard Shortcuts: the selection moves to it.
   Close the Guide and choose Help ▸ CLEARView Guide: it shows Welcome.
@@ -416,6 +477,14 @@ not a record: only your own check counts.
   gives every app, such as Hide, Quit, Copy and Minimize, aren't listed.
 - Seen: not compared in full. On 2026-12-05 the page listed ⌃⌘S for the sidebar, which no menu gives, and Hide
   and Quit; those rows were removed.
+
+**help#2.7: What is CLEAR?**
+- Check: choose Help ▸ What is CLEAR?. The Guide shows What is CLEAR?, selected in the sidebar just above CLEAR
+  Projects, and the page ends with links to From SOLID to CLEAR and CLEAR Code Principles.
+- Check: click each link. Its page opens in your default browser, and the Guide stays as it was.
+- Seen: Help ▸ What is CLEAR? opened the Guide, but in the Stage Manager strip, where its page can't be seen. In a
+  test window built from the app's own view code, the section showed in Light and Dark, selected just above CLEAR
+  Projects, and ended with the two links. The links were not clicked.
 
 **help#3.2: the search ignores case the same way in every locale**
 - Check: quit CLEARView, then launch it in Turkish:

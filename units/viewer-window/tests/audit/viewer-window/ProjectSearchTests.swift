@@ -760,3 +760,9 @@ func psLoadingAndFailed() async {
     #expect(h.model.projectSearchResults.isEmpty && h.model.projectSearchSummary == "", "clause 12.8: expected nothing shown after a failed open, got \(describe(h.model.projectSearchResults)), \(h.model.projectSearchSummary)")
     #expect(h.searcher.calls.count == before, "clause 12.8: expected the searcher not asked after a failed open, asked \(h.searcher.calls.count - before) more")
 }
+
+// clear-clause: viewer-window#12.9, viewer-window#12.5
+// clear-needs: app
+@Test("viewer-window#12.9: when the results change, each line shows under its own file, also where lines of different files have the same number",
+      .disabled("NOT RUN: needs app: open a folder holding a.md (\"# Alpha\", \"\", \"alpha apple\", \"alpha avocado\"), b.md (\"# Beta\", \"\", \"beta apple\", \"beta banana\") and c.md (\"# Gamma\", \"\", \"gamma avocado\", \"gamma apple\"); in the Search section search \"a\", then add \"p\" to make \"ap\": under a.md shows \"3 alpha apple\", under b.md \"3 beta apple\" and under c.md \"4 gamma apple\", and no line shows under another file's row (also after deleting the p and typing it again)"))
+func searchLinesUnderOwnFile() {}

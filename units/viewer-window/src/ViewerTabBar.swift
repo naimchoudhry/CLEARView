@@ -7,69 +7,96 @@ import AppKit
 import SwiftUI
 import ViewerWindowContract
 
-/// The window's tabs above the detail pane, drawn as macOS draws its own window tabs, which Markdown Studio uses: a
-/// capsule per tab, all of one width, the current one raised; a close button on the tab under the pointer while there
-/// is more than one; and a round New Tab button at the end.
+/// The window's tabs above the detail pane, drawn as macOS draws its own window tabs, which Markdown Studio uses: the
+/// tabs side by side on a grey track, all of one width, every title in the primary colour; the current tab a white
+/// pill, the others the track's grey; a close button on the tab under the pointer while there is more than one; and a
+/// round New Tab button at the end.
 struct ViewerTabBar: View {
     let model: any ViewerModeling
+    @State private var hoveredTabID: ViewerTab.ID?
 
     var body: some View {
         HStack(spacing: 6) {
             GeometryReader { geometry in
                 let tabs = model.tabs
-                let tabWidth = geometry.size.width / CGFloat(max(tabs.count, 1))
-                let titleWidth = ViewerTabTitle.width(tabsWidth: geometry.size.width, tabCount: tabs.count)
+                let tabsWidth = geometry.size.width - 2 * ViewerTabBarLook.trackInset
+                let tabWidth = tabsWidth / CGFloat(max(tabs.count, 1))
+                let titleWidth = ViewerTabTitle.width(tabsWidth: tabsWidth, tabCount: tabs.count)
                 HStack(spacing: 0) {
                     ForEach(tabs) { tab in
                         ViewerTabButton(tab: tab, isCurrent: tab.id == model.currentTabID,
-                                        canClose: tabs.count > 1, titleWidth: titleWidth, model: model)
-                            .frame(width: tabWidth)
+                                        isHovered: tab.id == hoveredTabID, canClose: tabs.count > 1,
+                                        titleWidth: titleWidth, model: model) { isHovered in
+                            if isHovered {
+                                hoveredTabID = tab.id
+                            } else if hoveredTabID == tab.id {
+                                hoveredTabID = nil
+                            }
+                        }
+                        .frame(width: tabWidth)
                     }
                 }
+                .padding(ViewerTabBarLook.trackInset)
+                .background {
+                    dividers(tabs: tabs, tabWidth: tabWidth, height: geometry.size.height)
+                }
+                .background {
+                    Capsule()
+                        .fill(ViewerTabBarLook.track)
+                        .strokeBorder(ViewerTabBarLook.trackRim, lineWidth: 0.5)
+                }
             }
-            .frame(height: ViewerTabTitle.tabHeight)
-            Button {
-                model.newTab()
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 13))
-                    .frame(width: ViewerTabTitle.tabHeight, height: ViewerTabTitle.tabHeight)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .modifier(ViewerTabRaised(shape: Circle(), interactive: true))
-            .help("New Tab (⌘T)")
-            .accessibilityLabel("New Tab")
+            .frame(height: ViewerTabBarLook.trackHeight)
+            ViewerNewTabButton(model: model)
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
+    }
+
+    /// A line between two tabs where neither is the current tab or the one under the pointer, as macOS draws them.
+    private func dividers(tabs: [ViewerTab], tabWidth: CGFloat, height: CGFloat) -> some View {
+        Path { path in
+            for index in tabs.indices.dropFirst() {
+                let pair = [tabs[index - 1].id, tabs[index].id]
+                guard !pair.contains(where: { $0 == model.currentTabID || $0 == hoveredTabID }) else { continue }
+                let x = (ViewerTabBarLook.trackInset + tabWidth * CGFloat(index)).rounded()
+                path.addRect(CGRect(x: x - 0.5, y: (height - ViewerTabBarLook.dividerHeight) / 2, width: 1,
+                                    height: ViewerTabBarLook.dividerHeight))
+            }
+        }
+        .fill(ViewerTabBarLook.divider)
     }
 }
 
 private struct ViewerTabButton: View {
     let tab: ViewerTab
     let isCurrent: Bool
+    let isHovered: Bool
     let canClose: Bool
     let titleWidth: Double
     let model: any ViewerModeling
-    @State private var isHovered = false
+    let onHover: (Bool) -> Void
 
     var body: some View {
         Text(ViewerTabTitle.fitted(tab.title, width: titleWidth, measure: ViewerTabTitle.measure))
             .font(.system(size: ViewerTabTitle.fontSize))
             .lineLimit(1)
             .truncationMode(.middle)
-            .foregroundStyle(isCurrent ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
             .padding(.horizontal, ViewerTabTitle.inset / 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
-                if !isCurrent {
+                if isCurrent {
+                    // In Dark Mode the pill has a bright rim along its top and bottom, as macOS's has.
+                    let rim = ViewerTabBarLook.currentTabRim
                     Capsule()
-                        .fill(Color.primary.opacity(isHovered ? 0.08 : 0.03))
-                        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                        .fill(ViewerTabBarLook.currentTab)
+                        .strokeBorder(LinearGradient(colors: [rim, rim.opacity(0.2), rim], startPoint: .top,
+                                                     endPoint: .bottom), lineWidth: 1)
+                } else if isHovered {
+                    Capsule()
+                        .fill(ViewerTabBarLook.hoveredTab)
                 }
             }
-            .modifier(ViewerTabRaised(shape: Capsule(), interactive: false, isRaised: isCurrent))
             .overlay(alignment: .leading) {
                 if canClose && isHovered {
                     Button {
@@ -82,12 +109,12 @@ private struct ViewerTabButton: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .padding(.leading, 6)
+                    .padding(.leading, 4)
                     .help("Close Tab")
                 }
             }
             .contentShape(Capsule())
-            .onHover { isHovered = $0 }
+            .onHover(perform: onHover)
             .onTapGesture {
                 model.selectTab(tab.id)
             }
@@ -110,25 +137,67 @@ private struct ViewerTabButton: View {
     }
 }
 
-/// The current tab and the New Tab button stand out as macOS's own tab bar has them: glass, or before macOS 26 a
-/// raised fill.
-private struct ViewerTabRaised<S: Shape>: ViewModifier {
-    let shape: S
-    let interactive: Bool
-    var isRaised = true
+/// The round New Tab button at the end of the bar: grey as the track is, darker under the pointer and darker still
+/// while pressed.
+private struct ViewerNewTabButton: View {
+    let model: any ViewerModeling
+    @State private var isHovered = false
 
-    func body(content: Content) -> some View {
-        if !isRaised {
-            content
-        } else if #available(macOS 26, *) {
-            content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
-        } else {
-            content.background {
-                shape.fill(.background)
-                    .shadow(color: .black.opacity(0.18), radius: 1, y: 0.5)
-                    .overlay(shape.stroke(Color.primary.opacity(0.12), lineWidth: 0.5))
-            }
+    var body: some View {
+        Button {
+            model.newTab()
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 13))
+                .frame(width: ViewerTabBarLook.trackHeight, height: ViewerTabBarLook.trackHeight)
+                .contentShape(Circle())
         }
+        .buttonStyle(ViewerNewTabButtonStyle(isHovered: isHovered))
+        .onHover { isHovered = $0 }
+        .help("New Tab (⌘T)")
+        .accessibilityLabel("New Tab")
+    }
+}
+
+private struct ViewerNewTabButtonStyle: ButtonStyle {
+    let isHovered: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isHovered || configuration.isPressed ? HierarchicalShapeStyle.primary : .secondary)
+            .background {
+                Circle()
+                    .fill(ViewerTabBarLook.track)
+                    .overlay {
+                        if configuration.isPressed {
+                            Circle().fill(ViewerTabBarLook.pressed)
+                        } else if isHovered {
+                            Circle().fill(ViewerTabBarLook.hoveredTab)
+                        }
+                    }
+                    .overlay(Circle().strokeBorder(ViewerTabBarLook.trackRim, lineWidth: 0.5))
+            }
+    }
+}
+
+/// The tab bar's measures and colours, taken from macOS's own window tabs in light and Dark Mode.
+private enum ViewerTabBarLook {
+    static let trackHeight: CGFloat = 28
+    /// The track's margin around the tabs.
+    static let trackInset: CGFloat = 2
+    static let dividerHeight: CGFloat = 16
+    static let track = color(light: .black.withAlphaComponent(0.075), dark: .white.withAlphaComponent(0.12))
+    static let trackRim = color(light: .black.withAlphaComponent(0.045), dark: .white.withAlphaComponent(0.09))
+    static let currentTab = color(light: .white, dark: .white.withAlphaComponent(0.08))
+    static let currentTabRim = color(light: .clear, dark: .white.withAlphaComponent(0.3))
+    static let hoveredTab = color(light: .black.withAlphaComponent(0.05), dark: .white.withAlphaComponent(0.06))
+    static let pressed = color(light: .black.withAlphaComponent(0.1), dark: .white.withAlphaComponent(0.12))
+    static let divider = color(light: .black.withAlphaComponent(0.1), dark: .white.withAlphaComponent(0.14))
+
+    private static func color(light: NSColor, dark: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+        })
     }
 }
 
@@ -137,7 +206,6 @@ private struct ViewerTabRaised<S: Shape>: ViewModifier {
 /// fits stays before it, as that is what tells two files of the same name apart.
 enum ViewerTabTitle {
     static let fontSize: CGFloat = 13
-    static let tabHeight: CGFloat = 24
     /// Each tab's room for its close button, and the same again on the other side, so the title stays centred.
     static let inset = 48.0
 

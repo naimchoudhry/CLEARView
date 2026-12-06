@@ -56,50 +56,52 @@ func titleFailed() async {
     #expect(h.model.windowTitle == "CLEARView", "clause 6.1: expected \"CLEARView\", got \(h.model.windowTitle)")
 }
 
-// clear-clause: viewer-window#6.2
-@Test("viewer-window#6.2: with a folder open the subtitle is the selected file's relative path")
+// clear-clause: viewer-window#6.3
+@Test("viewer-window#6.3: with a folder open the subtitle is the selected file's or folder's relative path")
 func subtitleFolder() async {
     let h = Harness()
     await h.openFolder(url("/tmp/P"), files: ["README.md", "specs/a/requirements.md"])
     await h.model.select("specs/a/requirements.md").value
-    #expect(h.model.windowSubtitle == "specs/a/requirements.md", "clause 6.2: expected \"specs/a/requirements.md\", got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "specs/a/requirements.md", "clause 6.3: expected \"specs/a/requirements.md\", got \(h.model.windowSubtitle)")
     await h.model.select("README.md").value
-    #expect(h.model.windowSubtitle == "README.md", "clause 6.2: expected \"README.md\", got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "README.md", "clause 6.3: expected \"README.md\", got \(h.model.windowSubtitle)")
+    await h.model.select("specs/a").value
+    #expect(h.model.windowSubtitle == "specs/a", "clause 6.3: expected \"specs/a\", got \(h.model.windowSubtitle)")
 }
 
-// clear-clause: viewer-window#6.2
-@Test("viewer-window#6.2: with a single file, nothing selected or nothing open the subtitle is empty")
+// clear-clause: viewer-window#6.3
+@Test("viewer-window#6.3: with a single file, nothing selected or nothing open the subtitle is empty")
 func subtitleEmpty() async {
     let h = Harness()
-    #expect(h.model.windowSubtitle == "", "clause 6.2: expected \"\" with nothing open, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" with nothing open, got \(h.model.windowSubtitle)")
     let file = url("/tmp/P/notes.md")
     h.scanner.gate.set(file, .success(TreeOracle.singleFileTree(folder: url("/tmp/P"), fileName: "notes.md")))
     await h.model.open([file]).value
-    #expect(h.model.windowSubtitle == "", "clause 6.2: expected \"\" for a single file, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" for a single file, got \(h.model.windowSubtitle)")
     await h.openFolder(url("/tmp/Q"), files: ["a.md"])
     await h.model.select(nil).value
-    #expect(h.model.windowSubtitle == "", "clause 6.2: expected \"\" with nothing selected, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" with nothing selected, got \(h.model.windowSubtitle)")
     let gone = url("/tmp/Gone")
     h.scanner.gate.set(gone, .failure(.notFound))
     await h.model.open([gone]).value
-    #expect(h.model.windowSubtitle == "", "clause 6.2: expected \"\" after a failed open, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" after a failed open, got \(h.model.windowSubtitle)")
 }
 
-// clear-clause: viewer-window#6.1, viewer-window#6.2
-@Test("viewer-window#6.2: property: title and subtitle follow the open tree and the selection")
+// clear-clause: viewer-window#6.1, viewer-window#6.3
+@Test("viewer-window#6.3: property: title and subtitle follow the open tree and the selection")
 func titleSubtitleProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 62)
     for round in 0..<120 {
         let h = Harness()
         let files = TreeGenerator.randomFiles(&rng)
         let tree = await h.openFolder(url("/tmp/P"), name: "Project \(round)", files: files)
-        let listed = TreeOracle.allFiles(tree.items).map(\.relativePath)
+        let listed = TreeOracle.allFiles(tree.items).map(\.relativePath) + TreeOracle.allFolders(tree.items)
         #expect(h.model.windowTitle == "Project \(round)", "clause 6.1: round \(round): expected the project name, got \(h.model.windowTitle) \(seedNote(rng))")
         for _ in 0..<5 {
             let pick: String? = Bool.random(using: &rng) ? nil : listed.randomElement(using: &rng)
             await h.model.select(pick).value
             #expect(h.model.windowSubtitle == (pick ?? ""),
-                    "clause 6.2: round \(round), selected \(describe(pick)): expected subtitle \(describe(pick ?? "")), got \(h.model.windowSubtitle) \(seedNote(rng))")
+                    "clause 6.3: round \(round), selected \(describe(pick)): expected subtitle \(describe(pick ?? "")), got \(h.model.windowSubtitle) \(seedNote(rng))")
         }
     }
 }

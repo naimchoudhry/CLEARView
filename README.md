@@ -18,7 +18,8 @@
   can read several projects side by side.
 - **Tabs.** Each window can have several files open at once. A click in the sidebar shows a file in the current tab;
   ⌘-click or double-click opens it in a new tab. The sidebar highlights the current tab's file. Each tab shows as
-  much of its file's path as fits, in a tab bar that looks like macOS's own window tabs, as in Markdown Studio.
+  much of its file's path as fits, in a tab bar that looks like macOS's own window tabs, as in Markdown Studio: the
+  current tab white, the others grey.
 - **Search the project.** The sidebar's new Search section finds text in every Markdown file in the folder, listing
   the files and lines that match as you type. Click a line to show it, highlighted.
 - **Find in a tab.** ⌘F shows a find bar above the document that highlights every match; ⌘G and ⇧⌘G move between
@@ -28,6 +29,14 @@
 - **Help.** The CLEARView Guide (⌘?), with a Markdown syntax reference and every keyboard shortcut, and a Version
   History.
 - **Large folders.** Opening a very large folder, such as a whole disk, offers Cancel after 5 seconds.
+- **CLEAR's folders at a glance.** In a CLEAR project, the sidebar shows what each of CLEAR's folders is for, with
+  an icon of its own: the rules and roles, the docs and notes, the specs, each spec, its deltas and findings, and
+  the policies.
+- **Folder pages.** Click a folder to see what it holds: each file with the opening sentences of its first
+  paragraph, and each folder inside with a line about it, every name a link. In a CLEAR project, the page first
+  says what the folder is for.
+- **What is CLEAR?** Help ▸ What is CLEAR? explains the way of building software that CLEARView is made for, with
+  links to the CLEAR site for the full story.
 
 ### 1.0
 
@@ -46,15 +55,24 @@
 - **Collapsible folders.** Open and close any folder from its disclosure triangle. In each folder its files come
   first, then its subfolders, each in Finder's name order, so a spec's `requirements.md` sits right above its
   `deltas` and `findings`.
+- **CLEAR's folders at a glance.** When the folder is a CLEAR project, one with `clear/rules.md`, CLEAR's folders
+  have icons of their own: a seal for `clear` and two people for its `roles`, a book for `docs`, stacked layers for
+  `specs`, a clipboard for each spec, a shield for `specs/policies`, a triangle (a delta) for each `deltas` folder,
+  a magnifying glass for each `findings` folder, and a note for any folder whose name ends in "notes". Every other
+  folder keeps the folder icon.
+- **Folder pages.** Click a folder in the sidebar to show its page in the current tab: its files, each with the
+  opening sentences of its first paragraph (up to about 200 characters), then the folders inside it, each with a
+  line from its README, or else what it holds. Every name is a link to the file or folder. In a CLEAR project, the
+  page first says what the folder is for, and each spec's line is the start of its requirements.
 - **Starts at the first file.** Opening a folder shows the first file in the sidebar in a tab, with its folders
   opened. A very large folder, such as a whole disk, can take a while to open: after 5 seconds CLEARView offers
   Cancel.
 - **Several windows.** Each window has its own folder, tabs, sidebar and searches. File ▸ New Window (⌘N) opens
   another one and asks which folder or file to show in it.
-- **Tabs, as in Xcode.** A click in the sidebar shows a file in the current tab; ⌘-click or double-click opens it in
-  a new tab, and File ▸ New Tab (⌘T) opens another tab on the same file. Switching tabs highlights that tab's file in
-  the sidebar, and each tab keeps its place in its file. Each tab shows its file's path, as much of it as fits, so
-  two `requirements.md` tabs can be told apart.
+- **Tabs, as in Xcode.** A click in the sidebar shows a file, or a folder's page, in the current tab; ⌘-click or
+  double-click opens it in a new tab, and File ▸ New Tab (⌘T) opens another tab on the same file. Switching tabs
+  highlights that tab's file in the sidebar, and each tab keeps its place in its file. Each tab shows its file's
+  path, as much of it as fits, so two `requirements.md` tabs can be told apart.
 - **Search the project.** The sidebar has two sections, as in Xcode: Files and Search. Type in the Search section to
   find text in every Markdown file in the project, as you type: each file that matches is listed with its matching
   lines and the matches highlighted. Click a line to show the file in the current tab with that match picked out.
@@ -68,7 +86,7 @@
 - **Dark Mode.** A toolbar menu and View ▸ Dark Mode choose On, Off or System Default for the whole app.
 - **The project's name in the title bar.** CLEARView names the project after the first `#` heading in its README,
   or else its Xcode workspace or project, its `Package.swift` or `package.json` name, or the folder's own name. The
-  selected file's path is shown under the name.
+  path of the selected file or folder is shown under the name.
 - **Single files too.** Open one Markdown file to read it on its own: the sidebar lists just that file, and the
   title bar shows its name.
 - **Markdown Studio's rendering.** Documents are converted with Markdown Studio 2.0's converter and styled like its
@@ -77,10 +95,10 @@
 - **Always the latest version.** When the shown file changes on disk, saved from Markdown Studio or any other app,
   CLEARView shows the new version within a second or two, scrolled where you were. Files added to or removed from
   the folder show when you open it again.
-- **Links that stay in the project.** Click a link to another Markdown file in the project to show it in the current
-  tab and select it in the sidebar. Web and email links open in your browser or mail app. Images load from the project folder, with
-  relative addresses resolved against the document's own folder, from the web over HTTPS, or inline as `data:`
-  addresses.
+- **Links that stay in the project.** Click a link to another Markdown file or a folder in the project to show it in
+  the current tab and select it in the sidebar. Web and email links open in your browser or mail app. Images load
+  from the project folder, with relative addresses resolved against the document's own folder, from the web over
+  HTTPS, or inline as `data:` addresses.
 - **Read-only and safe.** CLEARView never changes a file. Scripts in documents never run, a page can't navigate
   away or open windows, and it can load only the files inside the opened folder.
 - **Edit in Markdown Studio.** When Markdown Studio is installed, the Edit in Markdown Studio button at the right of
@@ -89,7 +107,8 @@
   files from Finder's Open With menu or dropped on its Dock icon, without becoming the default app for Markdown
   files. Several dropped at once each open in a window of their own.
 - **Help built in.** Help ▸ CLEARView Guide (⌘?) explains every feature, with a searchable sidebar, a Markdown
-  syntax reference and the keyboard shortcuts. Help ▸ Version History lists what each release brought.
+  syntax reference and the keyboard shortcuts. Help ▸ What is CLEAR? explains CLEAR, with links to its site, and
+  Help ▸ Version History lists what each release brought.
 
 ## Requirements
 

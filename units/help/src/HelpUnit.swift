@@ -18,7 +18,7 @@ struct HelpMenuItems: View {
 
     var body: some View {
         ForEach(HelpMenuItem.allCases, id: \.self) { item in
-            if item == .versionHistory { Divider() }
+            if item == .whatIsCLEAR { Divider() }
             Button(item.title) { choose(item) }
                 .keyboardShortcut(item.keyEquivalent.map { KeyboardShortcut(KeyEquivalent($0)) })
         }

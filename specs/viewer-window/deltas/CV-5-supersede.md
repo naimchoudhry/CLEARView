@@ -1,6 +1,6 @@
 ---
 kind: supersede
-clauses: { supersede: ["7.1"], add: ["3.7", "9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "9.7", "9.8", "9.9", "9.10", "10.1", "10.2", "10.3", "10.4", "10.5", "10.6", "10.7", "10.8", "10.9", "10.10", "10.11", "11.1", "12.1", "12.2", "12.3", "12.4", "12.5", "12.6", "12.7", "12.8", "13.1", "13.2", "13.3", "13.4", "13.5", "13.6", "13.7", "13.8", "13.9", "13.10"] }
+clauses: { supersede: ["5.3", "5.4", "5.7", "6.2", "7.1"], add: ["3.7", "5.9", "5.10", "5.11", "5.12", "6.3", "9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "9.7", "9.8", "9.9", "9.10", "10.1", "10.2", "10.3", "10.4", "10.5", "10.6", "10.7", "10.8", "10.9", "10.10", "10.11", "11.1", "12.1", "12.2", "12.3", "12.4", "12.5", "12.6", "12.7", "12.8", "12.9", "13.1", "13.2", "13.3", "13.4", "13.5", "13.6", "13.7", "13.8", "13.9", "13.10", "14.1", "14.2", "14.3", "14.4", "14.5"] }
 ticket: CV-5
 tier: 2
 emergency: false
@@ -36,8 +36,8 @@ Contract:
 - New: `ViewerWindowsModeling`, `ViewerTab`, `ViewerSidebarMode`, `ViewerFindBar`, `ViewerSearchField`,
   `ViewerDocumentRequest` and `ViewerWindowNames`.
 - `ViewerWindowEntryPoint`:
-  - gains `makeModel(…searcher:)`, `makeWindows`, the File, Find and Window menu items, and the tab title's
-    fitting: `fittedTabTitle` and `tabTitleWidth`;
+  - gains `makeModel(…searcher:)`, `makeWindows`, the File, Find and Window menu items, the tab title's
+    fitting (`fittedTabTitle` and `tabTitleWidth`) and a folder's symbol in the sidebar (`folderSymbol`);
   - `makeWindowView` now takes the window set, a document view maker that receives a `ViewerDocumentRequest`, and
     the app's toolbar items.
 
@@ -165,7 +165,10 @@ Open questions for Gate 1, from these:
   keeps it, and the item opens in a new window (9.3).
 - 10.8: two tabs whose paths differ only in what doesn't fit, such as `a/x/requirements.md` and
   `b/x/requirements.md` in a narrow window, still show the same title; the help tag shows the whole path.
-- 10.10: the current tab and the + button are glass on macOS 26 and later, and a raised fill on macOS 15.
+- 10.10: the tab bar is drawn in fixed colours, taken from macOS 27's own tabs in light and Dark Mode, the same
+  on every macOS version, so it doesn't follow Increase Contrast or a later macOS's look.
+- 10.10: the tab bar looks the same whether or not its window is in front. macOS's own tabs dim their titles in a
+  window that isn't, as in the capture 10.10's colours came from.
 - From the audit of these (2026-12-06):
   - 3.7: the note and the Cancel button are drawn under `detail`'s progress message while `isOpeningSlowly` is
     true; `detail` itself stays the progress message (3.6), as 3.7's Examples say.
@@ -185,7 +188,7 @@ Backward check of these (`findings/CV-5-2.md`), as answered in this change:
   answered for the first check.
 - Flag 2 (no clause: the other tabs' look): 10.10 now says that each tab but the current one is outlined and
   faintly filled, more so under the pointer, with its title in the secondary colour, and that the + button is raised
-  and reacts when pressed.
+  and reacts when pressed. (10.10's look has since changed again: see the last two sections.)
 - Flag 3 (3.7's timing): the evidence auditor tightened the test: `isOpeningSlowly` must be true by 5.5 seconds
   after the open began, and not before 5. The test that cancels a slow open waits no longer than that either.
 - Open 1 (9.5 against 10.9): 9.5 wins. While no viewer window is the key window, as when the Guide is, Close Tab is
@@ -204,3 +207,110 @@ Backward check of these (`findings/CV-5-2.md`), as answered in this change:
 - Open 8 (hand checks only): as listed above under the contract gaps; the hand checks are in `docs/hand-checks.md`.
 - What it found in the guide's text is in `specs/help/findings/CV-5-2.md`, answered in the help delta.
 - The evidence passes with the evidence auditor's tightened tests (2026-12-06).
+
+After the second backward check, two more changes were made in this change (2026-12-06):
+1. The owner found the current tab hard to tell from the others, and asked for the others to be grey, as Xcode
+   and Markdown Studio show them, with every title in the same black. 10.10 now draws the tabs as macOS's own are
+   drawn, measured from a capture of them: on one grey track, the current tab a white pill (in Dark Mode a lighter
+   grey one with a bright rim), the others the track's grey, every title in the primary colour, a line between two
+   tabs where neither is current or under the pointer, and a grey round + button. Neither uses glass any more.
+2. Testing the project search, the owner found a result line shown under another file once the search changed.
+   The list identified a line's row by its number alone, which repeats from file to file, so a row could show
+   another file's line. Each row is now identified by its file's path and its line's number. As a bug fix, 12.9
+   adds the case to 12.5, with an Example checked by hand, as the list can't be read through the contract.
+- From the audit of these: 10.10's hand check now follows the new look. 12.9's regression test is a hand check
+  citing 12.9 and 12.5, as `projectSearchResults` was already right and nothing in the contract reads which file's
+  row a line is drawn under (a contract gap the evidence auditor recorded). A member giving the lines as drawn under
+  each file would make it testable.
+- The evidence passes with the evidence auditor's updated and new hand checks (2026-12-06).
+
+Backward check of these (`findings/CV-5-3.md`), as answered in this change:
+- Flag 1 (the hairline edge): 10.10 now says the track and the + button have a hairline edge.
+- Flag 2 (the + sign): 10.10 now says the + is in the secondary colour and turns to the primary colour under the
+  pointer. It is drawn in the regular weight, as the titles are.
+- Open 1 (12.9's evidence): a hand check, as recorded above. Whether to add a member giving the lines as drawn under
+  each file, which would make 12.9 testable, is for Gate 1. The installed app was checked by the lines' widths, as
+  the Seen line says, and the words in the test window.
+- Open 2 (the rows' copy): the Search section now starts with the rows of the results it appears with, not an
+  empty list. After that its rows are made again when the results change, as Apple's SwiftUI guidance has it for a
+  list derived from a model's data. Which search's results show (12.4) is unchanged.
+- Open 3: no change.
+- Open 4 (the measures): 10.10 gives the look, which the hand check compares with Markdown Studio's tabs. The
+  measures are the code's, taken from a capture that wasn't kept, so a change that keeps 10.10's look is a tweak.
+- Open 5: 10.10 now says the bar is in flat colours, none of it glass. The primary colour is black in Light Mode.
+- Open 6 (a tab closed under the pointer): left as it is. The stale id hides no line, and the tab that takes its
+  place shows its close button once the pointer moves.
+- Open 7: the answer to the second check's Flag 2 now points to these sections.
+- Open 8: 12.9 now has a blank line before it.
+- Open 9: no change; the guide's Tabs text stays true.
+- The evidence passes with the evidence auditor's updated hand check (2026-12-06).
+
+After the third backward check, the owner asked (2026-12-06) for the folders of a CLEAR project to show what each is
+for, and chose their symbols from a sheet of options. 5.9 adds them: while the opened tree lists `clear/rules.md`,
+CLEAR's folders have folder icons of their own, chosen by the folder's path and then by its name, and every other
+folder keeps the plain folder icon. `ViewerWindowEntryPoint` gains `folderSymbol`, which gives a folder's symbol, so
+that the choice can be tested; the sidebar's use of it is a hand check.
+- Open question for Gate 1: a CLEAR project is told by `clear/rules.md` alone, so a folder opened inside one, such
+  as its `specs`, shows plain folder icons.
+- From the audit of 5.9: its tests check `folderSymbol` against the Examples, against an oracle on random trees and
+  with junk paths; the sidebar's use of it is a hand check, as the sidebar can't be read through the contract (a
+  contract gap the evidence auditor recorded). The auditor asked:
+  - whether `deltas` and `findings` match in any case: 5.9 now says in lower case only, as CLEAR names them. Only
+    "notes" matches in any case, as such folders are named freely;
+  - what `folderSymbol` gives for a path that isn't a folder of the tree: the path's symbol, as the contract says.
+    The sidebar asks only for its own folders;
+  - where `clear/rules.md` must be: at the tree's top, as listed. A `rules.md` deeper down, or `clear` without it,
+    doesn't make a CLEAR project, as its tests pin.
+- The evidence passes with the evidence auditor's new tests and hand check (2026-12-06).
+
+After that, the owner asked (2026-12-06) for a click on a folder to show what the folder holds: it left the file
+shown before. In a CLEAR project, the page first says what the folder is for; in any project, it lists the folder's
+files, each with a brief summary, and each name opens its file. The owner chose (2026-12-06):
+- the summary: the opening sentences of the file's first paragraph, after its title and front matter, up to about
+  200 characters, by the same rule for every file (14.3);
+- that the folders inside are listed too, after the files, each linked, with a line about it (14.4).
+
+Requirement 14 adds the folder pages. As a folder is now something a tab can show, four clauses are superseded:
+- 5.3 by 5.10: selecting a folder shows its page, where it changed nothing;
+- 5.4 by 5.11: a link can lead to a folder, as a page's links do;
+- 5.7 by 5.12: the detail pane asks for a file only while neither a file nor a folder is selected;
+- 6.2 by 6.3: the subtitle is the path of the current tab's file or folder.
+
+5.8 still cites 5.3 for how a file is shown, which 5.10 keeps as it was. 10.1–10.5, 10.8 and 12.6, added in this
+change, now say "file or folder" where a tab can show either, and cite the new clauses: 10.4's Example of
+`openInNewTab("specs")` changing nothing now opens the folder's page in a new tab.
+
+Contract:
+- `ViewerDetail` gains `.folder(ViewerFolderPage)`: the folder's path, what it is for, and its entries
+  (`ViewerFolderEntry`: name, path, whether it is a folder, and its line).
+- `ViewerWindowEntryPoint` gains `fileSummary` (14.3), `folderPurpose` (14.5) and `folderPageDocument` (14.2), so
+  that each rule can be tested on its own.
+- `selection`, `select`, `openLinkedFile`, `openInNewTab` and `openInNewTabFromDoubleClick` now take a folder's
+  path too.
+
+The page is a Markdown document shown in the tab's page (markdown-view), so it zooms, follows Dark Mode, finds with
+⌘F and follows links as a document does. No file is watched while it shows, and the Edit in Markdown Studio button
+is dimmed, as no file is shown (8.1).
+- Open question for Gate 1: the page is made when it is shown, and not again while it shows. A change to a file's
+  text shows on the page when the folder is shown again; a file added or removed shows only once the folder is
+  opened again, as in the sidebar (5.8).
+- Open question for Gate 1: on a CLEAR project's folders, the page's first paragraph is the app's own text about
+  CLEAR (14.5), not read from the project, so it stays the same in every CLEAR project.
+- From the audit of Requirement 14: the tests of 5.3, 5.4, 5.7 and 6.2 now cite 5.10, 5.11, 5.12 and 6.3 and cover
+  folders, as do those of 10.2–10.5 and 10.8; new tests check 14.1–14.5 against their Examples, against oracles and
+  on random trees. Which links a page follows, and its zoom, Dark Mode and find, are a hand check (14.2), as is the
+  sidebar selecting a folder's row (5.10): the contract can read neither (contract gaps the evidence auditor
+  recorded). The auditor asked:
+  - how a page's items are separated: by one line break, as a tight list, as 14.2's Examples show; and whether a
+    percent-encoding is in capitals: yes, as `%5B` is;
+  - whether the start-of-line escapes apply to what the folder is for: yes, as 14.2 says of both;
+  - where a long first sentence is cut: 14.3 now says at its last space within its first 200 characters, as its
+    Example has it, and how it is cut with no space there, with Examples. A character is one as a person reads it
+    (a Swift `Character`);
+  - whether `&nbsp;` is white space: 14.3 now says no-break spaces are, and that a first line `---` with no line
+    closing it is a thematic break, each with an Example;
+  - whether 14.4's "the first sentence of what it is for" is the sentence 14.5 lists: yes.
+- The evidence found a code span inside a link's text summarized as plain text: Foundation keeps no mark of a code
+  span or emphasis inside a link, as with an image inside one. A link is now replaced by its text before the text
+  is parsed, outside code spans and backslash escapes, which images now skip too.
+- The evidence passes with the evidence auditor's new and updated tests and hand checks (2026-12-06).

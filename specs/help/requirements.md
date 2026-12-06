@@ -24,21 +24,22 @@ search), THE Version_History (the Version History window and page).
 ### Requirement 1: The Help menu
 
 - [1.1] THE Help_Menu SHALL replace the standard Help menu with, in order: "CLEARView Guide" (⌘?), "Markdown Syntax
-  Reference", "Keyboard Shortcuts", a divider, and "Version History".
+  Reference", "Keyboard Shortcuts", a divider, "What is CLEAR?" and "Version History".
   - Must not: keep the standard "CLEARView Help" item, which has no help book behind it.
-  - Example: `HelpMenuItem.allCases.map(\.title)` → the four titles above, in order; only `.guide` has a key
+  - Example: `HelpMenuItem.allCases.map(\.title)` → the five titles above, in order; only `.guide` has a key
     equivalent ("?").
   - Example: in the running app, the Help menu shows these items, and ⌘? opens the guide. (Checked by hand in the
     running app.)
   - Decided: 2026-12-05. As in Markdown Studio (its help). The owner asked (2026-12-05) for full Help menu guides
     like Markdown Studio's, with a version history.
 
-- [1.2] WHEN CLEARView Guide, Markdown Syntax Reference or Keyboard Shortcuts is chosen, THE Help_Menu SHALL select
-  the guide section "welcome", "syntax" or "shortcuts" and open the guide window, or bring it to the front if it is
-  open.
+- [1.2] WHEN CLEARView Guide, Markdown Syntax Reference, Keyboard Shortcuts or What is CLEAR? is chosen, THE
+  Help_Menu SHALL select the guide section "welcome", "syntax", "shortcuts" or "what-is-clear" and open the guide
+  window, or bring it to the front if it is open.
   - Must not: open a second guide window.
   - Example: `HelpMenuItem.syntaxReference.sectionID` → "syntax"; `.keyboardShortcuts.sectionID` → "shortcuts";
-    `.guide.sectionID` → "welcome"; `.versionHistory.sectionID` → nil.
+    `.guide.sectionID` → "welcome"; `.whatIsCLEAR.sectionID` → "what-is-clear"; `.versionHistory.sectionID` →
+    nil.
   - Example: in the running app, with the guide open at "Links", choosing Keyboard Shortcuts shows Keyboard
     Shortcuts in the same window. (Checked by hand in the running app.)
 
@@ -77,9 +78,9 @@ search), THE Version_History (the Version History window and page).
     sidebar "The Sidebar" `sidebar.left`; tabs "Tabs" `rectangle.topthird.inset.filled`; windows "Windows"
     `macwindow.on.rectangle`; search "Searching the Project" `doc.text.magnifyingglass`; find "Finding in a Tab"
     `magnifyingglass`; view "Zoom & Dark Mode" `plus.magnifyingglass`; links-images "Links & Images" `link`;
-    updates "Live Updates" `arrow.clockwise`; editing "Editing in Markdown Studio" `square.and.pencil`; clear
-    "CLEAR Projects" `checkmark.seal`; shortcuts "Keyboard Shortcuts" `keyboard`; tips "Tips & Limitations"
-    `lightbulb`.
+    updates "Live Updates" `arrow.clockwise`; editing "Editing in Markdown Studio" `square.and.pencil`;
+    what-is-clear "What is CLEAR?" `questionmark.circle`; clear "CLEAR Projects" `checkmark.seal`; shortcuts
+    "Keyboard Shortcuts" `keyboard`; tips "Tips & Limitations" `lightbulb`.
   - "Markdown Syntax" (id "markdown"): syntax "Syntax Overview" `list.bullet.rectangle`; headings "Headings"
     `textformat.size`; paragraphs "Paragraphs & Line Breaks" `paragraphsign`; emphasis "Bold, Italic &
     Strikethrough" `bold.italic.underline`; lists "Lists & Checklists" `list.bullet`; links "Links" `link`; images
@@ -87,7 +88,7 @@ search), THE Version_History (the Version History window and page).
     tables "Tables" `tablecells`; rules "Horizontal Rules" `minus`; html "HTML" `curlybraces`; escaping "Escaping
     Characters" `textformat.abc`.
   - Must not: repeat a section id. Every section's Markdown starts with a "# " heading.
-  - Example: `guideChapters.map(\.id)` → ["app", "markdown"], with 14 and 13 sections.
+  - Example: `guideChapters.map(\.id)` → ["app", "markdown"], with 15 and 13 sections.
   - Example: `guideSection(id: "shortcuts")?.title` → "Keyboard Shortcuts"; `guideSection(id: "nope")` → nil;
     `guideSection(id: nil)` → nil.
 
@@ -97,6 +98,19 @@ search), THE Version_History (the Version History window and page).
   guide.
   - Example: the section's Markdown holds "⌘N", "⌘T", "⌘O", "⌘W", "⇧⌘W", "⇧⌘]", "⇧⌘[", "⌘F", "⌘G", "⇧⌘G",
     "⇧⌘F", "⌘+", "⌘−", "⌘0" and "⌘?".
+
+- [2.7] THE guide's What is CLEAR? section SHALL say what CLEAR is, then end with a bulleted list of two links to the
+  CLEAR site: its overview, `https://naimchoudhry.github.io/CLEAR-Principles/`, then its reference,
+  `https://naimchoudhry.github.io/CLEAR-Principles/CLEAR-Code-Principles.html`. They open in the default browser,
+  as any web link in a document does (markdown-view#4.2).
+  - Example: `guideSection(id: "what-is-clear")?.markdown` ends with a bulleted list of two items: a link whose
+    address is the overview's, as written above, then one whose address is the reference's.
+  - Example: in the running app, clicking either link opens its page in the default browser. (Checked by hand in
+    the running app.)
+  - Decided: 2026-12-06. The owner asked (2026-12-06) for the Help menu to explain what CLEAR is, and chose a guide
+    section with links to the site over a menu item that opens the site. The site's pages are self-contained web
+    pages with their own styles, scripts and drawings, which the guide's Markdown view keeps out
+    (web-content-safety), so they can't show in the guide as written.
 
 ### Requirement 3: Searching the guide
 

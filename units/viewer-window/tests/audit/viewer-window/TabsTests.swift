@@ -113,6 +113,32 @@ func tabLinkShowsInCurrent() async {
 }
 
 // clear-clause: viewer-window#10.2
+@Test("viewer-window#10.2: selecting a folder shows its page in the current tab")
+func tabSelectFolderShowsInCurrent() async {
+    let h = FullHarness()
+    await h.openTabs(files: ["a.md", "b.md", "specs/x.md"], ["a.md", "b.md"], current: 0)
+    guard let tree = h.tree else { Issue.record("instrument fault: no tree"); return }
+    await h.model.select("specs").value
+    #expect(h.tabsText == "[specs*, b.md]", "clause 10.2: expected the tabs [specs*, b.md], got \(h.tabsText)")
+    #expect(h.model.selection == "specs", "clause 10.2: expected selection specs, got \(describe(h.model.selection))")
+    let page = ViewerFolderPage(relativePath: "specs", purpose: nil, entries: FolderPageOracle.entries(ofFolder: "specs", in: tree))
+    #expect(h.model.detail == .folder(page), "clause 10.2: expected \(describe(ViewerDetail.folder(page))), got \(describe(h.model.detail))")
+    #expect(h.model.windowSubtitle == "specs", "clause 10.2: expected subtitle specs, got \(h.model.windowSubtitle)")
+    #expect(h.model.editButton == .disabled, "clause 10.2: expected the Edit button .disabled while a folder's page shows, got \(h.model.editButton)")
+}
+
+// clear-clause: viewer-window#10.2
+@Test("viewer-window#10.2: following a link to a folder shows its page in the current tab")
+func tabLinkFolderShowsInCurrent() async {
+    let h = FullHarness()
+    await h.openTabs(files: ["a.md", "b.md", "specs/x.md"], ["a.md", "b.md"], current: 1)
+    await h.model.openLinkedFile("specs").value
+    #expect(h.tabsText == "[a.md, specs*]", "clause 10.2: expected the tabs [a.md, specs*], got \(h.tabsText)")
+    if case .folder(let page) = h.model.detail { #expect(page.relativePath == "specs", "clause 10.2: expected the page of specs, got \(page.relativePath)") }
+    else { Issue.record("clause 10.2: expected .folder, got \(describe(h.model.detail))") }
+}
+
+// clear-clause: viewer-window#10.2
 @Test("viewer-window#10.2: each tab's detail is what its pane shows, as read when it was last current")
 func tabDetailPerTab() async {
     let h = FullHarness()
@@ -156,6 +182,19 @@ func tabNewTab() async {
     #expect(h.readCount("a.md") == reads + 1, "clause 10.3: expected the reader asked for a.md once more (\(reads + 1)), got \(h.readCount("a.md"))")
     #expect(h.model.detail == h.document("a.md"), "clause 10.3: expected a.md's text, got \(describe(h.model.detail))")
     #expect(Set(h.model.tabs.map(\.id)).count == 3, "clause 10.3: expected 3 distinct ids, got \(h.model.tabs.map(\.id))")
+}
+
+// clear-clause: viewer-window#10.3
+@Test("viewer-window#10.3: New Tab on a tab showing a folder's page adds a tab showing it, made again")
+func tabNewTabFolder() async {
+    let h = FullHarness()
+    await h.openTabs(files: ["a.md", "specs/x.md"], ["specs"], current: 0)
+    let reads = h.readCount("specs/x.md")
+    await h.model.newTab().value
+    #expect(h.tabsText == "[specs, specs*]", "clause 10.3: expected the tabs [specs, specs*], got \(h.tabsText)")
+    if case .folder(let page) = h.model.detail { #expect(page.relativePath == "specs", "clause 10.3: expected the page of specs, got \(page.relativePath)") }
+    else { Issue.record("clause 10.3: expected the new tab's detail .folder, got \(describe(h.model.detail))") }
+    #expect(h.readCount("specs/x.md") > reads, "clause 10.3: expected the page made again (specs/x.md read again), reads \(reads) then \(h.readCount("specs/x.md"))")
 }
 
 // clear-clause: viewer-window#10.3
@@ -219,13 +258,35 @@ func tabDoubleClickWithoutSelect() async {
 }
 
 // clear-clause: viewer-window#10.4
-@Test("viewer-window#10.4: opening a folder or an unlisted path in a new tab changes nothing")
+@Test("viewer-window#10.4: opening a folder in a new tab adds a tab showing its page after the current one")
+func tabOpenFolderInNewTab() async {
+    let h = FullHarness()
+    await h.openTabs(files: ["a.md", "specs/x.md"], ["a.md"], current: 0)
+    await h.model.openInNewTab("specs").value
+    #expect(h.tabsText == "[a.md, specs*]", "clause 10.4: expected the tabs [a.md, specs*], got \(h.tabsText)")
+    if case .folder(let page) = h.model.detail { #expect(page.relativePath == "specs", "clause 10.4: expected the page of specs, got \(page.relativePath)") }
+    else { Issue.record("clause 10.4: expected .folder, got \(describe(h.model.detail))") }
+}
+
+// clear-clause: viewer-window#10.4
+@Test("viewer-window#10.4: a double-click on a folder opens its page in a new tab, and the tab that was current shows its earlier file again")
+func tabDoubleClickFolder() async {
+    let h = FullHarness()
+    await h.openTabs(files: ["a.md", "specs/x.md"], ["a.md"], current: 0)
+    await h.model.select("specs").value
+    await h.model.openInNewTabFromDoubleClick("specs").value
+    #expect(h.tabsText == "[a.md, specs*]", "clause 10.4: expected the tabs [a.md, specs*], got \(h.tabsText)")
+    #expect(h.model.tabs.first?.detail == h.document("a.md"), "clause 10.4: expected the first tab to show a.md's text again, got \(describe(h.model.tabs.first?.detail))")
+}
+
+// clear-clause: viewer-window#10.4
+@Test("viewer-window#10.4: opening an unlisted path in a new tab changes nothing")
 func tabOpenInNewTabUnlisted() async {
     let h = FullHarness()
     await h.openTabs(files: ["a.md", "specs/x.md"], ["a.md"], current: 0)
     let idsBefore = h.model.tabs.map(\.id)
     let detailBefore = h.model.detail
-    for path in ["specs", "nope.md"] {
+    for path in ["nope.md", "nope", "specs/zzz", ""] {
         await h.model.openInNewTab(path).value
         #expect(h.tabsText == "[a.md*]", "clause 10.4: openInNewTab(\"\(path)\"): expected the tabs [a.md*], got \(h.tabsText)")
         #expect(h.model.tabs.map(\.id) == idsBefore, "clause 10.4: openInNewTab(\"\(path)\"): expected the ids \(idsBefore), got \(h.model.tabs.map(\.id))")
@@ -235,8 +296,8 @@ func tabOpenInNewTabUnlisted() async {
 
 // clear-clause: viewer-window#10.4
 // clear-needs: app
-@Test("viewer-window#10.4: ⌘-click, double-click and Open in New Tab each open a file in a new tab",
-      .disabled("NOT RUN: needs app: in the running app, ⌘-clicking a file in the sidebar, double-clicking it, and choosing Open in New Tab from its shortcut menu each open it in a new tab"))
+@Test("viewer-window#10.4: ⌘-click, double-click and Open in New Tab each open a file or a folder in a new tab",
+      .disabled("NOT RUN: needs app: in the running app, ⌘-clicking a file in the sidebar, double-clicking it, and choosing Open in New Tab from its shortcut menu each open it in a new tab; ⌘-clicking a folder's row, double-clicking it, and choosing Open in New Tab from its shortcut menu each open the folder's page in a new tab, and the tab that was current keeps what it showed (after a double-click, what it showed before the click)"))
 func tabOpenInNewTabByHand() {}
 
 // clear-clause: viewer-window#10.5
@@ -254,6 +315,23 @@ func tabSelectTab() async {
     #expect(h.model.expandedFolders == ["clear", "specs", "specs/b"], "clause 10.5: expected folders {clear, specs, specs/b}, got \(h.model.expandedFolders)")
     #expect(h.readCount("specs/b/x.md") == reads + 1, "clause 10.5: expected the reader asked for specs/b/x.md once more (\(reads + 1)), got \(h.readCount("specs/b/x.md"))")
     #expect(await h.waitWatched(["/tmp/P/specs/b/x.md"], clause: "10.5"), "clause 10.5: expected to watch only /tmp/P/specs/b/x.md, got \(h.watcher.watchedPaths.sorted())")
+}
+
+// clear-clause: viewer-window#10.5
+@Test("viewer-window#10.5: making a folder's tab current makes its page again, opens the folders that hold it, and watches nothing")
+func tabSelectFolderTab() async {
+    let h = FullHarness()
+    await h.openTabs(files: ["a.md", "specs/b/x.md", "specs/b/y.md"], ["specs/b", "a.md"], current: 1)
+    h.model.setFolder("specs", expanded: false)
+    #expect(await h.waitWatched(["/tmp/P/a.md"], clause: "10.5"), "clause 10.5: instrument fault: expected to watch /tmp/P/a.md, got \(h.watcher.watchedPaths.sorted())")
+    let reads = h.readCount("specs/b/x.md")
+    await h.model.selectTab(h.tabID(0)).value
+    #expect(h.model.selection == "specs/b", "clause 10.5: expected selection specs/b, got \(describe(h.model.selection))")
+    #expect(h.model.expandedFolders.contains("specs"), "clause 10.5: expected specs open (it holds specs/b), got \(h.model.expandedFolders)")
+    if case .folder(let page) = h.model.detail { #expect(page.relativePath == "specs/b", "clause 10.5: expected the page of specs/b, got \(page.relativePath)") }
+    else { Issue.record("clause 10.5: expected .folder, got \(describe(h.model.detail))") }
+    #expect(h.readCount("specs/b/x.md") > reads, "clause 10.5: expected the page made again (specs/b/x.md read again)")
+    #expect(await h.waitWatched([], clause: "10.5"), "clause 10.5: expected to watch nothing while a folder's page shows, got \(h.watcher.watchedPaths.sorted())")
 }
 
 // clear-clause: viewer-window#10.5
@@ -371,13 +449,13 @@ func tabNextOnlyTab() async {
 }
 
 // clear-clause: viewer-window#10.8
-@Test("viewer-window#10.8: a tab is titled with its file's path in the opened folder, and a tab showing no file No File")
+@Test("viewer-window#10.8: a tab is titled with the path of its file or folder in the opened folder, and a tab showing neither No File")
 func tabTitles() async {
     let h = FullHarness()
-    await h.openTabs(files: ["specs/a/requirements.md"], ["specs/a/requirements.md", nil], current: 0)
+    await h.openTabs(files: ["specs/a/requirements.md"], ["specs/a/requirements.md", "specs/a", nil], current: 0)
     let titles = h.model.tabs.map(\.title)
-    #expect(titles == ["specs/a/requirements.md", "No File"], "clause 10.8: expected titles [specs/a/requirements.md, No File], got \(titles)")
-    #expect(h.model.tabs.map(\.relativePath) == ["specs/a/requirements.md", nil], "clause 10.8: expected the tabs' files [specs/a/requirements.md, nil], got \(h.model.tabs.map(\.relativePath))")
+    #expect(titles == ["specs/a/requirements.md", "specs/a", "No File"], "clause 10.8: expected titles [specs/a/requirements.md, specs/a, No File], got \(titles)")
+    #expect(h.model.tabs.map(\.relativePath) == ["specs/a/requirements.md", "specs/a", nil], "clause 10.8: expected the tabs' paths [specs/a/requirements.md, specs/a, nil], got \(h.model.tabs.map(\.relativePath))")
 }
 
 // clear-clause: viewer-window#10.8
@@ -415,8 +493,8 @@ func tabMenuItems() {}
 
 // clear-clause: viewer-window#10.10
 // clear-needs: app
-@Test("viewer-window#10.10: the tab bar is drawn as macOS draws its own window tabs: capsules of one width filling the bar, the current one raised, a close button on the tab under the pointer, a round + at the end",
-      .disabled("NOT RUN: needs app: with two tabs, the tab bar sits above the detail pane below the toolbar, and looks like the tabs of a macOS window tab bar (Markdown Studio's, for comparison); each tab is a capsule with its title in the middle; the tabs are all one width and together fill the bar up to the + button; the current tab is raised with its title in the primary colour; each other tab is outlined and faintly filled, more so under the pointer, with its title in the secondary colour; the close button shows at the start of the tab under the pointer, and on no other tab; with one tab no close button shows; a round + button is at the end of the bar, raised as the current tab is, reacts visibly while pressed, and adds a tab; clicking the other tab makes it current; a tab's help tag is its file's path"))
+@Test("viewer-window#10.10: the tab bar is drawn in flat colours as macOS draws its own window tabs: tabs on one grey capsule track with a hairline edge, every title primary, the current tab a white pill, the others the track's grey, a round grey + with a hairline edge at the end",
+      .disabled("NOT RUN: needs app: open a folder and make three tabs, the first current. The tab bar sits above the detail pane, below the toolbar, and looks like a macOS window tab bar (Markdown Studio's, for comparison), in flat colours with no glass anywhere. The tabs sit side by side on one grey capsule-shaped track with a hairline edge, each with its title in the middle, all one width and together filling the track up to the + button. All three titles are in the same primary colour (black in Light Mode), the current tab's and the others' alike. The current tab is a white pill on the track (in Dark Mode a lighter grey pill with a bright rim); the other two are the track's grey, with a thin line between them, and no line touches the current tab or the tab under the pointer. Moving the pointer over another tab puts a darker pill behind it. The close button shows at the start of the tab under the pointer and on no other tab, and with one tab no close button shows. At the end of the track is a round grey + button with a hairline edge as the track has; its + is in the secondary colour; under the pointer the button darkens and its + turns to the primary colour; while pressed it darkens more; clicking it adds a tab. Clicking another tab makes it current. A tab's help tag is its file's path. The close button's × is in the colour of the + (the secondary colour)."))
 func tabBarLook() {}
 
 // clear-clause: viewer-window#10.5
@@ -472,7 +550,9 @@ func tabModelProperty() async {
     for round in 0..<100 {
         let h = FullHarness()
         let tree = await h.openFolder(files: TreeGenerator.randomFiles(&rng))
-        let listed = TreeOracle.allFiles(tree.items).map(\.relativePath)
+        let files = TreeOracle.allFiles(tree.items).map(\.relativePath)
+        let folders = Set(TreeOracle.allFolders(tree.items))
+        let listed = files + folders.sorted()
         var oracle = TabListOracle(first: TreeOracle.first(in: tree.items)?.relativePath, listed: Set(listed))
         var tokenToID: [Int: Int] = [:]
         var retired: Set<Int> = []
@@ -493,7 +573,11 @@ func tabModelProperty() async {
                     tokenToID[expected.token] = tab.id
                 }
                 #expect(tab.title == TabListOracle.title(of: expected.file), "clause 10.8: \(note): expected the title \(TabListOracle.title(of: expected.file)), got \(tab.title)")
-                let detail: ViewerDetail = expected.file.map { h.document($0) } ?? .message(ViewerOracle.noFileSelected)
+                let detail: ViewerDetail = expected.file.map { file in
+                    folders.contains(file)
+                        ? .folder(ViewerFolderPage(relativePath: file, purpose: nil, entries: FolderPageOracle.entries(ofFolder: file, in: tree)))
+                        : h.document(file)
+                } ?? .message(ViewerOracle.noFileSelected)
                 #expect(tab.detail == detail, "clause 10.2: \(note): expected the tab's detail \(describe(detail)), got \(describe(tab.detail))")
             }
             retired.formUnion(tokenToID.values.filter { !live.contains($0) })
@@ -505,13 +589,13 @@ func tabModelProperty() async {
                     #expect(h.model.expandedFolders.contains(folder), "clause 10.5: \(note): expected the folder \(folder) open, folders \(h.model.expandedFolders)")
                 }
             }
-            let watched: Set<String> = oracle.currentFile.map { [h.fileURL($0).path] } ?? []
+            let watched: Set<String> = oracle.currentFile.map { folders.contains($0) ? [] : [h.fileURL($0).path] } ?? []
             await h.waitWatched(watched, clause: "10.5")
         }
         await check(0, expectSwitch: false)
         for step in 1...8 {
             let others = oracle.tabs.indices.filter { $0 != oracle.current }
-            var choices: [TabOp] = [.select(nil), .selectUnlisted(["specs", "nope.md", ""].randomElement(using: &rng)!), .next, .previous]
+            var choices: [TabOp] = [.select(nil), .selectUnlisted(["nope", "nope.md", ""].randomElement(using: &rng)!), .next, .previous]
             if let f = listed.randomElement(using: &rng) {
                 choices += [.select(f), .link(f), .openInNewTab(f), .doubleClick(f)]
             }
@@ -552,7 +636,7 @@ func tabFuzz() async {
     for round in 0..<100 {
         let h = FullHarness()
         let tree = await h.openFolder(files: TreeGenerator.randomFiles(&rng))
-        let listed = TreeOracle.allFiles(tree.items).map(\.relativePath)
+        let listed = TreeOracle.allFiles(tree.items).map(\.relativePath) + TreeOracle.allFolders(tree.items)
         var everSeen: [Int] = h.model.tabs.map(\.id)
         for step in 0..<12 {
             let path = Bool.random(using: &rng) ? junk.randomElement(using: &rng)! : listed.randomElement(using: &rng)!
@@ -573,7 +657,7 @@ func tabFuzz() async {
             #expect(!tabs.isEmpty, "clause 10.1: \(note): expected at least one tab while a folder is open")
             #expect(Set(tabs.map(\.id)).count == tabs.count, "clause 10.1: \(note): expected distinct ids, got \(tabs.map(\.id))")
             #expect(tabs.contains { $0.id == h.model.currentTabID }, "clause 10.2: \(note): expected the current tab among the tabs, got \(describe(h.model.currentTabID))")
-            #expect(tabs.allSatisfy { $0.relativePath == nil || listed.contains($0.relativePath!) }, "clause 10.1: \(note): expected every tab to show a listed file or none")
+            #expect(tabs.allSatisfy { $0.relativePath == nil || listed.contains($0.relativePath!) }, "clause 10.1: \(note): expected every tab to show a listed file or folder, or none")
             #expect(h.model.selection == tabs.first { $0.id == h.model.currentTabID }?.relativePath, "clause 10.2: \(note): expected the selection to be the current tab's file, got \(describe(h.model.selection))")
             everSeen += tabs.map(\.id)
         }

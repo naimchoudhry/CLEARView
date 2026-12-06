@@ -6,9 +6,9 @@
 // clear-implements: viewer-window#3.4
 // clear-implements: viewer-window#3.6
 // clear-implements: viewer-window#3.7
-// clear-implements: viewer-window#5.4
+// clear-implements: viewer-window#5.11
 // clear-implements: viewer-window#6.1
-// clear-implements: viewer-window#6.2
+// clear-implements: viewer-window#6.3
 // clear-implements: viewer-window#7.4
 // clear-implements: viewer-window#8.1
 // clear-implements: viewer-window#8.2
@@ -25,6 +25,7 @@
 // clear-implements: viewer-window#13.7
 // clear-implements: viewer-window#13.8
 // clear-implements: viewer-window#13.10
+// clear-implements: viewer-window#14.2
 import AppKit
 import MarkdownViewContract
 import ProjectFilesContract
@@ -185,25 +186,32 @@ private struct ViewerDetailArea: View {
     }
 }
 
-/// A tab's pane: its document in its own page, or a message.
+/// A tab's pane: its document, or its folder's page, in its own page, or a message. A file and a folder's page share
+/// the page, as a tab moves from one to the other.
 private struct ViewerTabPane: View {
     let tab: ViewerTab
     let model: any ViewerModeling
     let documentView: ViewerDocumentViewMaker
 
     var body: some View {
-        switch tab.detail {
-        case .document(let document):
-            if case .open(let tree) = model.state {
-                let id = tab.id
-                documentView(ViewerDocumentRequest(
-                    document: document, root: tree.root,
-                    onOpenLocalFile: { path in model.openLinkedFile(path) },
-                    onFinderReady: { page in model.pageDidLoad(page, inTab: id) },
-                    onFindResult: { result in model.pageDidFind(result, inTab: id) }))
-            }
-        case .message(let message):
+        if let document, case .open(let tree) = model.state {
+            let id = tab.id
+            documentView(ViewerDocumentRequest(
+                document: document, root: tree.root,
+                onOpenLocalFile: { path in model.openLinkedFile(path) },
+                onFinderReady: { page in model.pageDidLoad(page, inTab: id) },
+                onFindResult: { result in model.pageDidFind(result, inTab: id) }))
+        } else if case .message(let message) = tab.detail {
             ViewerMessageView(message: message, model: model)
+        }
+    }
+
+    /// The document the page shows: the file's, or the folder's page as Markdown (14.2).
+    private var document: MarkdownDocument? {
+        switch tab.detail {
+        case .document(let document): document
+        case .folder(let page): ViewerFolderPageMarkdown.document(for: page)
+        case .message: nil
         }
     }
 }

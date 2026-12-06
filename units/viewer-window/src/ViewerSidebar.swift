@@ -1,6 +1,7 @@
 // clear-implements: viewer-window#5.1
 // clear-implements: viewer-window#5.2
-// clear-implements: viewer-window#5.3
+// clear-implements: viewer-window#5.9
+// clear-implements: viewer-window#5.10
 // clear-implements: viewer-window#10.4
 // clear-implements: viewer-window#10.5
 // clear-implements: viewer-window#12.1
@@ -8,6 +9,7 @@
 // clear-implements: viewer-window#12.3
 // clear-implements: viewer-window#12.5
 // clear-implements: viewer-window#12.6
+// clear-implements: viewer-window#12.9
 import AppKit
 import ProjectFilesContract
 import SwiftUI
@@ -60,20 +62,21 @@ private struct SidebarSectionPicker: View {
     }
 }
 
-/// The opened tree under a heading with the project's name. A click shows a file in the current tab; a ⌘-click, a
-/// double-click or Open in New Tab opens it in a new tab.
+/// The opened tree under a heading with the project's name. A click shows a file, or a folder's page, in the current
+/// tab; a ⌘-click, a double-click or Open in New Tab opens it in a new tab.
 private struct ViewerFileList: View {
     let model: any ViewerModeling
-    /// The file the last plain click showed, and when: a double-click's first click.
+    /// The file or folder the last plain click showed, and when: a double-click's first click.
     @State private var lastClick: (path: String, time: Date)?
 
     var body: some View {
         ScrollViewReader { proxy in
             List(selection: selection) {
                 if let tree = openTree {
+                    let isCLEARProject = ViewerFolderSymbol.isCLEARProject(tree)
                     Section(tree.name) {
                         ForEach(tree.items) { item in
-                            ViewerSidebarRow(item: item, model: model)
+                            ViewerSidebarRow(item: item, isCLEARProject: isCLEARProject, model: model)
                         }
                     }
                 }
@@ -121,6 +124,8 @@ private struct ViewerFileList: View {
 
 private struct ViewerSidebarRow: View {
     let item: ProjectItem
+    /// Whether the opened tree is a CLEAR project's, whose folders have symbols of their own.
+    let isCLEARProject: Bool
     let model: any ViewerModeling
 
     var body: some View {
@@ -132,12 +137,45 @@ private struct ViewerSidebarRow: View {
             DisclosureGroup(isExpanded: Binding(get: { model.expandedFolders.contains(folder.relativePath) },
                                                 set: { model.setFolder(folder.relativePath, expanded: $0) })) {
                 ForEach(folder.items) { item in
-                    ViewerSidebarRow(item: item, model: model)
+                    ViewerSidebarRow(item: item, isCLEARProject: isCLEARProject, model: model)
                 }
             } label: {
-                Label(folder.name, systemImage: "folder")
+                Label {
+                    Text(folder.name)
+                } icon: {
+                    // Each symbol takes the plain folder symbol's room, as in Finder's sidebar, so a taller symbol
+                    // doesn't make its row taller than the others.
+                    Image(systemName: ViewerFolderSymbol.plain)
+                        .hidden()
+                        .overlay {
+                            Image(systemName: ViewerFolderSymbol.symbol(of: folder.relativePath,
+                                                                        isCLEARProject: isCLEARProject))
+                        }
+                }
+                .tag(folder.relativePath)
             }
         }
+    }
+}
+
+/// Each folder's symbol in the sidebar. In a CLEAR project, CLEAR's folders have symbols of their own, by the kind
+/// of folder each is (`ViewerFolderKind`); every other folder has the plain folder symbol.
+enum ViewerFolderSymbol {
+    static let plain = "folder"
+
+    /// A CLEAR project's tree lists its rules, `clear/rules.md`.
+    static func isCLEARProject(_ tree: ProjectTree) -> Bool {
+        tree.items.contains { item in
+            guard case .folder(let folder) = item, folder.relativePath == "clear" else { return false }
+            return folder.items.contains { item in
+                if case .file(let file) = item { file.relativePath == "clear/rules.md" } else { false }
+            }
+        }
+    }
+
+    static func symbol(of relativePath: String, isCLEARProject: Bool) -> String {
+        guard isCLEARProject else { return plain }
+        return ViewerFolderKind.of(relativePath)?.symbol ?? plain
     }
 }
 
@@ -147,6 +185,14 @@ private struct ProjectSearchSection: View {
     let model: any ViewerModeling
     @FocusState private var isFieldFocused: Bool
     @State private var clickedRow: ResultRow?
+    /// The results' rows, made again only when the results change.
+    @State private var resultItems: [ResultItem]
+
+    init(model: any ViewerModeling) {
+        self.model = model
+        // The section shows the results it appears with at once, rather than an empty list for its first render.
+        _resultItems = State(initialValue: ResultItem.items(of: model.projectSearchResults))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -165,20 +211,17 @@ private struct ProjectSearchSection: View {
                     .padding(.horizontal, 12)
             }
             List(selection: $clickedRow) {
-                ForEach(model.projectSearchResults) { result in
-                    ResultFileRow(result: result)
-                        .tag(ResultRow(path: result.file.relativePath, line: nil))
-                    ForEach(result.lines, id: \.number) { line in
-                        ResultLineRow(line: line)
-                            .tag(ResultRow(path: result.file.relativePath, line: line.number))
-                    }
+                ForEach(resultItems) { item in
+                    ResultItemRow(item: item)
+                        .tag(item.id)
                 }
             }
             .listStyle(.sidebar)
             .onChange(of: clickedRow) { _, row in
                 if let row { model.openSearchResult(row.path, line: row.line) }
             }
-            .onChange(of: model.projectSearchResults) {
+            .onChange(of: model.projectSearchResults) { _, results in
+                resultItems = ResultItem.items(of: results)
                 clickedRow = nil
             }
         }
@@ -230,6 +273,44 @@ private struct ProjectSearchSection: View {
 private struct ResultRow: Hashable {
     let path: String
     let line: Int?
+}
+
+/// A row of the results: a file, or one of its lines.
+private struct ResultItem: Identifiable {
+    enum Content {
+        case file(ProjectSearchFileResult)
+        case line(ProjectSearchLine)
+    }
+
+    /// The file's path and the line's number. Line numbers alone repeat from file to file, and rows sharing an
+    /// identity showed one file's lines under another.
+    let id: ResultRow
+    let content: Content
+
+    /// Each file, followed by its lines.
+    static func items(of results: [ProjectSearchFileResult]) -> [ResultItem] {
+        results.flatMap { result in
+            let path = result.file.relativePath
+            return [ResultItem(id: ResultRow(path: path, line: nil), content: .file(result))]
+                + result.lines.map { ResultItem(id: ResultRow(path: path, line: $0.number), content: .line($0)) }
+        }
+    }
+}
+
+/// A result's row: one view, whichever it shows, so the list can identify its rows from their items alone.
+private struct ResultItemRow: View {
+    let item: ResultItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch item.content {
+            case .file(let result):
+                ResultFileRow(result: result)
+            case .line(let line):
+                ResultLineRow(line: line)
+            }
+        }
+    }
 }
 
 /// A file holding matches: its name, its folder's path and how many matches it holds.

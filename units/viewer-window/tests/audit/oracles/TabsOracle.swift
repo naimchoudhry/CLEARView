@@ -19,7 +19,7 @@ nonisolated struct TabListOracle {
 
     var currentFile: String? { tabs[current].file }
 
-    /// 10.2: a click on a listed file, or on nothing, and a link followed to a listed file.
+    /// 10.2: a click on a listed file or folder, or on nothing, and a link followed to a listed file or folder.
     mutating func select(_ file: String?) {
         if let file { guard listed.contains(file) else { return } }
         tabs[current].file = file
@@ -59,7 +59,7 @@ nonisolated struct TabListOracle {
         "[" + tabs.enumerated().map { ($1.file ?? "-") + ($0 == current ? "*" : "") }.joined(separator: ", ") + "]"
     }
 
-    /// 10.8: the file's path in the opened folder, or "No File".
+    /// 10.8: the path of the file or folder in the opened folder, or "No File".
     static func title(of file: String?) -> String { file ?? "No File" }
 
     private mutating func take() -> Int { defer { nextToken += 1 }; return nextToken }

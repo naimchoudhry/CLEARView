@@ -1,6 +1,7 @@
 // clear-implements: help#2.3
 // clear-implements: help#2.5
 // clear-implements: help#2.6
+// clear-implements: help#2.7
 import Foundation
 import HelpContract
 
@@ -16,8 +17,8 @@ enum GuideContent {
 
     static let chapters: [GuideChapter] = [
         GuideChapter(id: "app", title: "Using CLEARView", sections: [
-            welcome, opening, sidebar, tabs, windows, search, find, view, linksImages, updates, editing, clear,
-            shortcuts, tips,
+            welcome, opening, sidebar, tabs, windows, search, find, view, linksImages, updates, editing, whatIsCLEAR,
+            clear, shortcuts, tips,
         ]),
         GuideChapter(id: "markdown", title: "Markdown Syntax", sections: [
             syntax, headings, paragraphs, emphasis, lists, links, images, code, quotes, tables, rules, html, escaping,
@@ -45,6 +46,7 @@ enum GuideContent {
 
     - **The Sidebar** and **Tabs** explain how to move around a project.
     - **Searching the Project** and **Finding in a Tab** cover the two searches.
+    - **What is CLEAR?** explains the way of building software that CLEARView is made for.
     - **Markdown Syntax** (in the sidebar) is a complete reference, with examples.
 
     > Tip: press ⌘? at any time to open this guide, or use the search field in its sidebar to find a topic.
@@ -96,10 +98,27 @@ enum GuideContent {
     ## Moving around the files
 
     - Open and close a folder with its disclosure triangle. Folders inside it stay as you left them.
-    - **Click** a file to show it in the current tab.
-    - **⌘-click** a file, **double-click** it, or Control-click it and choose **Open in New Tab**, to show it in a new tab. See **Tabs**.
+    - **Click** a file to show it in the current tab, or a folder to show its page there.
+    - **⌘-click** a file or folder, **double-click** it, or Control-click it and choose **Open in New Tab**, to show it in a new tab. See **Tabs**.
 
-    The file in the current tab is highlighted. When you switch tabs, the highlight moves to that tab's file, and the folders that hold it open so you can see it. The other folders stay as they are.
+    The file or folder in the current tab is highlighted. When you switch tabs, the highlight moves to that tab's file or folder, and the folders that hold it open so you can see it. The other folders stay as they are.
+
+    ## Folder pages
+
+    Click a folder to see what it holds. Its page lists the folder's files, each with the opening sentences of its first paragraph, then the folders inside it, each with a line from its README, or else a count of what it holds. Click a name on the page to show that file or folder.
+
+    In a CLEAR project, a folder's page first says what the folder is for. See **CLEAR Projects**.
+
+    ## CLEAR projects
+
+    When the folder is a CLEAR project, one with a `clear/rules.md` file, CLEAR's own folders have icons that show what they're for:
+
+    - `clear`, the rules: a seal with a check mark. Its `roles`: two people.
+    - `docs`: a book. Any folder whose name ends in "notes": a note.
+    - `specs`: stacked layers. Each spec in it: a clipboard. `specs/policies`: a shield.
+    - Each `deltas` folder: a triangle, the Greek letter delta. Each `findings` folder: a magnifying glass.
+
+    Every other folder has the plain folder icon.
 
     ## Showing and hiding the sidebar
 
@@ -111,7 +130,7 @@ enum GuideContent {
 
     Each window can have several files open at once, each in a tab of its own. The tab bar sits above the document, and looks like macOS's own window tabs.
 
-    Each tab shows its file's path in the folder, as much of it as fits, so tabs on files of the same name in different folders can be told apart. Hold the pointer over a tab to see the whole path.
+    Each tab shows the path of its file, or of its folder for a folder's page, as much of it as fits, so tabs on files of the same name in different folders can be told apart. Hold the pointer over a tab to see the whole path.
 
     ## Opening tabs
 
@@ -119,7 +138,7 @@ enum GuideContent {
     - **⌘-click** or **double-click** a file in the sidebar, or Control-click it and choose **Open in New Tab**, to open it in a new tab.
     - The **+** button at the end of the tab bar does what New Tab does.
 
-    A click in the sidebar, or on a link to another file, always shows the file in the current tab.
+    A click in the sidebar, or on a link to another file or a folder, always shows it in the current tab.
 
     ## Moving between tabs
 
@@ -286,10 +305,54 @@ enum GuideContent {
     The button is dimmed while no file is shown, and hidden while Markdown Studio isn't installed. If Markdown Studio can't open the file, CLEARView says why.
     """#)
 
+    static let whatIsCLEAR = GuideSection(id: GuideSectionID.whatIsCLEAR, title: "What is CLEAR?", symbol: "questionmark.circle", markdown: #"""
+    # What is CLEAR?
+
+    CLEAR is a way of building software that AI agents write and maintain. When agents write the code, nobody reads every line, so the question changes from "is this code well made?" to "who decided what it must do, and who checked that it does?" CLEAR answers with a record kept beside the code: people approve what the code must do, an independent auditor checks that it does, and every decision stays in the project long after the chat that made it is gone.
+
+    ## Five principles
+
+    CLEAR is named after its five principles:
+
+    - **Clause-anchored contracts.** Each feature has a spec of numbered clauses, such as `[2.4]`, written once in a form that people can approve and tools can check. A clause's ID is never renumbered or reused: a removed clause leaves a one-line tombstone.
+    - **Ledgered change.** A clause changes only through a delta: one file per change, saying why it was made and which clauses it adds, supersedes or retires. The deltas are the spec's history.
+    - **Explicit, local units.** Each feature's contract, code and tests live in one folder, so a change loads that folder, not the whole codebase.
+    - **Audited independently.** An auditor writes the tests from the clauses alone, without seeing the code, so the tests can't share its mistakes. A backward check then flags anything a change does that no clause asks for.
+    - **Regenerable, not repaired.** The code is disposable, like a compiler's output: any unit can be rebuilt from its clauses, contract and tests, which are what you keep.
+
+    ## How a change flows
+
+    1. A drafter writes the change as a delta, and a person approves what it asks for.
+    2. An auditor writes tests from the clauses, and a person checks that they would catch a broken clause.
+    3. A builder writes the code until the tests pass.
+    4. The auditor checks that the change does only what its clauses say, and a person reviews the result.
+
+    CI runs the tests, signs the report and records each approval, so no agent certifies its own work.
+
+    ## Reading a CLEAR project
+
+    CLEARView is made for reading CLEAR projects, whose specs, deltas and findings are Markdown files. **CLEAR Projects** says what each of CLEAR's folders is for, and clicking one in the sidebar shows its page.
+
+    ## Learn more
+
+    The CLEAR site tells the whole story. These links open in your web browser:
+
+    - [From SOLID to CLEAR](https://naimchoudhry.github.io/CLEAR-Principles/): an overview of the problems CLEAR solves, its five principles and how a change flows.
+    - [CLEAR Code Principles](https://naimchoudhry.github.io/CLEAR-Principles/CLEAR-Code-Principles.html): the full reference, with every rule.
+    """#)
+
     static let clear = GuideSection(id: "clear", title: "CLEAR Projects", symbol: "checkmark.seal", markdown: #"""
     # CLEAR Projects
 
-    CLEARView is made for reading projects built under CLEAR, where each feature has a spec of numbered clauses.
+    CLEARView is made for reading projects built under CLEAR, where each feature has a spec of numbered clauses. New to CLEAR? See **What is CLEAR?**
+
+    ## What each folder is for
+
+    Click one of CLEAR's folders to see its page. It starts by saying what the folder is for, then lists what it holds:
+
+    - `clear` explains the process: its rules, its roles and the process's own deltas.
+    - `specs` lists each spec with the start of its requirements, and a spec's page lists its `requirements.md`, `deltas` and `findings`.
+    - A `deltas` folder's page lists each change with the start of its reasons.
 
     ## Reading a spec
 

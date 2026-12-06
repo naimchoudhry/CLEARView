@@ -279,7 +279,7 @@ func earlierFirstFileReadNeverShown() async {
     #expect(h.model.detail == expected, "clause 3.5: expected \(describe(expected)), got \(describe(h.model.detail))")
 }
 
-// clear-clause: viewer-window#3.5, viewer-window#5.7
+// clear-clause: viewer-window#3.5, viewer-window#5.12
 @Test("viewer-window#3.5: a read held across select(nil) never replaces the No File Selected message")
 func readAcrossSelectNil() async {
     let h = Harness()
@@ -293,8 +293,8 @@ func readAcrossSelectNil() async {
     h.reader.gate.release(b)
     await task.value
     let expected = ViewerDetail.message(ViewerOracle.noFileSelected)
-    #expect(h.model.detail == expected, "clause 5.7: expected \(describe(expected)), got \(describe(h.model.detail))")
-    #expect(h.model.selection == nil, "clause 5.7: expected no selection, got \(describe(h.model.selection))")
+    #expect(h.model.detail == expected, "clause 5.12: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.model.selection == nil, "clause 5.12: expected no selection, got \(describe(h.model.selection))")
 }
 
 // clear-clause: viewer-window#4.1

@@ -1,10 +1,15 @@
 // clear-implements: viewer-window#2.1
+// clear-implements: viewer-window#5.9
 // clear-implements: viewer-window#8.1
 // clear-implements: viewer-window#8.4
 // clear-implements: viewer-window#9.1
 // clear-implements: viewer-window#10.8
 // clear-implements: viewer-window#12.4
+// clear-implements: viewer-window#14.2
+// clear-implements: viewer-window#14.3
+// clear-implements: viewer-window#14.5
 import Foundation
+import MarkdownViewContract
 import ProjectFilesContract
 import SwiftUI
 import UniformTypeIdentifiers
@@ -72,6 +77,22 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
 
     public static func tabTitleWidth(tabsWidth: Double, tabCount: Int) -> Double {
         ViewerTabTitle.width(tabsWidth: tabsWidth, tabCount: tabCount)
+    }
+
+    public static func folderSymbol(_ relativePath: String, in tree: ProjectTree) -> String {
+        ViewerFolderSymbol.symbol(of: relativePath, isCLEARProject: ViewerFolderSymbol.isCLEARProject(tree))
+    }
+
+    public static func fileSummary(_ text: String) -> String {
+        ViewerFileSummary.of(text)
+    }
+
+    public static func folderPurpose(_ relativePath: String, in tree: ProjectTree) -> String? {
+        ViewerFolderPurpose.of(relativePath, isCLEARProject: ViewerFolderSymbol.isCLEARProject(tree))
+    }
+
+    public static func folderPageDocument(_ page: ViewerFolderPage) -> MarkdownDocument {
+        ViewerFolderPageMarkdown.document(for: page)
     }
 }
 
