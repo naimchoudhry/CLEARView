@@ -1,0 +1,175 @@
+{
+  "spec": "view-options",
+  "tier": 3,
+  "clear": "0.3",
+  "command": "0.2.0",
+  "written_at": "2026-12-06T21:34:49Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "aec960d9f65655b6c0974d05709ef2a42f5b304a",
+  "fingerprints": {
+    "spec": "470d2e0b96b1",
+    "contract": "29072faf5216",
+    "evidence": "9e58a22d45a1",
+    "units": "259480406907",
+    "environment": "d1a00d2bc684"
+  },
+  "seed": 152544594502661,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "1.4",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "1.5",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "2.6",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "3.4",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 5,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "3.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "4.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "4.4",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    },
+    {
+      "id": "4.5",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+    }
+  ],
+  "findings": [
+    "CV-5.md"
+  ],
+  "verdict": "PASS",
+  "release": "ready"
+}
