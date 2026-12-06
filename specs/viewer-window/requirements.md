@@ -646,15 +646,19 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 sidebar's Search section.
 
 - [12.1] THE Viewer's sidebar SHALL have two sections: Files, the opened tree (Requirement 5), and Search, the
-  project search. A control at the top of the sidebar SHALL choose between them: a folder symbol with the help tag
-  "Files" and a magnifying glass with the help tag "Search", each named by its help tag for accessibility, the
-  chosen one marked selected. Each window SHALL start on Files.
+  project search. A control at the top of the sidebar SHALL choose between them, drawn as Xcode's navigator bar
+  draws its tools: one pill across the sidebar's width, of glass on macOS 26 and later, holding a folder symbol
+  with the help tag "Files" and a magnifying glass with the help tag "Search", each in the middle of its half of
+  the pill, the chosen one in the accent colour on a grey circle and the other in the primary colour. Each SHALL
+  be named by its help tag for accessibility, the chosen one marked selected. Each window SHALL start on Files.
   - Example: a new model → `sidebarMode` is `.files`; setting it to `.search` → `.search`, and the opened tree,
     the tabs and `expandedFolders` are unchanged.
-  - Example: in the running app, the sidebar's top shows the two symbols, the chosen one highlighted, as Xcode's
-    navigator does. (Checked by hand in the running app.)
+  - Example: in the running app, the sidebar's top shows one pill holding the two symbols, the folder in the
+    accent colour on a grey circle, as Xcode's navigator bar shows its tools; choosing Search moves the circle and
+    the accent colour to the magnifying glass. (Checked by hand in the running app.)
   - Decided: 2026-12-05. The owner asked (2026-12-05) for the sidebar to have two sections, as Xcode has: the
-    folder view, first, and a search across all files.
+    folder view, first, and a search across all files. The owner then asked (2026-12-06) for the two symbols in a
+    pill, as Xcode's navigator bar has its tools, and then for the chosen one in the accent colour.
 
 - [12.2] WHEN the user chooses Edit ▸ Find ▸ Find in Project… (⇧⌘F), THE Viewer SHALL show the sidebar's Search
   section, showing the sidebar if it is hidden, and give its search field keyboard focus.

@@ -314,3 +314,14 @@ is dimmed, as no file is shown (8.1).
   span or emphasis inside a link, as with an image inside one. A link is now replaced by its text before the text
   is parsed, outside code spans and backslash escapes, which images now skip too.
 - The evidence passes with the evidence auditor's new and updated tests and hand checks (2026-12-06).
+
+After that, the owner asked (2026-12-06) for the sidebar's top bar to look like Xcode's, with the folder and
+magnifying glass symbols in a pill, as Xcode's navigator bar has its tools, and then for the chosen symbol in the
+accent colour. 12.1, added in this change, now draws the control as that bar is drawn: one pill across the
+sidebar's width, of glass on macOS 26 and later, the two symbols side by side, each in the middle of its half, the
+chosen one in the accent colour, as before, on a grey circle, and the other in the primary colour where it was
+grey. The line under the control is gone, as Xcode has none. The choice itself, its help tags and its
+accessibility are unchanged.
+
+Expected radius: viewer-window (`ViewerSidebar`), 12.1's hand check, the guide's Sidebar section and
+`docs/hand-checks.md`.

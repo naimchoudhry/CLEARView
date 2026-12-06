@@ -33,7 +33,7 @@ enum VersionHistory {
 
     - **Windows:** File ▸ New Window (⌘N) opens another window, which asks for a folder straight away, so you can read several projects side by side.
     - **Tabs:** each window can have several files open at once. A click in the sidebar shows a file in the current tab; ⌘-click or double-click opens it in a new tab. File ▸ New Tab (⌘T), Close Tab (⌘W), and Window ▸ Show Next Tab (⇧⌘]) and Show Previous Tab (⇧⌘[). The sidebar highlights the current tab's file. Each tab shows as much of its file's path as fits, in a tab bar that looks like macOS's own window tabs.
-    - **Search the project:** the sidebar's new Search section finds text in every Markdown file in the folder, listing the files and lines that match as you type. Click a line to show it, highlighted. Edit ▸ Find ▸ Find in Project… (⇧⌘F).
+    - **Search the project:** the sidebar's new Search section finds text in every Markdown file in the folder, listing the files and lines that match as you type. Click a line to show it, highlighted. Edit ▸ Find ▸ Find in Project… (⇧⌘F). Files and Search sit in a pill at the top of the sidebar, as Xcode's navigator bar has its tools.
     - **Find in a tab:** ⌘F shows a find bar above the document. It highlights every match, and ⌘G and ⇧⌘G (or Return and ⇧Return) move between them.
     - Both searches offer Match Case, Regular Expression, and Contains, Starts With, Whole Word or Ends With.
     - **Zoom:** Zoom In and Zoom Out buttons in the toolbar, View ▸ Zoom In (⌘+), Zoom Out (⌘−) and Actual Size (⌘0), and pinch to zoom on the trackpad, from 70% to 300%. CLEARView remembers the zoom.

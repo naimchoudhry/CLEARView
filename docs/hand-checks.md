@@ -234,11 +234,18 @@ not a record: only your own check counts.
   row was 32 points tall. The window sat in the Stage Manager strip, so the symbols themselves were not seen there.
 
 **viewer-window#12.1: Files and Search**
-- Check: the top of the sidebar shows a folder symbol and a magnifying glass, the chosen one highlighted, as in
-  Xcode's navigator. Their help tags are "Files" and "Search", and VoiceOver reads them so, the chosen one as
-  selected. Each new window starts on Files.
-- Seen: the two symbols, named "Files" and "Search" in the accessibility tree, the folder one highlighted in each
-  new window. The help tags were not hovered.
+- Check: the top of the sidebar shows one pill across its width, as Xcode's navigator bar, of glass on macOS 26 and
+  later, holding a folder symbol and a magnifying glass, each in the middle of its half, the chosen one in the accent
+  colour (#D97757, or #E08A6D in Dark Mode) on a grey circle and the other black (white in Dark Mode). Choosing Search
+  moves the circle and the colour to the magnifying glass, and there is no line under the pill. Their help tags are
+  "Files" and "Search", and VoiceOver reads them so, the chosen one as selected. Each new window starts on Files.
+- Seen: in a test window given the app's accent colour, in light and Dark Mode, the pill across the sidebar's top,
+  the folder in the accent colour on a grey circle and the magnifying glass black (white in Dark Mode), then the
+  circle and the colour on the magnifying glass once Search was chosen, and no line under the pill. The window was
+  inactive, so the glass looked flat. In the installed app, the accessibility tree held two buttons, "Files" and
+  "Search", side by side across the sidebar's top, 168 points wide each. The window sat in the Stage Manager strip,
+  whose thumbnail showed the pill with a warm-coloured folder and a dark magnifying glass, too small to see more. The
+  help tags were not hovered.
 
 **viewer-window#12.2: Find in Project**
 - Check: hide the sidebar and press ⇧⌘F. The sidebar shows, on its Search section, with the cursor in its field.

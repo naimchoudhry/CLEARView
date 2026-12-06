@@ -22,7 +22,6 @@ struct ViewerSidebar: View {
     var body: some View {
         VStack(spacing: 0) {
             SidebarSectionPicker(mode: Binding(get: { model.sidebarMode }, set: { model.sidebarMode = $0 }))
-            Divider()
             switch model.sidebarMode {
             case .files:
                 ViewerFileList(model: model)
@@ -33,16 +32,25 @@ struct ViewerSidebar: View {
     }
 }
 
-/// Symbols for the two sections, as Xcode's navigator has them, the chosen one in the accent colour.
+/// Symbols for the two sections in one pill across the sidebar, as Xcode's navigator bar has its tools: each in the
+/// middle of its half, the chosen one in the accent colour on a grey circle, the other in the primary colour.
 private struct SidebarSectionPicker: View {
     @Binding var mode: ViewerSidebarMode
 
+    /// The grey circle behind the chosen symbol.
+    private static let chosen = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? .white.withAlphaComponent(0.12) : .black.withAlphaComponent(0.075)
+    })
+
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 0) {
             button(.files, symbol: "folder", help: "Files")
             button(.search, symbol: "magnifyingglass", help: "Search")
         }
-        .frame(maxWidth: .infinity)
+        .padding(2)
+        .modifier(SidebarSectionPill())
+        .padding(.horizontal, 8)
         .padding(.vertical, 6)
     }
 
@@ -51,14 +59,35 @@ private struct SidebarSectionPicker: View {
             mode = section
         } label: {
             Image(systemName: symbol)
-                .frame(width: 24, height: 20)
+                .font(.system(size: 15))
+                .frame(width: 26, height: 26)
+                .background {
+                    if mode == section {
+                        Circle().fill(Self.chosen)
+                    }
+                }
+                .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(mode == section ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        .buttonStyle(.plain)
+        .foregroundStyle(mode == section ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
         .help(help)
         .accessibilityLabel(help)
         .accessibilityAddTraits(mode == section ? .isSelected : [])
+    }
+}
+
+/// The pill behind the two symbols: glass on macOS 26 and later, as Xcode's navigator bar is, and before that the
+/// window's material with a hairline edge.
+private struct SidebarSectionPill: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.glassEffect(.regular, in: Capsule())
+        } else {
+            content
+                .background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.separator, lineWidth: 0.5))
+        }
     }
 }
 

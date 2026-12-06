@@ -21,7 +21,8 @@
   much of its file's path as fits, in a tab bar that looks like macOS's own window tabs, as in Markdown Studio: the
   current tab white, the others grey.
 - **Search the project.** The sidebar's new Search section finds text in every Markdown file in the folder, listing
-  the files and lines that match as you type. Click a line to show it, highlighted.
+  the files and lines that match as you type. Click a line to show it, highlighted. Files and Search sit in a pill
+  at the top of the sidebar, as Xcode's navigator bar has its tools.
 - **Find in a tab.** ⌘F shows a find bar above the document that highlights every match; ⌘G and ⇧⌘G move between
   them. Both searches offer Match Case, Regular Expression, and Contains, Starts With, Whole Word or Ends With.
 - **Zoom and Dark Mode.** Zoom buttons and a Dark Mode menu in the toolbar, as in Markdown Studio, the same commands
@@ -73,9 +74,11 @@
   double-click opens it in a new tab, and File ▸ New Tab (⌘T) opens another tab on the same file. Switching tabs
   highlights that tab's file in the sidebar, and each tab keeps its place in its file. Each tab shows its file's
   path, as much of it as fits, so two `requirements.md` tabs can be told apart.
-- **Search the project.** The sidebar has two sections, as in Xcode: Files and Search. Type in the Search section to
-  find text in every Markdown file in the project, as you type: each file that matches is listed with its matching
-  lines and the matches highlighted. Click a line to show the file in the current tab with that match picked out.
+- **Search the project.** The sidebar has two sections, as in Xcode: Files and Search, chosen with the two symbols in
+  the pill at its top, the chosen one in the accent colour on a grey circle, as in Xcode's navigator bar. Type in the
+  Search section to find text in every Markdown file in the project, as you type: each file that matches is listed
+  with its matching lines and the matches highlighted. Click a line to show the file in the current tab with that
+  match picked out.
 - **Find in a tab.** ⌘F shows a find bar above the document. Every match is highlighted, the result shows as "2 of
   5", and ⌘G and ⇧⌘G (or Return and ⇧Return) move between matches. The find bar keeps its search when the file
   changes.

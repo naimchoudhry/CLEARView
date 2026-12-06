@@ -90,7 +90,7 @@ enum GuideContent {
     static let sidebar = GuideSection(id: "sidebar", title: "The Sidebar", symbol: "sidebar.left", markdown: #"""
     # The Sidebar
 
-    The sidebar has two sections. Choose between them with the two symbols at its top, as in Xcode:
+    The sidebar has two sections. Choose between them with the two symbols in the pill at its top, as in Xcode's navigator bar. The chosen one is in the accent colour, on a grey circle.
 
     - **Files** (the folder symbol) lists the project's Markdown files. Each window starts here.
     - **Search** (the magnifying glass) searches the text of every file. See **Searching the Project**.

@@ -43,8 +43,8 @@ func psChooseSearch() async {
 
 // clear-clause: viewer-window#12.1
 // clear-needs: app
-@Test("viewer-window#12.1: the sidebar's top has a folder symbol (Files) and a magnifying glass (Search) with help tags",
-      .disabled("NOT RUN: needs app: the sidebar's top shows two symbols, the chosen one highlighted, as Xcode's navigator does; their help tags are \"Files\" and \"Search\""))
+@Test("viewer-window#12.1: the sidebar's top is one pill holding a folder symbol (Files) and a magnifying glass (Search), the chosen one in the accent colour on a grey circle, the other in the primary colour, with help tags",
+      .disabled("NOT RUN: needs app: the sidebar's top shows one pill across the sidebar's width (glass on macOS 26 and later) holding the folder symbol and the magnifying glass, each in the middle of its half of the pill, as Xcode's navigator bar shows its tools; the folder, chosen at first, is in the accent colour (#D97757, or #E08A6D in dark appearance) on a grey circle, and the magnifying glass is in the primary colour; choose Search: the circle and the accent colour move to the magnifying glass and the folder turns primary; hovering shows the help tags \"Files\" and \"Search\""))
 func psControlLook() {}
 
 // clear-clause: viewer-window#12.2
