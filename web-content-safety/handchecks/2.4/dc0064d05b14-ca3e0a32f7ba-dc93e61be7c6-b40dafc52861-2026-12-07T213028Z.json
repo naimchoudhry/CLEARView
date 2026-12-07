@@ -1,0 +1,10 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-07T21:30:28Z",
+  "note": "Checked by hand in 1.2 (4)",
+  "key": "dc0064d05b14-ca3e0a32f7ba-dc93e61be7c6-b40dafc52861",
+  "head": "5f76d21c9a4dfa042c16cd7809fdf3a54fc38994"
+}
