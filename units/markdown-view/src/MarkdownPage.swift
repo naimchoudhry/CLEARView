@@ -33,7 +33,10 @@ import WebKit
 ///
 /// Showing, finding and selecting a match run one at a time, in the order they're asked for, and each find result the
 /// page comes to goes to `onFindResult` before the call that led to it returns (markdown-view#6.11).
-final class MarkdownPage: NSObject, MarkdownPageHosting {
+///
+/// The conformance's main-actor isolation is written out, not inferred: without it, Xcode 26's compiler rejects the
+/// conformance as depending on the main-actor conformance to `MarkdownFinding`, which `MarkdownPageHosting` refines.
+final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
     let webView: WKWebView
     var configuration: MarkdownViewConfiguration {
         didSet { applyZoom() }
