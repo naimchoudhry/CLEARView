@@ -2,6 +2,7 @@
 // clear-implements: viewer-window#5.2
 // clear-implements: viewer-window#5.9
 // clear-implements: viewer-window#5.10
+// clear-implements: viewer-window#5.13
 // clear-implements: viewer-window#10.4
 // clear-implements: viewer-window#10.5
 // clear-implements: viewer-window#12.1
@@ -92,7 +93,7 @@ private struct SidebarSectionPill: ViewModifier {
 }
 
 /// The opened tree under a heading with the project's name. A click shows a file, or a folder's page, in the current
-/// tab; a ⌘-click, a double-click or Open in New Tab opens it in a new tab.
+/// tab; a ⌘-click, a double-click or Open in New Tab opens it in a new tab, and Show in Finder shows it in Finder.
 private struct ViewerFileList: View {
     let model: any ViewerModeling
     /// The file or folder the last plain click showed, and when: a double-click's first click.
@@ -114,6 +115,8 @@ private struct ViewerFileList: View {
             .contextMenu(forSelectionType: String.self) { paths in
                 if let path = paths.first {
                     Button("Open in New Tab") { model.openInNewTab(path) }
+                    Divider()
+                    Button("Show in Finder") { model.showInFinder(path) }
                 }
             } primaryAction: { paths in
                 guard let path = paths.first else { return }

@@ -21,6 +21,11 @@ file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/
 
 ## What's new
 
+### 1.1.2
+
+- **Show in Finder.** Control-click a file or folder in the sidebar and choose Show in Finder to see it in Finder,
+  selected in the folder that holds it.
+
 ### 1.1
 
 - **Several windows.** File ▸ New Window (⌘N) opens another window, which asks for a folder straight away, so you
@@ -65,6 +70,8 @@ file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/
 - **Collapsible folders.** Open and close any folder from its disclosure triangle. In each folder its files come
   first, then its subfolders, each in Finder's name order, so a spec's `requirements.md` sits right above its
   `deltas` and `findings`.
+- **Show in Finder.** Control-click a file or folder in the sidebar and choose Show in Finder: Finder comes to the
+  front showing the folder that holds it, with it selected.
 - **CLEAR's folders at a glance.** When the folder is a CLEAR project, one with `clear/rules.md`, CLEAR's folders
   have icons of their own: a seal for `clear` and two people for its `roles`, a book for `docs`, stacked layers for
   `specs`, a clipboard for each spec, a shield for `specs/policies`, a triangle (a delta) for each `deltas` folder,

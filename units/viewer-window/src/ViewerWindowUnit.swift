@@ -1,5 +1,6 @@
 // clear-implements: viewer-window#2.1
 // clear-implements: viewer-window#5.9
+// clear-implements: viewer-window#5.13
 // clear-implements: viewer-window#8.1
 // clear-implements: viewer-window#8.4
 // clear-implements: viewer-window#9.1
@@ -29,24 +30,38 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
 
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                                  watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
+                                 searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling
+    {
+        ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: searcher,
+                    revealer: revealer)
+    }
+
+    public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
+                                 watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                                  searcher: any ProjectSearching) -> any ViewerModeling
     {
-        ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: searcher)
+        ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: searcher,
+                    revealer: NothingRevealed())
     }
 
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                                  watcher: any ProjectFileWatching, editor: any ViewerFileEditing) -> any ViewerModeling
     {
-        ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: NothingSearched())
+        ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: NothingSearched(),
+                    revealer: NothingRevealed())
     }
 
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading) -> any ViewerModeling {
         ViewerModel(scanner: scanner, reader: reader, watcher: UnwatchedFiles(), editor: NoMarkdownStudio(),
-                    searcher: NothingSearched())
+                    searcher: NothingSearched(), revealer: NothingRevealed())
     }
 
     public static func makeMarkdownStudioEditor() -> any ViewerFileEditing {
         MarkdownStudioEditor()
+    }
+
+    public static func makeFinderRevealer() -> any ViewerFileRevealing {
+        FinderRevealer()
     }
 
     public static func makeWindows(makeModel: @escaping () -> any ViewerModeling) -> any ViewerWindowsModeling {
@@ -110,6 +125,11 @@ nonisolated struct UnwatchedFiles: ProjectFileWatching {
     func changes(of url: URL) -> AsyncStream<Void> {
         AsyncStream { _ in }
     }
+}
+
+/// For a model that shows nothing in Finder.
+final class NothingRevealed: ViewerFileRevealing {
+    func reveal(_ url: URL) {}
 }
 
 /// For a model that finds no Markdown Studio.

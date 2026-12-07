@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
-// clear-implements: help#4.2
 // clear-implements: help#4.3
+// clear-implements: help#4.4
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.1.2 — December 2026
+
+    - **Show in Finder:** Control-click a file or folder in the sidebar and choose Show in Finder to see it in Finder, selected in the folder that holds it.
+
     ## 1.1 — December 2026
 
     - **Windows:** File ▸ New Window (⌘N) opens another window, which asks for a folder straight away, so you can read several projects side by side.

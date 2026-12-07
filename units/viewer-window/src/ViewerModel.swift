@@ -20,6 +20,7 @@
 // clear-implements: viewer-window#5.10
 // clear-implements: viewer-window#5.11
 // clear-implements: viewer-window#5.12
+// clear-implements: viewer-window#5.13
 // clear-implements: viewer-window#6.1
 // clear-implements: viewer-window#6.3
 // clear-implements: viewer-window#8.1
@@ -87,6 +88,7 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private let watcher: any ProjectFileWatching
     @ObservationIgnored private let editor: any ViewerFileEditing
     @ObservationIgnored private let searcher: any ProjectSearching
+    @ObservationIgnored private let revealer: any ViewerFileRevealing
     @ObservationIgnored private var hasBeenAskedToOpen = false
     /// Set once the window has closed: nothing is shown after that.
     @ObservationIgnored private var hasClosed = false
@@ -114,12 +116,13 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private var beforeLastSelect: TabContent?
 
     init(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching,
-         editor: any ViewerFileEditing, searcher: any ProjectSearching) {
+         editor: any ViewerFileEditing, searcher: any ProjectSearching, revealer: any ViewerFileRevealing) {
         self.scanner = scanner
         self.reader = reader
         self.watcher = watcher
         self.editor = editor
         self.searcher = searcher
+        self.revealer = revealer
         markdownStudioIsInstalled = editor.isAvailable
     }
 
@@ -347,6 +350,16 @@ final class ViewerModel: ViewerModeling {
             } catch {
                 alert = ViewerMessages.cantEdit(file, error)
             }
+        }
+    }
+
+    func showInFinder(_ relativePath: String) {
+        guard !hasClosed, case .open(let tree) = state, let item = listedItem(relativePath) else { return }
+        switch item {
+        case .file(let file):
+            revealer.reveal(file.url)
+        case .folder(let folder):
+            revealer.reveal(tree.root.appending(path: folder.relativePath, directoryHint: .isDirectory))
         }
     }
 

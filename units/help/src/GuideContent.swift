@@ -100,6 +100,7 @@ enum GuideContent {
     - Open and close a folder with its disclosure triangle. Folders inside it stay as you left them.
     - **Click** a file to show it in the current tab, or a folder to show its page there.
     - **⌘-click** a file or folder, **double-click** it, or Control-click it and choose **Open in New Tab**, to show it in a new tab. See **Tabs**.
+    - Control-click a file or folder and choose **Show in Finder** to see it in Finder, selected in the folder that holds it.
 
     The file or folder in the current tab is highlighted. When you switch tabs, the highlight moves to that tab's file or folder, and the folders that hold it open so you can see it. The other folders stay as they are.
 

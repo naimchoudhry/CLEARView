@@ -1,11 +1,12 @@
 // clear-implements: help#2.3
 // clear-implements: help#2.4
-// clear-implements: help#4.2
 // clear-implements: help#4.3
+// clear-implements: help#4.4
 // clear-implements: markdown-view#2.4
 // clear-implements: view-options#1.1
 // clear-implements: view-options#4.1
 // clear-implements: viewer-window#5.8
+// clear-implements: viewer-window#5.13
 // clear-implements: viewer-window#8.4
 // clear-implements: viewer-window#11.1
 // clear-implements: viewer-window#12.4
@@ -43,12 +44,14 @@ final class AppServices {
             case .light: NSApp.appearance = NSAppearance(named: .aqua)
             }
         }
-        // Each window's model watches the shown file, opens files in Markdown Studio and searches the project.
+        // Each window's model watches the shown file, opens files in Markdown Studio, searches the project and shows
+        // files in Finder.
         windows = ViewerWindowUnit.makeWindows {
             ViewerWindowUnit.makeModel(scanner: ProjectFilesUnit.makeScanner(), reader: ProjectFilesUnit.makeReader(),
                                        watcher: ProjectFilesUnit.makeWatcher(),
                                        editor: ViewerWindowUnit.makeMarkdownStudioEditor(),
-                                       searcher: ProjectFilesUnit.makeSearcher())
+                                       searcher: ProjectFilesUnit.makeSearcher(),
+                                       revealer: ViewerWindowUnit.makeFinderRevealer())
         }
         guideNavigation = HelpUnit.makeGuideNavigation()
         versionHistoryMarkdown = HelpUnit.versionHistoryMarkdown(

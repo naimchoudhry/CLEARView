@@ -1,10 +1,11 @@
-# CLEARView 1.1: hand checks
+# CLEARView 1.1.2: hand checks
 
-The release is held until a person records these 75 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 47 in viewer-window, 13 in help, 10 in
+The release is held until a person records these 76 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 48 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
 
-CV-5 changed the viewer-window unit, so its 1.0 checks are stale and come again here.
+CV-6 (1.1.2) adds Show in Finder (viewer-window#5.13) and sets the app's version, which is part of every check's
+key, so every 1.1 check is stale and comes again here.
 
 ## One-time setup
 
@@ -39,8 +40,8 @@ stale.
 
 ## The checks
 
-"Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0 where it says so. It is
-not a record: only your own check counts.
+"Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0 or 1.1.2 (build 3) where it
+says so. It is not a record: only your own check counts.
 
 ### Opening
 
@@ -233,6 +234,17 @@ not a record: only your own check counts.
   the others, and Markdown Studio's `docs/clear-rewrite-notes` showed a note. In the installed app, the labels of
   `clear`, `docs`, `specs` and `vendor` were 20, 18, 21 and 16 points high, for four different symbols, and every
   row was 32 points tall. The window sat in the Stage Manager strip, so the symbols themselves were not seen there.
+
+**viewer-window#5.13: Show in Finder**
+- Check: Control-click a file in the sidebar. Its shortcut menu shows Open in New Tab, a divider, then Show in
+  Finder. (macOS may add items of its own, such as Ask Siri.)
+- Check: choose Show in Finder. Finder comes to the front showing the file's folder, with the file selected.
+  CLEARView's tabs, selected row and open folders stay as they were.
+- Check: Control-click a folder and choose Show in Finder. Finder shows it selected in the folder that holds it.
+- Seen: in 1.1.2 (build 3) on 2026-12-07, with a folder holding `README.md` and `specs`: the menu showed Ask Siri,
+  Open in New Tab, a divider and Show in Finder. For `README.md`, Finder came to the front with a new window of the
+  folder, `README.md` selected; for `specs`, Finder brought that window back with `specs` selected. Whether the
+  tabs and open folders stayed as they were was not looked at.
 
 **viewer-window#12.1: Files and Search**
 - Check: the top of the sidebar shows one pill across its width, as Xcode's navigator bar, of glass on macOS 26 and
@@ -550,28 +562,26 @@ not a record: only your own check counts.
    clear/bin/clear status
    ```
 
-3. Read the "Open questions for Gate 1" in each `specs/*/deltas/CV-5-*.md`, and the backward check's findings in
-   `specs/*/findings/CV-5.md` with the answers in the deltas. If you agree, approve. project-files and
-   viewer-window are Tier 2, so Gate 1 is the spec and the product:
+3. Read the "Open questions for Gate 1" in `specs/viewer-window/deltas/CV-6-add.md` and
+   `specs/help/deltas/CV-6-supersede.md`, and the backward check's findings in `specs/*/findings/CV-6.md` with the
+   answers in the deltas. If you agree, approve. viewer-window is Tier 2, so Gate 1 is the spec and the product:
 
    ```bash
-   clear/bin/clear approve CV-5 --spec project-files --as spec --gate 1
+   clear/bin/clear approve CV-6 --spec viewer-window --as spec --gate 1
    ```
 
-   - Run it again with `--as product`, then repeat both for `viewer-window`.
-   - Then approve Gate 2, the evidence, for the same two:
+   - Run it again with `--as product`.
+   - Then approve Gate 2, the evidence:
 
    ```bash
-   clear/bin/clear approve CV-5 --spec project-files --as evidence --gate 2
+   clear/bin/clear approve CV-6 --spec viewer-window --as evidence --gate 2
    ```
 
-   markdown-view, view-options and help are Tier 3, so they need only Gate 1 as spec:
+   help is Tier 3, so it needs only Gate 1 as spec:
 
    ```bash
-   clear/bin/clear approve CV-5 --spec markdown-view --as spec --gate 1
+   clear/bin/clear approve CV-6 --spec help --as spec --gate 1
    ```
-
-   - Repeat for `view-options` and `help`.
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:
 
