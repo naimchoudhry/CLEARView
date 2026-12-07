@@ -3,9 +3,9 @@
   "tier": 2,
   "clear": "0.3",
   "command": "0.2.0",
-  "written_at": "2026-12-07T07:41:07Z",
+  "written_at": "2026-12-07T13:22:34Z",
   "written_by": "clear/bin/clear report (local, unsigned)",
-  "head": "df8904f99f68602961880013a024ea3a46b22f8b",
+  "head": "94f564bdbece611a6c3757a6f59461b4a2cae1e9",
   "fingerprints": {
     "spec": "dc0064d05b14",
     "contract": "600fdaadb464",
@@ -13,7 +13,7 @@
     "units": "c49deecd3aab",
     "environment": "d1a00d2bc684"
   },
-  "seed": 278749413554927,
+  "seed": 31729985734949,
   "provides": [
     "display",
     "network"
@@ -35,17 +35,17 @@
     },
     {
       "id": "2.1",
-      "result": "NOT RUN",
+      "result": "PASS",
       "tests": 5,
       "lines": 4,
-      "notes": "needs app"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "2.2",
-      "result": "NOT RUN",
+      "result": "PASS",
       "tests": 4,
       "lines": 3,
-      "notes": "needs app"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "2.3",
@@ -56,10 +56,10 @@
     },
     {
       "id": "2.4",
-      "result": "NOT RUN",
+      "result": "PASS",
       "tests": 1,
       "lines": 2,
-      "notes": "needs app"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "3.1",
@@ -79,6 +79,6 @@
   "findings": [
     "CV-1.md"
   ],
-  "verdict": "PASS \u00b7 NOT RUN \u00d73",
-  "release": "blocked until 2.1, 2.2, 2.4 pass where their needs are met, or a person checks them by hand"
+  "verdict": "PASS",
+  "release": "ready"
 }
