@@ -9,10 +9,12 @@ import ViewerWindowContract
 public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static var openPanelContentTypes: [UTType] { fatalError("stub: the auditor's sandbox has no implementation") }
     public static var openPanelAllowsMultipleSelection: Bool { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching, editor: any ViewerFileEditing, searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching, editor: any ViewerFileEditing, searcher: any ProjectSearching) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching, editor: any ViewerFileEditing) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeMarkdownStudioEditor() -> any ViewerFileEditing { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func makeFinderRevealer() -> any ViewerFileRevealing { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeWindows(makeModel: @escaping () -> any ViewerModeling) -> any ViewerWindowsModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeWindowView(windows: any ViewerWindowsModeling, documentView: @escaping ViewerDocumentViewMaker, toolbarItems: AnyView) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeFileMenuItems(windows: any ViewerWindowsModeling) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
