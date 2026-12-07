@@ -10,14 +10,14 @@
   Made for CLEAR projects, with their specs, deltas and findings, and just as good for any folder of <code>.md</code> files.
 </p>
 
-![CLEARView showing a spec's requirements beside the project's folders and files, with two files open in tabs](docs/images/main-light.png)
+![CLEARView showing a spec's front matter as a panel above its requirements, beside the project's folders and files, with two files open in tabs](docs/images/main-light.png)
 
 ## Demo
 
-https://github.com/user-attachments/assets/b2083352-2a5e-4254-b26b-ede5e2c88100
+https://github.com/user-attachments/assets/1b691da6-d5ca-40a0-af15-f22769963044
 
-A 45-second tour: folder pages, a spec, find in a tab, a second tab, searching the project, zoom and Dark Mode, then a
-file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/demo.mp4))
+A 36-second tour: folder pages, a spec with its front matter panel, find in a tab, a second tab, searching the project,
+zoom and Dark Mode, then a file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/demo.mp4))
 
 ## What's new
 
