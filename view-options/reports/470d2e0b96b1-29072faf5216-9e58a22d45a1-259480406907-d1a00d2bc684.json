@@ -3,9 +3,9 @@
   "tier": 3,
   "clear": "0.3",
   "command": "0.2.0",
-  "written_at": "2026-12-06T21:34:49Z",
+  "written_at": "2026-12-07T13:22:33Z",
   "written_by": "clear/bin/clear report (local, unsigned)",
-  "head": "aec960d9f65655b6c0974d05709ef2a42f5b304a",
+  "head": "94f564bdbece611a6c3757a6f59461b4a2cae1e9",
   "fingerprints": {
     "spec": "470d2e0b96b1",
     "contract": "29072faf5216",
@@ -13,7 +13,7 @@
     "units": "259480406907",
     "environment": "d1a00d2bc684"
   },
-  "seed": 152544594502661,
+  "seed": 31729985734949,
   "provides": [
     "display",
     "network"
@@ -24,7 +24,7 @@
       "result": "PASS",
       "tests": 4,
       "lines": 4,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "1.2",
@@ -87,21 +87,21 @@
       "result": "PASS",
       "tests": 8,
       "lines": 4,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "2.6",
       "result": "PASS",
       "tests": 3,
       "lines": 3,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "3.1",
       "result": "PASS",
       "tests": 3,
       "lines": 3,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "3.2",
@@ -115,14 +115,14 @@
       "result": "PASS",
       "tests": 4,
       "lines": 3,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "3.4",
       "result": "PASS",
       "tests": 9,
       "lines": 5,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "3.5",
@@ -136,7 +136,7 @@
       "result": "PASS",
       "tests": 5,
       "lines": 4,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "4.2",
@@ -150,21 +150,21 @@
       "result": "PASS",
       "tests": 4,
       "lines": 3,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "4.4",
       "result": "PASS",
       "tests": 4,
       "lines": 3,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     },
     {
       "id": "4.5",
       "result": "PASS",
       "tests": 5,
       "lines": 3,
-      "notes": "checked by hand by Naim Choudhry on 2026-12-06 (needs app)"
+      "notes": "checked by hand by Naim Choudhry on 2026-12-07 (needs app)"
     }
   ],
   "findings": [
