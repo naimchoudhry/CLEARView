@@ -7,48 +7,48 @@ import MarkdownView
 struct RenderingTests {
     static let words = ["alpha", "beta", "gamma", "delta", "omega", "kiwi", "plum", "river", "stone", "cloud", "ember", "falcon"]
 
-    // clear-clause: markdown-view#1.1
+    // clear-clause: markdown-view#1.10
     // clear-needs: display
-    @Test("markdown-view#1.1: heading and emphasised paragraph", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    @Test("markdown-view#1.10: heading and emphasised paragraph", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
     func headingAndParagraph() async throws {
         let rig = await PageRig.make()
         await rig.show("# Title\n\nSome *text*.")
         let tags = try await rig.value("return [...document.getElementById('document').children].map(e => e.tagName)", as: [String].self)
-        #expect(tags == ["H1", "P"], "clause 1.1: expected top-level elements [H1, P], got \(tags)")
+        #expect(tags == ["H1", "P"], "clause 1.10: expected top-level elements [H1, P], got \(tags)")
         let h1 = try await rig.value("return document.querySelector('#document h1').textContent", as: String.self)
-        #expect(h1 == "Title", "clause 1.1: expected h1 text \"Title\", got \"\(h1)\"")
+        #expect(h1 == "Title", "clause 1.10: expected h1 text \"Title\", got \"\(h1)\"")
         let nodes = try await rig.value("return [...document.querySelector('#document p').childNodes].map(n => [n.nodeType === 3 ? '#text' : n.tagName, n.textContent])", as: [[String]].self)
         let expected = [["#text", "Some "], ["EM", "text"], ["#text", "."]]
-        #expect(nodes == expected, "clause 1.1: expected p content \(expected), got \(nodes)")
+        #expect(nodes == expected, "clause 1.10: expected p content \(expected), got \(nodes)")
     }
 
-    // clear-clause: markdown-view#1.1
+    // clear-clause: markdown-view#1.10
     // clear-needs: display
-    @Test("markdown-view#1.1: table", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    @Test("markdown-view#1.10: table", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
     func table() async throws {
         let rig = await PageRig.make()
         await rig.show("| a | b |\n|---|---|\n| 1 | 2 |")
         let rows = try await rig.value("return [...document.querySelector('#document table').rows].map(r => [...r.cells].map(c => c.textContent))", as: [[String]].self)
-        #expect(rows == [["a", "b"], ["1", "2"]], "clause 1.1: expected rows [[a,b],[1,2]], got \(rows)")
+        #expect(rows == [["a", "b"], ["1", "2"]], "clause 1.10: expected rows [[a,b],[1,2]], got \(rows)")
         let header = try await rig.value("return [...document.querySelector('#document table').rows[0].cells].map(c => c.tagName)", as: [String].self)
-        #expect(header == ["TH", "TH"], "clause 1.1: expected header cells TH, TH, got \(header)")
+        #expect(header == ["TH", "TH"], "clause 1.10: expected header cells TH, TH, got \(header)")
     }
 
-    // clear-clause: markdown-view#1.1
+    // clear-clause: markdown-view#1.10
     // clear-needs: display
-    @Test("markdown-view#1.1: fenced code block", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    @Test("markdown-view#1.10: fenced code block", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
     func fencedCode() async throws {
         let rig = await PageRig.make()
         await rig.show("```swift\nlet x = 1\n```")
         let text = try await rig.value("return document.querySelector('#document pre').textContent", as: String.self)
-        #expect(text == "let x = 1", "clause 1.1: expected pre text \"let x = 1\", got \(text.debugDescription)")
+        #expect(text == "let x = 1", "clause 1.10: expected pre text \"let x = 1\", got \(text.debugDescription)")
         let count = try await rig.value("return document.querySelectorAll('#document pre').length", as: Int.self)
-        #expect(count == 1, "clause 1.1: expected one pre, got \(count)")
+        #expect(count == 1, "clause 1.10: expected one pre, got \(count)")
     }
 
-    // clear-clause: markdown-view#1.1
+    // clear-clause: markdown-view#1.10
     // clear-needs: display
-    @Test("markdown-view#1.1: property, generated paragraphs show as one p with the same words", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    @Test("markdown-view#1.10: property, generated paragraphs show as one p with the same words", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
     func generatedParagraphs() async throws {
         let seed = AuditSeed.make()
         var rng = SplitMix64(seed: seed)
@@ -59,13 +59,13 @@ struct RenderingTests {
             await rig.show(text)
             let tags = try await rig.value("return [...document.getElementById('document').children].map(e => e.tagName)", as: [String].self)
             let got = try await rig.value("return document.getElementById('document').textContent.trim()", as: String.self)
-            #expect(tags == ["P"] && got == text, "clause 1.1 (seed \(seed), round \(round)): expected one p with \"\(text)\", got \(tags) \"\(got)\"")
+            #expect(tags == ["P"] && got == text, "clause 1.10 (seed \(seed), round \(round)): expected one p with \"\(text)\", got \(tags) \"\(got)\"")
         }
     }
 
-    // clear-clause: markdown-view#1.1
+    // clear-clause: markdown-view#1.10
     // clear-needs: display
-    @Test("markdown-view#1.1: fuzz, random Markdown never breaks the page", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    @Test("markdown-view#1.10: fuzz, random Markdown never breaks the page", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
     func fuzz() async throws {
         let seed = AuditSeed.make()
         var rng = SplitMix64(seed: seed)
@@ -77,7 +77,7 @@ struct RenderingTests {
             await rig.show(text, at: "docs/f\(round).md")
             let ok = try await rig.value("return !!document.getElementById('document') && document.querySelectorAll('#document script').length === 0", as: Bool.self)
             let location = await rig.location()
-            #expect(ok, "clause 1.1 (seed \(seed), round \(round)): #document missing or holds a script for input \(text.debugDescription)")
+            #expect(ok, "clause 1.10 (seed \(seed), round \(round)): #document missing or holds a script for input \(text.debugDescription)")
             #expect(location == "clearview://project/", "clause web-content-safety#2.1 (seed \(seed), round \(round)): page left to \(location) for input \(text.debugDescription)")
         }
     }

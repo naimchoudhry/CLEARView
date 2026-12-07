@@ -1,6 +1,6 @@
 import Foundation
 
-/// The length rule of viewer-window#14.3 for plain text: sentences of letters that each begin with a capital and end
+/// The length rule of viewer-window#14.6 for plain text: sentences of letters that each begin with a capital and end
 /// with `.`, `!` or `?`, so each ends where it should and nowhere else.
 nonisolated enum SummaryOracle {
     static let limit = 200
@@ -25,5 +25,27 @@ nonisolated enum SummaryOracle {
             if next.count <= limit { result = next } else { break }
         }
         return result
+    }
+}
+
+/// The front matter rule of viewer-window#14.6, written from the clause alone: front matter runs from a first line
+/// `---` to the next line `---` or `...`, each with nothing after it but spaces or tabs; a first line `---` with no
+/// such line after it, or with anything before its `---`, starts none.
+nonisolated enum FrontMatterOracle {
+    /// A line is `marker` and then only spaces or tabs.
+    static func isMarker(_ line: Substring, _ marker: String) -> Bool {
+        guard line.hasPrefix(marker) else { return false }
+        return line.dropFirst(marker.count).allSatisfy { $0 == " " || $0 == "\t" }
+    }
+
+    /// The text after the front matter's closing line, or nil when `text` starts no front matter. Lines are split at
+    /// `\n` only.
+    static func rest(of text: String) -> String? {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        guard let first = lines.first, isMarker(first, "---") else { return nil }
+        for index in 1..<max(lines.count, 1) where isMarker(lines[index], "---") || isMarker(lines[index], "...") {
+            return lines[(index + 1)...].joined(separator: "\n")
+        }
+        return nil
     }
 }

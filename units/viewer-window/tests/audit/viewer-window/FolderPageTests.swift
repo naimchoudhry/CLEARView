@@ -5,7 +5,7 @@ import ViewerWindowContract
 import ProjectFilesContract
 
 // Clauses 14.1, 14.4 and 14.5: what a folder's page holds, the line about each folder, and what CLEAR's folders are
-// for. 14.2 (the document) and 14.3 (the summary) have files of their own.
+// for. 14.2 (the document) and 14.6 (the summary) have files of their own.
 
 private let root = url("/tmp/P")
 
