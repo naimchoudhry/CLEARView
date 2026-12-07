@@ -3,9 +3,9 @@
   "tier": 2,
   "clear": "0.3",
   "command": "0.2.0",
-  "written_at": "2026-12-06T21:34:48Z",
+  "written_at": "2026-12-07T13:22:32Z",
   "written_by": "clear/bin/clear report (local, unsigned)",
-  "head": "aec960d9f65655b6c0974d05709ef2a42f5b304a",
+  "head": "94f564bdbece611a6c3757a6f59461b4a2cae1e9",
   "fingerprints": {
     "spec": "5d78b839cdc0",
     "contract": "d5379b63aed2",
@@ -13,7 +13,7 @@
     "units": "ec1bdbf61514",
     "environment": "d1a00d2bc684"
   },
-  "seed": 152544594502661,
+  "seed": 31729985734949,
   "provides": [
     "display",
     "network"
