@@ -1,9 +1,9 @@
 // clear-implements: viewer-window#5.9
 // clear-implements: viewer-window#14.1
 // clear-implements: viewer-window#14.2
-// clear-implements: viewer-window#14.3
 // clear-implements: viewer-window#14.4
 // clear-implements: viewer-window#14.5
+// clear-implements: viewer-window#14.6
 import Foundation
 import MarkdownViewContract
 import ProjectFilesContract
@@ -216,7 +216,7 @@ enum ViewerMarkdownEscaping {
             .replacingOccurrences(of: "www.", with: "www\\.")
     }
 
-    /// Text whose code spans are written as in Markdown, and a backtick outside them with a backslash before it (14.3):
+    /// Text whose code spans are written as in Markdown, and a backtick outside them with a backslash before it (14.6):
     /// the code spans and escaped backticks stay as they are, and the rest is escaped as plain text. A run of
     /// backticks with no run of the same length after it is plain text. The text is placed at the start of a line, so
     /// a character there that would start a list or a heading is escaped too.

@@ -3,6 +3,7 @@
 <!-- clear-implements: markdown-view#2.1 -->
 <!-- clear-implements: markdown-view#2.3 -->
 <!-- clear-implements: markdown-view#2.5 -->
+<!-- clear-implements: markdown-view#2.6 -->
 <!-- clear-implements: markdown-view#3.1 -->
 <!-- clear-implements: markdown-view#3.2 -->
 <!-- clear-implements: markdown-view#6.9 -->
@@ -18,7 +19,7 @@
 <meta name="color-scheme" content="light dark">
 <base id="base" href="clearview://project/">
 <style>
-  /* Markdown Studio 2.0's rendered pane, without its editing and folding styles. */
+  /* Markdown Studio 2.1's rendered pane, without its editing and folding styles. */
   :root {
     --text: #1f2328;
     --muted: #59636e;
@@ -89,6 +90,28 @@
   th { font-weight: 600; }
   tr:nth-child(2n) td { background: var(--code-bg); }
   del { color: var(--muted); }
+  /* Front matter: a quiet panel of its fields, names beside values */
+  .md-front-matter {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.85em;
+    line-height: 1.5;
+  }
+  .md-front-matter:has(> dl:empty) { display: none; }
+  .md-front-matter > dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 16px;
+    margin: 0;
+  }
+  .md-front-matter dt { color: var(--muted); }
+  .md-front-matter dd {
+    margin: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   /* Syntax colours for code blocks (Xcode's default themes), one rule per token kind */
   ::highlight(syntax-keyword) { color: #9B2393; }
   ::highlight(syntax-literal) { color: #9B2393; }

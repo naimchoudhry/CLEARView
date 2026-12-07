@@ -21,6 +21,13 @@ file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/
 
 ## What's new
 
+### 1.2
+
+- **Front matter.** A file that starts with front matter, as every CLEAR spec and delta does, shows its fields in a
+  panel at the top, names beside values, the way Markdown Studio 2.1 shows them. Before, its lines ran together in
+  one heading under a rule. On a folder's page, a file's summary passes over its front matter exactly as the file's
+  page does.
+
 ### 1.1.2
 
 - **Show in Finder.** Control-click a file or folder in the sidebar and choose Show in Finder to see it in Finder,
@@ -109,9 +116,11 @@ file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/
   path of the selected file or folder is shown under the name.
 - **Single files too.** Open one Markdown file to read it on its own: the sidebar lists just that file, and the
   title bar shows its name.
-- **Markdown Studio's rendering.** Documents are converted with Markdown Studio 2.0's converter and styled like its
+- **Markdown Studio's rendering.** Documents are converted with Markdown Studio 2.1's converter and styled like its
   rendered pane, in Light and Dark Mode: CommonMark plus GitHub-Flavored Markdown tables, strikethrough, task lists
   and automatic links, with fenced code coloured in Xcode's colours.
+- **Front matter as a panel.** The `name: value` lines between two `---` lines at the top of a file, as in every
+  CLEAR spec and delta, show as a quiet panel of fields, names beside values, as in Markdown Studio 2.1.
 - **Always the latest version.** When the shown file changes on disk, saved from Markdown Studio or any other app,
   CLEARView shows the new version within a second or two, scrolled where you were. Files added to or removed from
   the folder show when you open it again.
@@ -199,7 +208,7 @@ CLEARView quits when its last window closes.
 
 CLEARView is a SwiftUI app. The window is a `NavigationSplitView`: the sidebar is a `List` of the opened folder's
 Markdown files, with a `DisclosureGroup` for each folder, and the detail pane is a `WKWebView` showing the selected
-file. The page runs Markdown Studio 2.0's `markdown.js` and `syntax.js`, unmodified, under a content security policy
+file. The page runs Markdown Studio 2.1's `markdown.js` and `syntax.js`, unmodified, under a content security policy
 that allows no scripts of the page's own; images are served from the opened folder by a `WKURLSchemeHandler` that
 refuses anything outside it.
 
@@ -245,7 +254,7 @@ units/                       Swift package: one folder per unit, each with contr
 ├── viewer-window/
 ├── view-options/
 └── help/
-vendor/                      Markdown Studio 2.0's markdown.js and syntax.js, pinned by SHA-256
+vendor/                      Markdown Studio 2.1's markdown.js and syntax.js, pinned by SHA-256
 clear/                       The process: rules.md, roles/, tiers.yaml and the clear command (bin/clear)
 Support/                     Info.plist and entitlements
 ```

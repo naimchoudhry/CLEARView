@@ -1,10 +1,11 @@
-// clear-implements: markdown-view#1.1
 // clear-implements: markdown-view#1.2
 // clear-implements: markdown-view#1.3
 // clear-implements: markdown-view#1.5
 // clear-implements: markdown-view#1.6
 // clear-implements: markdown-view#1.8
 // clear-implements: markdown-view#1.9
+// clear-implements: markdown-view#1.10
+// clear-implements: markdown-view#1.11
 // clear-implements: markdown-view#2.3
 // clear-implements: markdown-view#3.1
 // clear-implements: markdown-view#4.2
@@ -43,7 +44,8 @@
   // scrolled to the top, or, for a new version of the document already shown (`keepPlace`), where the reader was, as
   // far as the new content reaches. `baseAddress` is the document's folder, which relative image addresses resolve
   // against. With a search active, it searches the new content again and returns the result (`searchAgain`);
-  // otherwise null.
+  // otherwise null. The converter's front matter block (1.11) comes first in its HTML, so it's the first child here,
+  // kept as the converter made it, less its `contenteditable`.
   function show(markdown, baseAddress, keepPlace) {
     const place = keepPlace ? window.scrollY : 0;
     base.href = baseAddress;

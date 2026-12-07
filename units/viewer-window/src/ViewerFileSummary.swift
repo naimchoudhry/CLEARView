@@ -1,9 +1,9 @@
-// clear-implements: viewer-window#14.3
 // clear-implements: viewer-window#14.4
+// clear-implements: viewer-window#14.6
 import Foundation
 
 /// A file's summary on a folder's page: the opening sentences of its first paragraph, as plain text whose code spans
-/// are written as in Markdown (14.3).
+/// are written as in Markdown (14.6).
 enum ViewerFileSummary {
     static let limit = 200
 
@@ -31,14 +31,20 @@ enum ViewerFileSummary {
         return written.prefix(written.sentenceEnds.first ?? written.count)
     }
 
-    /// Front matter: from a first line `---` to the next line `---` or `...`.
+    /// Front matter, as Markdown Studio's converter reads it: from a first line `---` to the next line `---` or `...`,
+    /// each with nothing after it but spaces or tabs.
     private static func droppingFrontMatter(_ lines: [String]) -> [String] {
-        guard lines.first?.trimmingCharacters(in: .whitespaces) == "---",
-              let end = lines.dropFirst().firstIndex(where: {
-                  ["---", "..."].contains($0.trimmingCharacters(in: .whitespaces))
-              })
+        guard let first = lines.first, isMarker(first, ["---"]),
+              let end = lines.dropFirst().firstIndex(where: { isMarker($0, ["---", "..."]) })
         else { return lines }
         return Array(lines[(end + 1)...])
+    }
+
+    /// Whether `line` is one of `markers` with nothing after it but spaces or tabs.
+    private static func isMarker(_ line: String, _ markers: [String]) -> Bool {
+        var trimmed = Substring(line)
+        while trimmed.last == " " || trimmed.last == "\t" { trimmed.removeLast() }
+        return markers.contains(String(trimmed))
     }
 
     /// As many whole sentences as fit in the limit, at least the first; a first sentence longer than the limit is cut
@@ -62,10 +68,12 @@ private struct SummarySegment {
     var isCode: Bool
 
     /// Inline Markdown as plain text and code spans: images go; links, emphasis, strikethrough, inline HTML tags,
-    /// character references and backslash escapes become the text they show.
+    /// character references and backslash escapes become the text they show. A vertical tab is white space to the
+    /// page's converter but not to Foundation's parser, which would take `*`, a vertical tab and `*` as emphasis, so
+    /// it's read as a space.
     static func parsingInline(_ markdown: String) -> [SummarySegment] {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        let markdown = withoutLinks(withoutImages(markdown))
+        let markdown = withoutLinks(withoutImages(markdown)).replacingOccurrences(of: "\u{0B}", with: " ")
         guard let parsed = try? AttributedString(markdown: markdown, options: options) else {
             return normalized([SummarySegment(text: withoutTags(markdown), isCode: false)])
         }
@@ -267,7 +275,7 @@ private struct BlockReader {
             } else if let heading = Self.atxHeading(trimmed) {
                 index += 1
                 return .heading(SummarySegment.parsingInline(heading))
-            } else if Self.isThematicBreak(trimmed) || Self.isLinkReferenceDefinition(trimmed) {
+            } else if Self.isThematicBreak(line) || Self.isLinkReferenceDefinition(trimmed) {
                 index += 1
             } else if Self.isHTMLBlockStart(trimmed) {
                 let segments = SummarySegment.parsingHTML(collectBlock().joined(separator: "\n"))
@@ -280,12 +288,14 @@ private struct BlockReader {
                     quote.removeFirst()
                 }
                 return .text(SummarySegment.parsingInline(quote.joined(separator: "\n")))
-            } else if let item = Self.listItemText(trimmed) {
+            } else if let item = Self.listItemText(line) {
                 index += 1
                 var itemLines = [item]
                 while index < lines.count {
                     let next = lines[index].trimmingCharacters(in: .whitespaces)
-                    if next.isEmpty || Self.listItemText(next) != nil || Self.interruptsParagraph(next) { break }
+                    if next.isEmpty || Self.listItemText(lines[index]) != nil || Self.interruptsParagraph(lines[index]) {
+                        break
+                    }
                     itemLines.append(next)
                     index += 1
                 }
@@ -304,7 +314,7 @@ private struct BlockReader {
         while index < lines.count {
             let next = lines[index].trimmingCharacters(in: .whitespaces)
             if next.isEmpty { break }
-            if Self.isSetextUnderline(next) {
+            if Self.isSetextUnderline(lines[index]) {
                 index += 1
                 return .heading(SummarySegment.parsingInline(collected.joined(separator: "\n")))
             }
@@ -312,7 +322,7 @@ private struct BlockReader {
                 while index < lines.count, !Self.isBlank(lines[index]) { index += 1 }
                 return self.next()
             }
-            if Self.interruptsParagraph(next) || Self.listItemText(next) != nil { break }
+            if Self.interruptsParagraph(lines[index]) || Self.listItemText(lines[index]) != nil { break }
             collected.append(next)
             index += 1
         }
@@ -374,8 +384,9 @@ private struct BlockReader {
         return text
     }
 
-    private static func isThematicBreak(_ trimmed: String) -> Bool {
-        let marks = trimmed.filter { $0 != " " && $0 != "\t" }
+    /// Only spaces or tabs may stand among and around the marks, as the page's converter reads a thematic break.
+    private static func isThematicBreak(_ line: String) -> Bool {
+        let marks = line.filter { $0 != " " && $0 != "\t" }
         guard let first = marks.first, "*-_".contains(first), marks.count >= 3 else { return false }
         return marks.allSatisfy { $0 == first }
     }
@@ -401,17 +412,21 @@ private struct BlockReader {
         return String(rest)
     }
 
-    /// A list item's text on its first line, without its marker, or nil for a line that starts no item.
-    private static func listItemText(_ trimmed: String) -> String? {
-        guard let marker = trimmed.range(of: "^([-+*]|[0-9]{1,9}[.)])(\\s+|$)", options: .regularExpression) else {
+    /// A list item's text on its first line, without its marker, or nil for a line that starts no item. Only a space
+    /// or a tab may follow the marker, as the page's converter reads a list item.
+    private static func listItemText(_ line: String) -> String? {
+        let trimmed = line.trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+        guard let marker = trimmed.range(of: "^([-+*]|[0-9]{1,9}[.)])([ \\t]+|$)", options: .regularExpression) else {
             return nil
         }
         return String(trimmed[marker.upperBound...])
     }
 
-    private static func isSetextUnderline(_ trimmed: String) -> Bool {
-        guard let first = trimmed.first, first == "=" || first == "-" else { return false }
-        return trimmed.allSatisfy { $0 == first }
+    /// Only spaces or tabs may stand around the marks, as the page's converter reads a setext underline.
+    private static func isSetextUnderline(_ line: String) -> Bool {
+        let marks = line.trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+        guard let first = marks.first, first == "=" || first == "-" else { return false }
+        return marks.allSatisfy { $0 == first }
     }
 
     private static func isTableDelimiterRow(_ trimmed: String) -> Bool {
@@ -419,8 +434,9 @@ private struct BlockReader {
     }
 
     /// A line that ends a paragraph: a heading, a code fence, a thematic break, a block quote or an HTML block.
-    private static func interruptsParagraph(_ trimmed: String) -> Bool {
-        atxHeading(trimmed) != nil || fence(trimmed) != nil || isThematicBreak(trimmed) || trimmed.hasPrefix(">")
+    private static func interruptsParagraph(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        return atxHeading(trimmed) != nil || fence(trimmed) != nil || isThematicBreak(line) || trimmed.hasPrefix(">")
             || isHTMLBlockStart(trimmed)
     }
 }

@@ -7,8 +7,8 @@
 // clear-implements: viewer-window#10.8
 // clear-implements: viewer-window#12.4
 // clear-implements: viewer-window#14.2
-// clear-implements: viewer-window#14.3
 // clear-implements: viewer-window#14.5
+// clear-implements: viewer-window#14.6
 import Foundation
 import MarkdownViewContract
 import ProjectFilesContract

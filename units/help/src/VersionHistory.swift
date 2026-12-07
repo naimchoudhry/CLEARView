@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.4
+// clear-implements: help#4.5
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,11 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.2 — December 2026
+
+    - **Front matter:** a file that starts with front matter, as every CLEAR spec and delta does, shows its fields in a panel at the top, names beside values, the way Markdown Studio 2.1 shows them. Before, its lines ran together in one heading under a rule.
+    - **Folder pages:** a file's summary passes over its front matter exactly as the file's page does.
+
     ## 1.1.2 — December 2026
 
     - **Show in Finder:** Control-click a file or folder in the sidebar and choose Show in Finder to see it in Finder, selected in the folder that holds it.

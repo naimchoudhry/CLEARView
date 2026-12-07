@@ -1,7 +1,7 @@
-// clear-implements: markdown-view#1.1
 // clear-implements: markdown-view#1.7
 // clear-implements: markdown-view#1.8
 // clear-implements: markdown-view#1.9
+// clear-implements: markdown-view#1.10
 // clear-implements: markdown-view#2.4
 import AppKit
 import MarkdownViewContract

@@ -231,7 +231,7 @@ enum GuideContent {
 
     ## What's searched
 
-    The find bar searches the text as it's shown: "bold text" finds **bold** text, whatever its formatting. Each paragraph, heading, list item and table cell is a line of its own, so a search doesn't run from one into the next. A link's address isn't searched, only its text.
+    The find bar searches the text as it's shown: "bold text" finds **bold** text, whatever its formatting. Each paragraph, heading, list item and table cell is a line of its own, and so is each name and value in front matter, so a search doesn't run from one into the next. A link's address isn't searched, only its text.
 
     ## As the file changes
 
@@ -359,6 +359,7 @@ enum GuideContent {
 
     - Each spec's folder lists its files first, then its folders, so `requirements.md` sits right above `deltas` and `findings`.
     - Hidden folders are listed, so specs kept in a `.kiro` folder show too.
+    - The front matter at the top of each spec and delta, its lines of `name: value`, shows as a panel of its fields, names beside values.
     - Links between specs, such as a delta's link to its spec, show the linked file in the current tab.
     - Open a spec's requirements in one tab and its deltas in others, and switch with ⇧⌘] and ⇧⌘[.
 
@@ -427,7 +428,7 @@ enum GuideContent {
     ## Limitations
 
     - **New files** added to the folder appear in the sidebar, and in the project search, only when you open the folder again.
-    - **The two searches count differently.** The project search reads the Markdown as written, and the find bar the text as shown, so their counts can differ: a match in a link's address, for example, is in the first but not the second.
+    - **The two searches count differently.** The project search reads the Markdown as written, and the find bar the text as shown, so their counts can differ: a match in a link's address, for example, is in the first but not the second. So is `kind: add` in a delta's front matter, whose name and value the page shows apart.
     - **Regular expressions** use ICU's syntax in the project search and JavaScript's in the find bar. Most patterns work in both.
     - **Links to a part of a page**, such as `#setup`, do nothing.
     - **Images over plain `http`** don't load. Use `https`.
@@ -471,6 +472,21 @@ enum GuideContent {
     - A list
     - with two items
     ~~~
+
+    ## Front matter
+
+    A document may start with **front matter**: lines of `name: value` between two `---` lines, which many tools use to keep details about a file. Every CLEAR spec and delta starts with it.
+
+    ~~~markdown
+    ---
+    title: Release notes
+    tags: [draft, notes]
+    ---
+
+    # Release notes
+    ~~~
+
+    CLEARView shows its fields in a panel at the top of the page, names beside values, as Markdown Studio does. Front matter isn't Markdown: nothing in it is formatted.
 
     Choose a topic in the sidebar for the full details on each element.
     """#)

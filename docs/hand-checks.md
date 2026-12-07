@@ -1,11 +1,12 @@
-# CLEARView 1.1.2: hand checks
+# CLEARView 1.2: hand checks
 
 The release is held until a person records these 76 checks in the installed app, `/Applications/CLEARView.app`.
 They are the clauses the evidence reports as NOT RUN (needs app): 48 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
 
-CV-6 (1.1.2) adds Show in Finder (viewer-window#5.13) and sets the app's version, which is part of every check's
-key, so every 1.1 check is stale and comes again here.
+CV-7 (1.2) shows front matter as a panel (markdown-view#1.11 and #2.6), has folder pages pass over front matter as
+the page reads it (viewer-window#14.6), and sets the app's version, which is part of every check's key, so every
+1.1.2 check is stale and comes again here.
 
 ## One-time setup
 
@@ -40,8 +41,8 @@ stale.
 
 ## The checks
 
-"Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0 or 1.1.2 (build 3) where it
-says so. It is not a record: only your own check counts.
+"Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0, 1.1.2 (build 3) or 1.2
+(build 4) where it says so. It is not a record: only your own check counts.
 
 ### Opening
 
@@ -308,7 +309,11 @@ says so. It is not a record: only your own check counts.
   folder with no `clear/rules.md`, `notes` listed `b.md`, which holds only code, with no line, and `2026/`, which
   has no README, with "1 file"; `docs` listed `guide.md` with "How to use it. Start with `make`." and `api/` with
   its README's first sentence. Neither had a paragraph before its lists, and each page took under 50 ms. The
-  installed app's sidebar can't be driven in the background, so none of this was tried there.
+  installed app's sidebar can't be driven in the background, so none of this was tried there. In 1.2 (build 4) on
+  2026-12-07, with the screen, in a demo folder with no `clear/rules.md`: clicking `specs` showed its page with
+  `demo/` and "1 file and 1 folder"; its `demo/` link showed that page and opened `specs` with `demo` selected; the
+  page listed `requirements.md` with its first two sentences, its front matter passed over, and its link showed the
+  file.
 
 **viewer-window#14.2: a folder's page as a document**
 - Check: on a folder's page, zoom in and out, turn Dark Mode on and off, and find a word with ⌘F. The page follows
@@ -490,7 +495,8 @@ says so. It is not a record: only your own check counts.
   or edited, and follows the zoom and Dark Mode.
 - Seen: the Guide's title bar showed each section's title (Welcome, Keyboard Shortcuts, The Sidebar). Version
   History opened at 720 × 760, saying "You're using CLEARView 1.1 (2)". Editing, the zoom, Dark Mode and the
-  smallest size were not tried.
+  smallest size were not tried. In 1.2 (build 4) on 2026-12-07, Version History said "You're using CLEARView 1.2
+  (4)", with 1.2 first, in Dark Mode.
 
 **help#2.6: every shortcut listed**
 - Check: compare each shortcut of the app's own menu items (File, Edit ▸ Find, View, Window's tab items and Help)
@@ -562,25 +568,30 @@ says so. It is not a record: only your own check counts.
    clear/bin/clear status
    ```
 
-3. Read the "Open questions for Gate 1" in `specs/viewer-window/deltas/CV-6-add.md` and
-   `specs/help/deltas/CV-6-supersede.md`, and the backward check's findings in `specs/*/findings/CV-6.md` with the
-   answers in the deltas. If you agree, approve. viewer-window is Tier 2, so Gate 1 is the spec and the product:
+3. Read the deltas `specs/markdown-view/deltas/CV-7-add.md`, `specs/viewer-window/deltas/CV-7-supersede.md` and
+   `specs/help/deltas/CV-7-supersede.md`, with their "Open questions for Gate 1", and the backward check's findings
+   in `specs/*/findings/CV-7.md` with the answers in the deltas. If you agree, approve.
+   viewer-window is Tier 2, so Gate 1 is the spec and the product:
 
    ```bash
-   clear/bin/clear approve CV-6 --spec viewer-window --as spec --gate 1
+   clear/bin/clear approve CV-7 --spec viewer-window --as spec --gate 1
    ```
 
    - Run it again with `--as product`.
    - Then approve Gate 2, the evidence:
 
    ```bash
-   clear/bin/clear approve CV-6 --spec viewer-window --as evidence --gate 2
+   clear/bin/clear approve CV-7 --spec viewer-window --as evidence --gate 2
    ```
 
-   help is Tier 3, so it needs only Gate 1 as spec:
+   markdown-view and help are Tier 3, so each needs only Gate 1 as spec:
 
    ```bash
-   clear/bin/clear approve CV-6 --spec help --as spec --gate 1
+   clear/bin/clear approve CV-7 --spec markdown-view --as spec --gate 1
+   ```
+
+   ```bash
+   clear/bin/clear approve CV-7 --spec help --as spec --gate 1
    ```
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:
