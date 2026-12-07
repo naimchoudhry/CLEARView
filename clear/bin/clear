@@ -9,7 +9,7 @@ Needs only git, Python 3.9's standard library and the Swift toolchain. Run from 
   clear tags                          tags cite live clauses, one clause per implements line, known needs only
   clear radius <spec>                 units implementing the spec, plus consumers of their contracts
   clear evidence [spec] [--seed N]    runs the evidence on a fresh (or given) seed, per clause
-  clear report [spec]                 runs the evidence and writes the report to clear-records
+  clear report [spec ...]             runs the evidence and writes each named spec's report, or every spec's
   clear ledger <spec>                 the spec's deltas
   clear approve <ticket> --spec S --as ROLE --gate N
                                       records a person's approval on clear-records
@@ -658,11 +658,15 @@ def write_report(spec, seed, run, provides):
 
 
 def cmd_report(a):
+    # Each audit target runs once, however many of the specs share it (PROC-5). A spec named twice gets one report.
+    specs = list(dict.fromkeys(a.specs)) or sorted(spec_dirs())
+    unknown = [spec for spec in specs if spec not in spec_dirs()]
+    if unknown:
+        sys.exit(f"clear: no spec named {', '.join(unknown)}")
     if git("status", "--porcelain").strip():
         print("clear: note: the working tree has uncommitted changes; the report fingerprints the files as they are")
     seed = random.getrandbits(48)
     provides = runner_provides()
-    specs = sorted(spec_dirs()) if a.spec in (None, "--all") else [a.spec]
     run = run_evidence(audit_modules(specs), seed, provides)
     failed = sum(write_report(spec, seed, run, provides) for spec in specs)
     if not run[2]:
@@ -975,7 +979,7 @@ def main():
     e.add_argument("spec", nargs="?")
     e.add_argument("--seed", type=int)
     e.add_argument("-v", "--verbose", action="store_true")
-    sub.add_parser("report").add_argument("spec", nargs="?")
+    sub.add_parser("report").add_argument("specs", nargs="*", metavar="spec")
     sub.add_parser("ledger").add_argument("spec")
     ap = sub.add_parser("approve")
     ap.add_argument("ticket")
