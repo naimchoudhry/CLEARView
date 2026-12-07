@@ -114,7 +114,7 @@ public protocol HelpEntryPoint {
     /// "version (build)" from a bundle's info dictionary (`CFBundleShortVersionString`, `CFBundleVersion`), with "?"
     /// for any that's missing, such as "1.1 (2)" (help#4.3).
     static func versionText(bundleInfo: [String: Any]?) -> String
-    /// The Version History page: a title, the running version, then each release, newest first (help#4.4).
+    /// The Version History page: a title, the running version, then each release, newest first (help#4.5).
     static func versionHistoryMarkdown(currentVersion: String) -> String
 
     /// The guide window's content. `render` shows Markdown read-only at the app's zoom (the Markdown view, wired by

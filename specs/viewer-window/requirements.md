@@ -923,50 +923,7 @@ and text in a code span as it is.
   - Decided: 2026-12-06. The page is a document like any other, so it is shown, zoomed, searched and linked as one
     (markdown-view).
 
-- [14.3] THE Viewer SHALL summarize a file's text (`fileSummary`) by the opening sentences of its first paragraph,
-  as plain text in which code spans are written as in Markdown:
-  - Front matter is passed over: from a first line `---` to the next line `---` or `...`; a first line `---` with
-    neither after it is a thematic break. So are headings, code blocks (fenced, or indented by 4 spaces), HTML
-    comments, tables, thematic breaks and link reference definitions.
-  - The first paragraph is the first other block that gives text: a paragraph; a block quote, less a GitHub
-    alert's marker line, such as "[!NOTE]"; a list's first item; or an HTML block, without its tags, each `<code>`
-    element as a code span, and with `&lt;`, `&gt;`, `&quot;`, `&#39;`, `&apos;`, `&nbsp;` and `&amp;` read.
-  - Images are left out. Links, emphasis, strikethrough, inline HTML tags, character references and backslash
-    escapes become the text they show. Each run of white space, no-break spaces included, becomes one space, and
-    the text is trimmed.
-  - A code span is written between runs of one more backtick than the longest run it holds, with a space inside
-    each end where its text starts or ends with a backtick, or starts and ends with a space. A backtick outside a
-    code span gets a backslash before it.
-  - A sentence ends at a `.`, `!` or `?` outside code, with any closing quotes and brackets after it, where the text
-    ends, or where a space follows and then a capital letter, a digit, an opening quote or bracket, or a code span.
-    The last `.` of "e.g." or "i.e." ends no sentence.
-  - The summary is as many whole sentences as fit in 200 characters, and at least the first. A first sentence
-    longer than that is cut at its last space outside code within its first 200 characters, or, with no such
-    space, after 199 characters, moved back to the start of a code span or escaped backtick that the cut would
-    split, unless that span starts the text. Its trailing spaces, `,`, `;` and `:` are then dropped, and "…" added.
-  - A text with no such block is summarized by its first heading's text, as a paragraph would be; a text with no
-    heading either, by "".
-  - Example: "---\ntitle: X\n---\n\n# Title\n\nFirst sentence here. Second one.\n" → "First sentence here. Second
-    one."
-  - Example: "# Only a heading\n" → "Only a heading"; "```\ncode only\n```\n" → ""; "" → "".
-  - Example: "<p align=\"center\"><img src=\"logo.png\"></p>\n\n<h1 align=\"center\">Proj</h1>\n\n<p
-    align=\"center\">A tool that does <code>x</code> &amp; y.</p>\n" → "A tool that does `x` & y."
-  - Example: "[![Build](b.svg)](https://x) [![L](l.svg)](https://y)\n\nReal text." → "Real text."
-  - Example: "Emphasis *here* and **there** and [a link](x.md)." → "Emphasis here and there and a link."
-  - Example: "See <https://example.com/x> now." → "See https://example.com/x now."
-  - Example: "Read the guide, e.g. `docs/a.md` first. Then go." and "Ends here. and continues." → each the same
-    text.
-  - Example: "> [!NOTE]\n> Useful information." → "Useful information."; "- First item text\n- Second\n" →
-    "First item text".
-  - Example: "| a | b |\n|---|---|\n| 1 | 2 |\n\nAfter the table." → "After the table."; "```\ncode\n```\n\nText
-    after code." → "Text after code."; "Title\n=====\n\nBody text." → "Body text."
-  - Example: "A `` code with ` backtick `` here." → "A ``code with ` backtick`` here."; "Type `` ` `` to start
-    code." and "Escaped \\` backtick." → each the same text.
-  - Example: 150 "a"s, ". B", 60 "b"s and "." → the 150 "a"s and "."; 150 "a"s, ". ", 40 "b"s and "." → the whole
-    text; "word " 60 times, then "end." → 40 "word"s with a space between each, then "…" (200 characters).
-  - Example: 250 "a"s and "." → 199 "a"s and "…"; 190 "a"s, a code span of 40 "c"s, 30 "b"s and "." → the 190
-    "a"s and "…".
-  - Example: "---\ntitle: X\n\nText." → "title: X"; "A&nbsp;&nbsp;b and c&#160;d." → "A b and c d."
+- [14.3] SUPERSEDED by 14.6 on 2026-12-07 (delta CV-7)
 
 - [14.4] THE Viewer SHALL give each folder on a page a line: in a CLEAR project (5.9), for a spec's folder (one 5.9
   gives a clipboard), the summary of its `requirements.md`; else the summary of the first of its files, in the
@@ -1011,3 +968,59 @@ and text in a code span as it is.
     (Checked by hand in the running app.)
   - Decided: 2026-12-06. Each paragraph says what the folder holds and how it changes, as `clear/rules.md` has it.
     After its first sentence, the wording is content.
+
+- [14.6] THE Viewer SHALL summarize a file's text (`fileSummary`) by the opening sentences of its first paragraph,
+  as plain text in which code spans are written as in Markdown:
+  - Front matter, as Markdown Studio's converter reads it (markdown-view#1.11), is passed over: from a first line
+    `---` to the next line `---` or `...`, each with nothing after it but spaces or tabs. A first line `---` with no
+    such line after it, or with anything before its `---`, starts no front matter. Headings, code blocks (fenced, or
+    indented by 4 spaces), HTML comments, tables, thematic breaks and link reference definitions are passed over
+    too. As in the converter, only spaces or tabs may stand after a setext heading's underline, among and around a
+    thematic break's marks, or after a list item's marker; a line with other white space there is text.
+  - The first paragraph is the first other block that gives text: a paragraph; a block quote, less a GitHub
+    alert's marker line, such as "[!NOTE]"; a list's first item; or an HTML block, without its tags, each `<code>`
+    element as a code span, and with `&lt;`, `&gt;`, `&quot;`, `&#39;`, `&apos;`, `&nbsp;` and `&amp;` read.
+  - Images are left out. Links, emphasis, strikethrough, inline HTML tags, character references and backslash
+    escapes become the text they show. Each run of white space, no-break spaces included, becomes one space, and
+    the text is trimmed.
+  - A code span is written between runs of one more backtick than the longest run it holds, with a space inside
+    each end where its text starts or ends with a backtick, or starts and ends with a space. A backtick outside a
+    code span gets a backslash before it.
+  - A sentence ends at a `.`, `!` or `?` outside code, with any closing quotes and brackets after it, where the text
+    ends, or where a space follows and then a capital letter, a digit, an opening quote or bracket, or a code span.
+    The last `.` of "e.g." or "i.e." ends no sentence.
+  - The summary is as many whole sentences as fit in 200 characters, and at least the first. A first sentence
+    longer than that is cut at its last space outside code within its first 200 characters, or, with no such
+    space, after 199 characters, moved back to the start of a code span or escaped backtick that the cut would
+    split, unless that span starts the text. Its trailing spaces, `,`, `;` and `:` are then dropped, and "…" added.
+  - A text with no such block is summarized by its first heading's text, as a paragraph would be; a text with no
+    heading either, by "".
+  - Example: "---\ntitle: X\n---\n\n# Title\n\nFirst sentence here. Second one.\n" → "First sentence here. Second
+    one."
+  - Example: "# Only a heading\n" → "Only a heading"; "```\ncode only\n```\n" → ""; "" → "".
+  - Example: "<p align=\"center\"><img src=\"logo.png\"></p>\n\n<h1 align=\"center\">Proj</h1>\n\n<p
+    align=\"center\">A tool that does <code>x</code> &amp; y.</p>\n" → "A tool that does `x` & y."
+  - Example: "[![Build](b.svg)](https://x) [![L](l.svg)](https://y)\n\nReal text." → "Real text."
+  - Example: "Emphasis *here* and **there** and [a link](x.md)." → "Emphasis here and there and a link."
+  - Example: "See <https://example.com/x> now." → "See https://example.com/x now."
+  - Example: "Read the guide, e.g. `docs/a.md` first. Then go." and "Ends here. and continues." → each the same
+    text.
+  - Example: "> [!NOTE]\n> Useful information." → "Useful information."; "- First item text\n- Second\n" →
+    "First item text".
+  - Example: "| a | b |\n|---|---|\n| 1 | 2 |\n\nAfter the table." → "After the table."; "```\ncode\n```\n\nText
+    after code." → "Text after code."; "Title\n=====\n\nBody text." → "Body text."
+  - Example: "A `` code with ` backtick `` here." → "A ``code with ` backtick`` here."; "Type `` ` `` to start
+    code." and "Escaped \\` backtick." → each the same text.
+  - Example: 150 "a"s, ". B", 60 "b"s and "." → the 150 "a"s and "."; 150 "a"s, ". ", 40 "b"s and "." → the whole
+    text; "word " 60 times, then "end." → 40 "word"s with a space between each, then "…" (200 characters).
+  - Example: 250 "a"s and "." → 199 "a"s and "…"; 190 "a"s, a code span of 40 "c"s, 30 "b"s and "." → the 190
+    "a"s and "…".
+  - Example: "---\ntitle: X\n\nText." → "title: X"; "A&nbsp;&nbsp;b and c&#160;d." → "A b and c d."
+  - Example: "--- \ntitle: X\n...\t\n\nText." → "Text."; " ---\ntitle: X\n\nbody: y\n---\n\nText." → "title: X"
+    (a space before the first `---`, so no front matter); "---\ntitle: X\n  ...\n\nText." → "title: X ..." (no line
+    closes it).
+  - Example: "---\ntitle: X\n---\u{00A0}\n\nText." → "title: X ---" (a no-break space after the second `---`, so no
+    front matter, and that line is text); "Title\n---\u{00A0}\n\nBody." → "Title ---"; "***\u{00A0}\n\nBody." →
+    "***".
+  - Decided: 2026-12-07 (delta CV-7). Front matter is read as the page reads it (markdown-view#1.11), so the lines a
+    summary passes over as front matter are the ones the file's page shows in its front matter block.

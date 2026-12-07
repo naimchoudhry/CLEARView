@@ -62,7 +62,7 @@ nonisolated public struct ViewerFolderEntry: Hashable, Sendable, Identifiable {
     /// Relative to the tree's root.
     public let relativePath: String
     public let isFolder: Bool
-    /// A file's summary (viewer-window#14.3) or a folder's line (viewer-window#14.4), or "" when there is none. Its
+    /// A file's summary (viewer-window#14.6) or a folder's line (viewer-window#14.4), or "" when there is none. Its
     /// code spans are written as in Markdown, and a backtick outside them with a backslash before it; the rest is
     /// plain text.
     public let summary: String
@@ -376,7 +376,7 @@ public protocol ViewerWindowEntryPoint {
     /// `tree` lists `clear/rules.md`, else "folder". Of `tree`, only whether it lists that file counts; the path
     /// decides the rest (viewer-window#5.9).
     static func folderSymbol(_ relativePath: String, in tree: ProjectTree) -> String
-    /// A file's summary on a folder's page: the opening sentences of its first paragraph (viewer-window#14.3).
+    /// A file's summary on a folder's page: the opening sentences of its first paragraph (viewer-window#14.6).
     static func fileSummary(_ text: String) -> String
     /// What the folder at `relativePath` is for, while `tree` lists `clear/rules.md`, or nil (viewer-window#14.5).
     static func folderPurpose(_ relativePath: String, in tree: ProjectTree) -> String?

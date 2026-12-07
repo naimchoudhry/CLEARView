@@ -1,5 +1,5 @@
 ---
-clear: 1.3
+clear: 0.3
 spec: markdown-view
 tier: 3
 owners:
@@ -18,8 +18,9 @@ read-only, at the app's zoom, and searchable with the window's find bar. What do
 limited by the web-content-safety policy.
 
 The view is the app's own page in a `WKWebView` (`MarkdownPageHosting`, made by `MarkdownViewEntryPoint.makePage`).
-Markdown is converted by Markdown Studio 2.0's converter (`markdown.js`) and code is tokenized by its `syntax.js`,
-both copied unmodified (delta CV-1). Examples give a document's text as a JSON-style string and describe what the
+Markdown is converted by Markdown Studio's converter (`markdown.js`, Markdown Studio 2.1's since delta CV-7) and code
+is tokenized by its `syntax.js`, both copied unmodified (delta CV-1); `clear/dependencies.yaml` names the version
+and pins each file. Examples give a document's text as a JSON-style string and describe what the
 page's content element, `#document`, then holds. A document's path is relative to the opened folder (the
 configuration's `root`); `/tmp/P` stands for a temporary folder.
 
@@ -27,14 +28,7 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
 
 ### Requirement 1: Rendering
 
-- [1.1] WHEN a document is shown, THE Markdown_View SHALL convert its text with Markdown Studio 2.0's converter and
-  show the result as the content of the page's `#document` element.
-  - Example: "# Title\n\nSome *text*." → `#document` holds an `h1` whose text is "Title", then a `p` holding
-    "Some ", an `em` with "text", and ".".
-  - Example: "| a | b |\n|---|---|\n| 1 | 2 |" → a `table` whose header cells are "a" and "b", with one row of
-    cells "1" and "2".
-  - Example: "```swift\nlet x = 1\n```" → a `pre` whose text is "let x = 1".
-  - Decided: 2026-12-02. The converter is Markdown Studio's, so documents look as they do there.
+- [1.1] SUPERSEDED by 1.10 on 2026-12-07 (delta CV-7)
 
 - [1.2] WHEN a document is shown, THE Markdown_View SHALL make every checkbox in it read-only (disabled), keeping
   whether it is checked.
@@ -88,6 +82,49 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     `scrollHeight` less `innerHeight`, and 0 if that is less than 0).
   - Decided: 2026-12-03. A file that changes while it is shown, such as one being edited in Markdown Studio
     (viewer-window#5.8), keeps the reader's place; only another file starts at the top.
+
+- [1.10] WHEN a document is shown, THE Markdown_View SHALL convert its text with the converter it copies from
+  Markdown Studio (`markdown.js`, of the version `clear/dependencies.yaml` names) and show the result as the content
+  of the page's `#document` element.
+  - Example: "# Title\n\nSome *text*." → `#document` holds an `h1` whose text is "Title", then a `p` holding
+    "Some ", an `em` with "text", and ".".
+  - Example: "| a | b |\n|---|---|\n| 1 | 2 |" → a `table` whose header cells are "a" and "b", with one row of
+    cells "1" and "2".
+  - Example: "```swift\nlet x = 1\n```" → a `pre` whose text is "let x = 1".
+  - Decided: 2026-12-02. The converter is Markdown Studio's, so documents look as they do there. 2026-12-07 (delta
+    CV-7): 1.1 named Markdown Studio 2.0's converter. This clause names no version, as `clear/dependencies.yaml`
+    pins it, so taking a newer converter needs no new clause.
+
+- [1.11] WHEN a document starts with front matter, as Markdown Studio's converter reads it (its
+  markdown-conversion#15.1: a first line `---` and a later line `---` or `...`, each with nothing after it but
+  spaces or tabs), THE Markdown_View SHALL show the converter's front matter block first in `#document`: a `div`
+  with the classes `md-raw` and `md-front-matter`, holding one `dl` that lists the fields as the converter lists
+  them (its markdown-conversion#15.2), each name a `dt` and its value the `dd` after it. The rest of the document
+  follows the block. A line that starts with none of a space, a tab, `#` and `-`, and has a `:` with a space, a tab
+  or the line's end after it, starts a field: its name is the text before the first such `:`, and its value the
+  rest, without spaces or tabs at its ends. A line that starts with a space, a tab or `-` adds a line to the entry
+  before it; the added lines lose the indent they all share, and an empty value with lines added is just those
+  lines. A blank line is passed over. Any other line, such as a `#` comment, or a `-` line with no entry before it,
+  is an entry of its own with an empty name.
+  - Must not: show the front matter's lines as Markdown, such as a rule and a heading, or show its source, which
+    the block keeps, unshown, in its `data-raw` attribute.
+  - Example: "---\nkind: add\nticket: CV-7\n---\n\n# Title" → `#document`'s first child is a `div` whose classes
+    include `md-front-matter`, holding a `dl` whose `dt`s are "kind" and "ticket" and whose `dd`s are "add" and
+    "CV-7"; its second child is an `h1` whose text is "Title".
+  - Example: "---\nclear: 0.3\nowners:\n  spec: \"@a\"\n  product: \"@b\"\n---" → the `dd` after the `dt` "owners"
+    has the text "spec: \"@a\"\nproduct: \"@b\"".
+  - Example: "---\ntags:\n  - draft\n  - notes\n---" → one `dt`, "tags", whose `dd` has the text "- draft\n-
+    notes"; "---\ntitle:   Spaced out  \t\n---" → the `dd` "Spaced out".
+  - Example: "---\n# a comment\nurl: https://x\n\nkey:value\n---" → the `dt`s "", "url" and "", with the `dd`s
+    "# a comment", "https://x" and "key:value"; "---\n- x\n---" → one `dt`, "", whose `dd` is "- x".
+  - Example: "---\nno end" and " ---\na: 1\n---" → `#document` holds no `md-front-matter` element, and its first
+    child is an `hr`.
+  - Example: after showing "---\nkind: add\n---\n\nWhy", selecting all of `#document` → `getSelection().toString()`
+    contains "kind", "add" and "Why".
+  - Decided: 2026-12-07. The owner asked (2026-12-07) for front matter, which every CLEAR spec and delta starts
+    with, to show as Markdown Studio 2.1 shows it (its MS-1), in place of the rule and heading that 2.0's converter
+    made of it. Its text can be selected and copied like the rest of the page (1.3); Markdown Studio stops that only
+    because its pane is edited.
 
 ### Requirement 2: Look
 
@@ -145,6 +182,29 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     "rgb(230, 237, 243)"; the window's appearance then set to `.aqua` → "rgb(31, 35, 40)".
   - Decided: 2026-12-05. The owner asked (2026-12-05) for Dark Mode buttons as in Markdown Studio. 2.2 followed
     the system's appearance only; the page now follows the window, which follows the app's setting.
+
+- [2.6] WHEN a document has front matter (1.11), THE Markdown_View SHALL draw its block as Markdown Studio 2.1's
+  rendered pane does: a box with a 1 px border in the border colour (`#d1d9e0`, dark `#3d444d`), 6 px rounded
+  corners, and 8 px of padding at the top and bottom and 14 px at the sides; its text at 0.85 of the page's size
+  with a line height of 1.5; each field's name in the muted colour (`#59636e`, dark `#9198a1`), in a column as wide
+  as the widest name, 16 px before its value, with 2 px between one field and the next; and each value in the code
+  font (`ui-monospace`) and the text colour (2.5), keeping its line breaks and spaces and wrapping long lines inside
+  the box's padding. A front matter with no fields SHALL show no box.
+  - Example: "---\nkind: add\n---\n\nWhy" with the web view's appearance `.aqua` → the computed style of the
+    `md-front-matter` element: `border-top-width` "1px", `border-top-color` "rgb(209, 217, 224)",
+    `border-top-left-radius` "6px", `padding-top` "8px", `padding-left` "14px", `font-size` "12.75px"; a `dt`'s
+    `color` → "rgb(89, 99, 110)"; a `dd`'s `color` → "rgb(31, 35, 40)", its `white-space` "pre-wrap", and its
+    `font-family` starts with "ui-monospace"; the `dl`'s `row-gap` "2px" and `column-gap` "16px".
+  - Example: the same with `.darkAqua` → the border colour "rgb(61, 68, 77)", a `dt`'s `color` "rgb(145, 152,
+    161)" and a `dd`'s "rgb(230, 237, 243)".
+  - Example: "---\nkind: add\nemergency: false\n---" → both `dd`s start at the same left edge, 16 px (± 1) right of
+    the right edge of the `dt` "emergency", the wider name.
+  - Example: "---\nlong: " then 300 "x"s, then "\n---" → the `dd` is more than one line tall, and its right edge is
+    at least 15 px (the box's border and padding) left of the box's right edge.
+  - Example: "---\n---\n\ntext" → the `md-front-matter` element's computed `display` is "none"; "---\n# a
+    comment\n---" (one entry, with an empty name) → it is shown.
+  - Decided: 2026-12-07. Markdown Studio's look for front matter (its rendered-editing#1.9), so a file looks the
+    same in both apps.
 
 ### Requirement 3: Images
 

@@ -51,7 +51,7 @@ nonisolated public enum MarkdownPageNames {
     public static let host = "project"
     /// The page's own address: the one navigation it allows (web-content-safety#2.1).
     public static let pageURL = URL(string: "clearview://project/")!
-    /// The `id` of the element that holds the shown document's HTML (markdown-view#1.1).
+    /// The `id` of the element that holds the shown document's HTML (markdown-view#1.10).
     public static let contentElementID = "document"
     /// The CSS highlights that mark every match of a find, and the current one (markdown-view#6.9).
     public static let findHighlight = "find"
