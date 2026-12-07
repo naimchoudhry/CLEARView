@@ -151,6 +151,14 @@ public protocol ViewerFileEditing: AnyObject {
     func edit(_ url: URL) async throws
 }
 
+/// Shows files and folders in Finder (viewer-window#5.13). `app/` passes the one
+/// `ViewerWindowEntryPoint.makeFinderRevealer()` makes.
+public protocol ViewerFileRevealing: AnyObject {
+    /// Asks Finder to come to the front showing the folder that holds the file or folder at `url`, with it selected
+    /// (viewer-window#5.13).
+    func reveal(_ url: URL)
+}
+
 /// One window's state. The window's views show it, and pass the user's actions to it.
 public protocol ViewerModeling: AnyObject, Observable {
     var state: ViewerState { get }
@@ -191,6 +199,9 @@ public protocol ViewerModeling: AnyObject, Observable {
     @discardableResult func openLinkedFile(_ relativePath: String) -> Task<Void, Never>
     /// The Edit in Markdown Studio button (viewer-window#8.2, #8.3); the task finishes once the editor has answered.
     @discardableResult func editInMarkdownStudio() -> Task<Void, Never>
+    /// Show in Finder, from a listed file's or folder's shortcut menu in the sidebar: asks the revealer to show it
+    /// (viewer-window#5.13).
+    func showInFinder(_ relativePath: String)
     /// The window is closing: it stops watching, reading, scanning and searching (viewer-window#9.6).
     func windowDidClose()
 
@@ -322,19 +333,26 @@ public protocol ViewerWindowEntryPoint {
     static var openPanelContentTypes: [UTType] { get }
     static var openPanelAllowsMultipleSelection: Bool { get }
     /// A model that watches the current tab's file with `watcher` (viewer-window#5.8), opens files in Markdown Studio
-    /// with `editor` (viewer-window, Requirement 8) and searches the project with `searcher` (viewer-window,
-    /// Requirement 12).
+    /// with `editor` (viewer-window, Requirement 8), searches the project with `searcher` (viewer-window,
+    /// Requirement 12) and shows files and folders in Finder with `revealer` (viewer-window#5.13).
+    static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
+                          watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
+                          searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling
+    /// As above, with a revealer that shows nothing in Finder.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                           searcher: any ProjectSearching) -> any ViewerModeling
     /// As above, with a searcher that finds nothing.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing) -> any ViewerModeling
-    /// A model that watches nothing, finds no Markdown Studio and searches nothing: its `editButton` is always
-    /// `.hidden`.
+    /// A model that watches nothing, finds no Markdown Studio, searches nothing and shows nothing in Finder: its
+    /// `editButton` is always `.hidden`.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading) -> any ViewerModeling
     /// Markdown Studio as installed on this Mac, found by its bundle identifier (viewer-window#8.4).
     static func makeMarkdownStudioEditor() -> any ViewerFileEditing
+    /// Finder, which comes to the front showing the folder that holds a file or folder, with it selected
+    /// (viewer-window#5.13).
+    static func makeFinderRevealer() -> any ViewerFileRevealing
     /// The app's set of windows, which makes each window's model with `makeModel` (viewer-window, Requirement 9).
     static func makeWindows(makeModel: @escaping () -> any ViewerModeling) -> any ViewerWindowsModeling
     /// A window's content: sidebar, tab bar, find bar, detail pane, toolbar and open panel, showing the model it gets

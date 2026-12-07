@@ -1,5 +1,5 @@
 ---
-clear: 1.3
+clear: 0.3
 spec: viewer-window
 tier: 2
 owners:
@@ -27,10 +27,13 @@ find bar of its own. This spec covers:
 Each window's state is held by its viewer model (`ViewerModeling`), which the window's views show. The app's
 windows are held by the window set (`ViewerWindowsModeling`), made by `ViewerWindowEntryPoint.makeWindows`.
 
-Examples drive the model made by `ViewerWindowEntryPoint.makeModel(scanner:reader:watcher:editor:searcher:)`, with
-these under the test's control: a scanner, a reader, a file watcher, an editor and a searcher.
-- `makeModel(scanner:reader:watcher:editor:)` makes one that searches nothing.
-- `makeModel(scanner:reader:)` makes one that watches nothing, finds no Markdown Studio and searches nothing.
+Examples drive the model made by
+`ViewerWindowEntryPoint.makeModel(scanner:reader:watcher:editor:searcher:revealer:)`, with these under the test's
+control: a scanner, a reader, a file watcher, an editor, a searcher and a revealer.
+- `makeModel(scanner:reader:watcher:editor:searcher:)` makes one that shows nothing in Finder.
+- `makeModel(scanner:reader:watcher:editor:)` makes one that searches nothing and shows nothing in Finder.
+- `makeModel(scanner:reader:)` makes one that watches nothing, finds no Markdown Studio, searches nothing and shows
+  nothing in Finder.
 
 Phrases used in examples:
 - "Opening X" means `open([X])` and waiting for the task it returns.
@@ -285,6 +288,30 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   one in the detail pane.
   - Example: selecting nil → `detail` is `.message` with title "No File Selected", text "Select a file in the
     sidebar.", and no Open… button.
+
+- [5.13] WHEN the user chooses Show in Finder from a listed file's or folder's shortcut menu in the sidebar, THE
+  Viewer SHALL ask Finder to show it: Finder comes to the front showing the folder that holds it, with it selected.
+  The shortcut menu SHALL offer Show in Finder after Open in New Tab (10.4), below a divider.
+  - Must not: ask Finder for anything but the chosen file or folder, or ask while nothing is open, while something
+    is loading, or after it failed to open; change the tabs, the selection or the open folders.
+  - Example: opening `/tmp/P`, which lists `README.md` and `specs/a/requirements.md`, with the tabs [README.md*];
+    `showInFinder("specs/a/requirements.md")` → the revealer is asked once, for a file URL whose path is
+    `/tmp/P/specs/a/requirements.md`; the tabs are still [README.md*], `selection` is still `README.md`, and
+    `expandedFolders` is unchanged.
+  - Example: `showInFinder("specs")`, a listed folder → the revealer is asked once, for a file URL whose path is
+    `/tmp/P/specs`.
+  - Example: opening the single file `/tmp/Q/notes.md`; `showInFinder("notes.md")` → the revealer is asked once,
+    for a file URL whose path is `/tmp/Q/notes.md`.
+  - Example: `showInFinder("nope.md")` or `showInFinder("nope")`, neither listed, or `showInFinder("README.md")`
+    with nothing open → the revealer isn't asked.
+  - Example: with `/tmp/P` open, opening `/tmp/Q`, its scan held back; `showInFinder("README.md")` while it loads,
+    and again once its scan has failed with `.notFound` → the revealer isn't asked.
+  - Example: in the running app, Control-clicking a file in the sidebar shows Open in New Tab, a divider, then Show
+    in Finder; choosing Show in Finder brings Finder to the front showing the file's folder, with the file
+    selected. Control-clicking a folder and choosing Show in Finder shows the folder selected in the folder that
+    holds it. (Checked by hand in the running app.)
+  - Decided: 2026-12-07. The owner asked (2026-12-07) for Show in Finder in the sidebar's shortcut menu, which held
+    only Open in New Tab, opening a Finder window or tab that shows where the file is.
 
 ### Requirement 6: Title
 

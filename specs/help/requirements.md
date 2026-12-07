@@ -1,5 +1,5 @@
 ---
-clear: 1.3
+clear: 0.3
 spec: help
 tier: 3
 owners:
@@ -146,14 +146,17 @@ search), THE Version_History (the Version History window and page).
   - Example: `HelpWindows.versionHistoryWindowID` → "version-history", `.versionHistoryDefaultWidth` → 720,
     `.versionHistoryMinHeight` → 400.
 
-- [4.2] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
-  **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first, each
-  listing what the release brought.
-  - Example: `versionHistoryMarkdown(currentVersion: "1.1 (2)")` starts with "# Version History\n\nYou're using
-    CLEARView **1.1 (2)**.\n\n## 1.1 — December 2026".
-  - Example: the release headings run "## 1.1 — December 2026", then "## 1.0 — December 2026".
+- [4.2] SUPERSEDED by 4.4 on 2026-12-07 (delta CV-6)
 
 - [4.3] THE Version_History SHALL read the running version as "<CFBundleShortVersionString> (<CFBundleVersion>)"
   from the app's bundle, with "?" for either that is missing.
   - Example: ["CFBundleShortVersionString": "1.1", "CFBundleVersion": "2"] → "1.1 (2)".
   - Example: ["CFBundleShortVersionString": "1.1"] → "1.1 (?)"; nil → "? (?)".
+
+- [4.4] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
+  **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first, each
+  listing what the release brought.
+  - Example: `versionHistoryMarkdown(currentVersion: "1.1.2 (3)")` starts with "# Version History\n\nYou're using
+    CLEARView **1.1.2 (3)**.\n\n## 1.1.2 — December 2026".
+  - Example: the release headings run "## 1.1.2 — December 2026", "## 1.1 — December 2026", then
+    "## 1.0 — December 2026".
