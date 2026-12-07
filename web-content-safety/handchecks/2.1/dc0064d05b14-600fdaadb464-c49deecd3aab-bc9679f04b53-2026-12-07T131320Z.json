@@ -1,0 +1,10 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-07T13:13:20Z",
+  "note": "Checked by hand in the installed app, 1.1.2 (3)",
+  "key": "dc0064d05b14-600fdaadb464-c49deecd3aab-bc9679f04b53",
+  "head": "df8904f99f68602961880013a024ea3a46b22f8b"
+}
