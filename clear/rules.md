@@ -116,6 +116,10 @@ docs change with it (`clear/docs`).
   `git config --worktree clear.model …`. Never set `clear.*` or `core.hooksPath` without `--worktree`.
 - One role per commit. `.githooks/prepare-commit-msg` writes the Role, Tool, Model and Session trailers from those
   settings; nobody types them. The builder never commits under `tests/audit/` or `findings/`.
+- `git worktree add` copies the role settings of the checkout it runs in, so a worktree made from the owner's
+  checkout starts as `person`, and the roles check lets `person` write anything. Before a new worktree's first
+  commit, set its own `clear.role`, `clear.tool` and `clear.model`, or give all three with each commit:
+  `git -c clear.role=… -c clear.tool=… -c clear.model=… commit`.
 
 ## Checks
 
