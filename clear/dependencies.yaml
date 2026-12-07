@@ -4,12 +4,12 @@ third_party: none
 vendored:
   - name: MarkdownStudioScripts
     path: vendor/
-    from: "Markdown Studio 2.0 (tag v2.0, commit 475afc5)"
-    delta: specs/markdown-view/deltas/CV-1-add.md
+    from: "Markdown Studio 2.1 (commit b602c3c, its MS-1); syntax.js is unchanged since 2.0 (tag v2.0, commit 475afc5)"
+    delta: specs/markdown-view/deltas/CV-7-add.md   # first vendored by CV-1-add.md
     files:
       vendor/MarkdownStudioScripts/Resources/markdown.js:
         upstream: units/markdown-format/src/Resources/markdown.js
-        sha256: 183f922ea8cf85c68cf959e269d57eff255e24f6a8a4154cc4d8cb9627b23bab
+        sha256: e77440a770131b252fdeb614b5a576130410a23fbfe06e2dd984d86852f0eaa8
       vendor/MarkdownStudioScripts/Resources/syntax.js:
         upstream: units/syntax-colouring/src/Resources/syntax.js
         sha256: 93211c12875ee89053114370f1d47bc31ba9f0552d7b4fa90e9da5f62e72503f
