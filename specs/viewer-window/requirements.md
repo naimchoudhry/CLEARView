@@ -313,6 +313,28 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Decided: 2026-12-07. The owner asked (2026-12-07) for Show in Finder in the sidebar's shortcut menu, which held
     only Open in New Tab, opening a Finder window or tab that shows where the file is.
 
+- [5.14] WHEN the user clicks in the sidebar's Files list, THE Viewer SHALL give the list keyboard focus, wherever it
+  was before, as on the page or in a field. While the list has keyboard focus, Up and Down SHALL select the row above
+  or below and show it in the current tab (5.10), Right SHALL open a closed folder (5.2), and Left SHALL close an
+  open folder and, on a file or a closed folder that a folder holds, select that folder and show its page.
+  - Must not: take keyboard focus without a click in the list, as when another tab is made current or a link selects
+    a file (5.11).
+  - Example: in the running app, with the page clicked last and `README.md` selected, clicking `docs`'s row → `docs`
+    shows selected in the accent colour and its page is shown; then Down → `specs` is selected and its page shown.
+    (Checked by hand in the running app.)
+  - Example: in the running app, with the page clicked last, clicking the selected row and then pressing Up → the
+    row above is selected and shown. (Checked by hand in the running app.)
+  - Example: in the running app, with `clear` closed and selected and the list focused: Right → `clear` opens; Down
+    → `clear/rules.md` is selected and shown; Left → `clear` is selected and its page shown; Left → `clear` closes.
+    (Checked by hand in the running app.)
+  - Example: in the running app, with the list focused: Up on the first row, Down on the last, and Left on
+    `README.md` or on a closed `specs`, which no folder holds → nothing changes. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-08. The owner reported (2026-12-08) that the arrow keys didn't move through the sidebar's files
+    and folders, and asked for Right and Left to open and close a folder. Built with the macOS 27 SDK, a SwiftUI
+    sidebar list doesn't take keyboard focus when clicked, as it did built with the macOS 15 SDK, so the page kept
+    focus and the keys scrolled it. With focus, the keys are the list's own, macOS's outline view's, as in Finder.
+
 ### Requirement 6: Title
 
 - [6.1] THE Viewer SHALL title the window with the project's name (project-files#4.1) while a folder is open; with
@@ -909,6 +931,21 @@ sidebar's Search section.
     "# Beta", "", "beta apple" and "beta banana", and `c.md` "# Gamma", "", "gamma avocado" and "gamma apple",
     searching "a" and then "ap" → under `a.md` shows "3 alpha apple", under `b.md` "3 beta apple", and under `c.md`
     "4 gamma apple". (Checked by hand in the running app.)
+
+- [12.10] WHEN the user clicks in the search results, THE Viewer SHALL give them keyboard focus, wherever it was
+  before, as on the page or in the search field. While the results have keyboard focus, Up and Down SHALL select the
+  file's row or line above or below and show it as a click on it does (12.6), and Right and Left SHALL change nothing,
+  as the results hold no folders.
+  - Must not: take keyboard focus without a click in the results, as when they change while the user types in the
+    search field.
+  - Example: in the running app, with results for `a.md` (line 1) and `b.md` (line 3) and the page clicked last:
+    clicking `a.md`'s line 1 → the line shows selected in the accent colour and `a.md` is shown, its match current;
+    Down → `b.md`'s row is selected and `b.md` shown, its first match current; Down → its line 3 is selected and
+    shown. (Checked by hand in the running app.)
+  - Example: in the running app, after a click in the results, clicking the search field and typing → the text
+    goes into the field, which keeps focus as the results change. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. The owner chose (2026-12-08) to give the results the keys the Files list has (5.14), as
+    they had the same fault.
 
 ### Requirement 13: Find bar
 
