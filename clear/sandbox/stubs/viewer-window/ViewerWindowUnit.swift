@@ -2,6 +2,7 @@
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import EvidenceContract
 import MarkdownViewContract
 import ProjectFilesContract
 import ViewerWindowContract
@@ -9,12 +10,14 @@ import ViewerWindowContract
 public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static var openPanelContentTypes: [UTType] { fatalError("stub: the auditor's sandbox has no implementation") }
     public static var openPanelAllowsMultipleSelection: Bool { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching, editor: any ViewerFileEditing, searcher: any ProjectSearching, revealer: any ViewerFileRevealing, evidence: any EvidenceReading, xcode: any ViewerFileEditing) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching, editor: any ViewerFileEditing, searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching, editor: any ViewerFileEditing, searcher: any ProjectSearching) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching, editor: any ViewerFileEditing) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading) -> any ViewerModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeMarkdownStudioEditor() -> any ViewerFileEditing { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeFinderRevealer() -> any ViewerFileRevealing { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func makeXcodeEditor() -> any ViewerFileEditing { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeWindows(makeModel: @escaping () -> any ViewerModeling) -> any ViewerWindowsModeling { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeWindowView(windows: any ViewerWindowsModeling, documentView: @escaping ViewerDocumentViewMaker, toolbarItems: AnyView) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeFileMenuItems(windows: any ViewerWindowsModeling) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
@@ -26,4 +29,9 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func fileSummary(_ text: String) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func folderPurpose(_ relativePath: String, in tree: ProjectTree) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func folderPageDocument(_ page: ViewerFolderPage) -> MarkdownDocument { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func evidenceFileDocument(_ file: EvidenceFile) -> MarkdownDocument { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func evidenceGate2Label(_ gate2: EvidenceGate2) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func evidenceResultLabel(_ clause: EvidenceClause) -> ViewerEvidenceLabel { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func evidenceFlag(_ clause: EvidenceClause) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func evidenceTestNote(_ test: EvidenceTest) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
 }
