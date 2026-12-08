@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-7
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: CV-11, part of CLEARView 1.2.2, adds a unit, `evidence`, and new members to viewer-window's entry point.
 `clear worktree auditor --export` copies a stub of every unit that has a contract, and stops with "no stub for
