@@ -20,7 +20,7 @@ find bar of its own. This spec covers:
 - launching, and opening a folder or a single file;
 - selecting, and folders opening and closing;
 - what a window shows when there is nothing to show, and its title;
-- showing a file's changes, and editing a file in Markdown Studio;
+- showing a file's changes, and editing files in Markdown Studio;
 - the app's windows, a window's tabs, the toolbar, the project search and the find bar;
 - folder pages: what a folder holds and, in a CLEAR project, what it is for.
 
@@ -404,6 +404,71 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     `editButton` stays `.hidden` until a file is next shown, then `.enabled`.
   - Decided: 2026-12-03. Markdown Studio 2.0 still has the placeholder bundle identifier
     `com.example.MarkdownStudio`; this clause changes with it. Asked for by the owner (2026-12-03).
+
+- [8.5] WHILE Markdown Studio is installed (8.4), THE Viewer SHALL offer Edit in Markdown Studio in a listed file's
+  shortcut menu in the sidebar, and Edit All Files in Markdown Studio in the shortcut menu of a listed folder that
+  holds listed files of its own, each after Show in Finder (5.13).
+  - Must not: offer either while Markdown Studio isn't installed, while nothing is open, while something is
+    loading, or after it failed to open; offer Edit All Files in Markdown Studio for a folder whose listed files
+    are all in its sub-folders.
+  - Example: with an editor that says Markdown Studio is installed, opening `/tmp/P`, which lists `README.md`,
+    `specs/a/requirements.md` and `specs/a/deltas/CV-1-add.md` → `editMenuItem(for: "README.md")` is `.editFile`;
+    for `specs/a` and for `specs/a/deltas` it is `.editAllFiles`; for `specs`, whose files are all in its
+    sub-folders, and for `nope.md`, which isn't listed, it is `.hidden`.
+  - Example: with an editor that says it isn't installed, opening the same folder → `.hidden` for every one of
+    those paths.
+  - Example: with `/tmp/P` open, opening `/tmp/Q`, its scan held back; `editMenuItem(for: "README.md")` while it
+    loads, and again once its scan has failed with `.notFound` → `.hidden`. With nothing open → `.hidden`.
+  - Example: as for the button (8.4), an editor that says Markdown Studio isn't installed when the model is made,
+    and then that it is → `editMenuItem(for: "README.md")` stays `.hidden` until a file is next shown, then
+    `.editFile`.
+  - Example: in the running app, with Markdown Studio installed, Control-clicking a file in the sidebar shows Open
+    in New Tab, a divider, Show in Finder, then Edit in Markdown Studio. Control-clicking a folder that holds files
+    shows Edit All Files in Markdown Studio in that place; Control-clicking one that holds only folders shows Open
+    in New Tab, a divider and Show in Finder. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. The owner asked (2026-12-08) for Edit in Markdown Studio in a file's shortcut menu in the
+    sidebar, and Edit All Files in Markdown Studio in a folder's, offered only while Markdown Studio is installed,
+    as the toolbar button is (8.1). A folder with no files of its own leaves the item out, rather than showing it
+    dimmed, as a shortcut menu leaves out what doesn't apply.
+
+- [8.6] WHEN the user chooses Edit in Markdown Studio from a listed file's shortcut menu in the sidebar, THE Viewer
+  SHALL ask Markdown Studio to open that file, where it can be edited and saved, and, when it can't, say so as
+  8.3 does.
+  - Must not: ask for any file but the chosen one, or ask while the menu doesn't offer the item (8.5); change the
+    tabs, the selection or the open folders.
+  - Example: opening `/tmp/P`, which lists `README.md` and `specs/a/requirements.md`, with the tabs [README.md*];
+    `editInMarkdownStudio("specs/a/requirements.md")` → the editor is asked once, to open one file URL, whose path
+    is `/tmp/P/specs/a/requirements.md`; the tabs are still [README.md*], `selection` is still `README.md`, and
+    `expandedFolders` is unchanged.
+  - Example: the editor throws an error whose `localizedDescription` is "The application can't be opened." →
+    `alert` is a message titled "Can't Open “requirements.md” in Markdown Studio", with that text and no Open…
+    button.
+  - Example: `editInMarkdownStudio("nope.md")`, which isn't listed, or any listed file with an editor that says
+    Markdown Studio isn't installed → the editor isn't asked.
+  - Example: in the running app, choosing Edit in Markdown Studio for a file other than the shown one opens it in
+    Markdown Studio, which comes to the front; CLEARView's tabs are as they were. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-08. As 8.5.
+
+- [8.7] WHEN the user chooses Edit All Files in Markdown Studio from a listed folder's shortcut menu in the sidebar,
+  THE Viewer SHALL ask Markdown Studio, once, to open every file listed directly in that folder, in the sidebar's
+  order (project-files#2.6), and none from its sub-folders; and, when it can't, say so in an alert naming the
+  folder, with the reason the editor gives.
+  - Must not: ask for a file in a sub-folder, or for anything but listed files; ask more than once for one choice,
+    or while the menu doesn't offer the item (8.5); change the tabs, the selection or the open folders.
+  - Example: opening `/tmp/P`, which lists `specs/a/requirements.md`, `specs/a/notes.md` and
+    `specs/a/deltas/CV-1-add.md`; `editInMarkdownStudio("specs/a")` → the editor is asked once, to open two file
+    URLs, whose paths are `/tmp/P/specs/a/notes.md` and `/tmp/P/specs/a/requirements.md`, in that order.
+  - Example: `editInMarkdownStudio("specs")`, whose files are all in its sub-folders → the editor isn't asked.
+  - Example: the editor throws an error whose `localizedDescription` is "The application can't be opened." for
+    `specs/a` → `alert` is a message titled "Can't Open the Files in “a” in Markdown Studio", with that text and no
+    Open… button.
+  - Example: in the running app, choosing Edit All Files in Markdown Studio for a spec's folder opens its
+    `requirements.md` in Markdown Studio, which comes to the front, and none of the files in its `deltas` or
+    `findings`. Markdown Studio places each file it opens as its File ▸ Open Documents In setting says. (Checked by
+    hand in the running app.)
+  - Decided: 2026-12-08. As 8.5: the files in the folder itself, none from its sub-folders, sent in one request,
+    as choosing several files in Finder and opening them with an app sends one.
 
 ### Requirement 9: Windows
 

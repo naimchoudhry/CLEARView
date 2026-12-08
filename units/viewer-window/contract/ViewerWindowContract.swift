@@ -87,6 +87,17 @@ nonisolated public enum ViewerEditButton: Hashable, Sendable {
     case enabled
 }
 
+/// The Markdown Studio item in a listed file's or folder's shortcut menu in the sidebar (viewer-window#8.5).
+nonisolated public enum ViewerEditMenuItem: Hashable, Sendable {
+    /// No item: Markdown Studio isn't installed (viewer-window#8.4), nothing is listed there, or the folder's listed
+    /// files are all in its sub-folders.
+    case hidden
+    /// Edit in Markdown Studio, for a listed file (viewer-window#8.6).
+    case editFile
+    /// Edit All Files in Markdown Studio, for a listed folder that holds listed files of its own (viewer-window#8.7).
+    case editAllFiles
+}
+
 /// One tab of a window (viewer-window, Requirement 10).
 nonisolated public struct ViewerTab: Hashable, Sendable, Identifiable {
     /// Never used for another of the window's tabs while the window is open.
@@ -146,9 +157,9 @@ nonisolated public enum ViewerSearchField: Hashable, Sendable {
 public protocol ViewerFileEditing: AnyObject {
     /// Whether Markdown Studio is installed now (viewer-window#8.4).
     var isAvailable: Bool { get }
-    /// Asks Markdown Studio to open the file. Throws, with a `localizedDescription` to show, when it can't
-    /// (viewer-window#8.2, #8.3).
-    func edit(_ url: URL) async throws
+    /// Asks Markdown Studio to open the files, in this order, in one request. Throws, with a `localizedDescription` to
+    /// show, when it can't (viewer-window#8.2, #8.3, #8.6, #8.7).
+    func edit(_ urls: [URL]) async throws
 }
 
 /// Shows files and folders in Finder (viewer-window#5.13). `app/` passes the one
@@ -202,6 +213,13 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// Show in Finder, from a listed file's or folder's shortcut menu in the sidebar: asks the revealer to show it
     /// (viewer-window#5.13).
     func showInFinder(_ relativePath: String)
+    /// The Markdown Studio item that the shortcut menu of the listed file or folder at `relativePath` offers in the
+    /// sidebar (viewer-window#8.5).
+    func editMenuItem(for relativePath: String) -> ViewerEditMenuItem
+    /// Edit in Markdown Studio or Edit All Files in Markdown Studio, from a listed file's or folder's shortcut menu in
+    /// the sidebar: asks the editor to open the file, or the files listed directly in the folder (viewer-window#8.6,
+    /// #8.7); the task finishes once the editor has answered.
+    @discardableResult func editInMarkdownStudio(_ relativePath: String) -> Task<Void, Never>
     /// The window is closing: it stops watching, reading, scanning and searching (viewer-window#9.6).
     func windowDidClose()
 
@@ -346,7 +364,7 @@ public protocol ViewerWindowEntryPoint {
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing) -> any ViewerModeling
     /// A model that watches nothing, finds no Markdown Studio, searches nothing and shows nothing in Finder: its
-    /// `editButton` is always `.hidden`.
+    /// `editButton` and every `editMenuItem(for:)` are always `.hidden`.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading) -> any ViewerModeling
     /// Markdown Studio as installed on this Mac, found by its bundle identifier (viewer-window#8.4).
     static func makeMarkdownStudioEditor() -> any ViewerFileEditing
