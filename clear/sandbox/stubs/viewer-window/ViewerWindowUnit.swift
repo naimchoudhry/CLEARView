@@ -34,4 +34,5 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func evidenceResultLabel(_ clause: EvidenceClause) -> ViewerEvidenceLabel { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceFlag(_ clause: EvidenceClause) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceTestNote(_ test: EvidenceTest) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
 }

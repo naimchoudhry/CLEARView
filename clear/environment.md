@@ -59,6 +59,11 @@ of a clause. A person changes this file through a process delta. Each fact says 
   and `FileManager` listed it so. Python's `open()` stored the same name as given (`C3 A9`). `clear/bin/clear`
   reads names as they are stored.
 
+## File system (observed 2026-12-08 in a scratch folder)
+
+- The volume is APFS and ignores case in file names: writing `z.swift` into a folder that holds `Z.swift` wrote to
+  `Z.swift`, and the folder listed that one file. Two files in one folder can't have names that differ only in case.
+
 ## git (observed 2026-12-08 in a scratch repository)
 
 - git 2.54.0 (Apple Git-157) is at `/usr/bin/git`. `swift test` isn't sandboxed, so a test may run it to make a
