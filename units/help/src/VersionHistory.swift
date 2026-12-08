@@ -32,6 +32,7 @@ enum VersionHistory {
     ## 1.2.2 — December 2026
 
     - **Move tabs, and a menu for each tab:** Drag a tab along the tab bar to put it in another place. Control-click a tab for Close Tab, Close Other Tabs and Move Tab to New Window, which opens the tab in a window of its own.
+    - **Arrow keys in the sidebar:** Click a file or folder in the sidebar, then press Up and Down to show the one above or below, and Right and Left to open and close a folder. Up and Down step through the project search's results too. Before, the keys went to the page.
 
     ## 1.2.1 — December 2026
 

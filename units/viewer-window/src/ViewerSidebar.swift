@@ -3,6 +3,7 @@
 // clear-implements: viewer-window#5.9
 // clear-implements: viewer-window#5.10
 // clear-implements: viewer-window#5.13
+// clear-implements: viewer-window#5.14
 // clear-implements: viewer-window#8.5
 // clear-implements: viewer-window#8.6
 // clear-implements: viewer-window#8.7
@@ -14,6 +15,7 @@
 // clear-implements: viewer-window#12.5
 // clear-implements: viewer-window#12.6
 // clear-implements: viewer-window#12.9
+// clear-implements: viewer-window#12.10
 import AppKit
 import ProjectFilesContract
 import SwiftUI
@@ -102,6 +104,9 @@ private struct ViewerFileList: View {
     let model: any ViewerModeling
     /// The file or folder the last plain click showed, and when: a double-click's first click.
     @State private var lastClick: (path: String, time: Date)?
+    /// Whether the list has keyboard focus, which any click in it gives it, so the arrow keys then move through its
+    /// rows. Built with the macOS 27 SDK, a sidebar list doesn't take focus when clicked, as it did with macOS 15's.
+    @FocusState private var isListFocused: Bool
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -116,6 +121,8 @@ private struct ViewerFileList: View {
                 }
             }
             .listStyle(.sidebar)
+            .focused($isListFocused)
+            .simultaneousGesture(TapGesture().onEnded { isListFocused = true })
             .contextMenu(forSelectionType: String.self) { paths in
                 if let path = paths.first {
                     Button("Open in New Tab") { model.openInNewTab(path) }
@@ -229,6 +236,8 @@ private struct ProjectSearchSection: View {
     let model: any ViewerModeling
     @FocusState private var isFieldFocused: Bool
     @State private var clickedRow: ResultRow?
+    /// Whether the results have keyboard focus, which any click in them gives them, as the Files list's.
+    @FocusState private var isResultsFocused: Bool
     /// The results' rows, made again only when the results change.
     @State private var resultItems: [ResultItem]
 
@@ -261,6 +270,8 @@ private struct ProjectSearchSection: View {
                 }
             }
             .listStyle(.sidebar)
+            .focused($isResultsFocused)
+            .simultaneousGesture(TapGesture().onEnded { isResultsFocused = true })
             .onChange(of: clickedRow) { _, row in
                 if let row { model.openSearchResult(row.path, line: row.line) }
             }

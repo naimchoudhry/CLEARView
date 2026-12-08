@@ -25,6 +25,9 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 
 - **Move tabs, and a menu for each tab.** Drag a tab along the tab bar to put it in another place. Control-click a
   tab for Close Tab, Close Other Tabs and Move Tab to New Window, which opens the tab in a window of its own.
+- **Arrow keys in the sidebar.** Click a file or folder in the sidebar, then press Up and Down to show the one above
+  or below, and Right and Left to open and close a folder. Up and Down step through the project search's results
+  too. Before, the keys went to the page.
 
 ### 1.2.1
 
@@ -88,6 +91,8 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 - **Collapsible folders.** Open and close any folder from its disclosure triangle. In each folder its files come
   first, then its subfolders, each in Finder's name order, so a spec's `requirements.md` sits right above its
   `deltas` and `findings`.
+- **Browse from the keyboard.** After a click in the sidebar, Up and Down show the file or folder above or below,
+  Right opens a folder, and Left closes it, or from a file goes up to its folder, as in Finder.
 - **Show in Finder.** Control-click a file or folder in the sidebar and choose Show in Finder: Finder comes to the
   front showing the folder that holds it, with it selected.
 - **CLEAR's folders at a glance.** When the folder is a CLEAR project, one with `clear/rules.md`, CLEAR's folders
@@ -115,7 +120,7 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
   the pill at its top, the chosen one in the accent colour on a grey circle, as in Xcode's navigator bar. Type in the
   Search section to find text in every Markdown file in the project, as you type: each file that matches is listed
   with its matching lines and the matches highlighted. Click a line to show the file in the current tab with that
-  match picked out.
+  match picked out, then press Up and Down to step through the results.
 - **Find in a tab.** ⌘F shows a find bar above the document. Every match is highlighted, the result shows as "2 of
   5", and ⌘G and ⇧⌘G (or Return and ⇧Return) move between matches. The find bar keeps its search when the file
   changes.
@@ -206,6 +211,9 @@ Spotlight and the Dock pick up the new copy and its icon. Run it again after mak
 | Show the next tab | ⇧⌘] |
 | Show the previous tab | ⇧⌘[ |
 | Open a file in a new tab | ⌘-click or double-click it |
+| Show the file or folder above or below in the sidebar | ↑ or ↓, after a click in the sidebar |
+| Open or close a folder in the sidebar | → or ← |
+| Show the search result above or below | ↑ or ↓, after a click in the results |
 | Show or hide the find bar | ⌘F |
 | Find the next match | ⌘G, or Return in the find bar |
 | Find the previous match | ⇧⌘G, or ⇧Return in the find bar |
@@ -225,7 +233,8 @@ CLEARView is a SwiftUI app. The window is a `NavigationSplitView`: the sidebar i
 Markdown files, with a `DisclosureGroup` for each folder, and the detail pane is a `WKWebView` showing the selected
 file. The page runs Markdown Studio 2.1's `markdown.js` and `syntax.js`, unmodified, under a content security policy
 that allows no scripts of the page's own; images are served from the opened folder by a `WKURLSchemeHandler` that
-refuses anything outside it.
+refuses anything outside it. A click in the sidebar gives its list keyboard focus through `@FocusState`, which a
+sidebar `List` built with the macOS 27 SDK no longer takes itself, so the arrow keys move through it.
 
 Each window has its own model, and each tab its own page: the tabs' web views stay alive in a `ZStack`, with only the
 current one shown, so a tab keeps its place. The window set hands a model to each new window and tracks which window

@@ -98,6 +98,7 @@ enum GuideContent {
     ## Moving around the files
 
     - Open and close a folder with its disclosure triangle. Folders inside it stay as you left them.
+    - After a click in the sidebar, press **Up** and **Down** to show the file or folder above or below, **Right** to open a folder and **Left** to close it. On a file, **Left** goes up to the folder that holds it.
     - **Click** a file to show it in the current tab, or a folder to show its page there.
     - **⌘-click** a file or folder, **double-click** it, or Control-click it and choose **Open in New Tab**, to show it in a new tab. See **Tabs**.
     - Control-click a file or folder and choose **Show in Finder** to see it in Finder, selected in the folder that holds it.
@@ -201,7 +202,7 @@ enum GuideContent {
 
     ## Showing a result
 
-    Click a line to show its file in the current tab, with the tab's find bar holding the same search, every match highlighted and that match made current. Click a file's row to show the file at its first match. The sidebar stays on the search, so you can go through the results one by one.
+    Click a line to show its file in the current tab, with the tab's find bar holding the same search, every match highlighted and that match made current. Click a file's row to show the file at its first match. The sidebar stays on the search, so you can go through the results one by one. After a click in the results, press **Up** and **Down** to show the result above or below.
 
     ## Options
 
@@ -412,6 +413,14 @@ enum GuideContent {
     | Show the next tab | ⇧⌘] |
     | Show the previous tab | ⇧⌘[ |
     | Open a file in a new tab | ⌘-click or double-click it |
+
+    ## The sidebar
+
+    | Action | Shortcut |
+    | --- | --- |
+    | Show the file or folder above or below | ↑ or ↓, after a click in the sidebar |
+    | Open or close a folder | → or ← |
+    | Show the search result above or below | ↑ or ↓, after a click in the results |
 
     ## Finding
 

@@ -1,12 +1,14 @@
 # CLEARView 1.2.2: hand checks
 
-The release is held until a person records these 82 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 54 in viewer-window, 13 in help, 10 in
+The release is held until a person records these 84 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 56 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
 
 CV-9 (1.2.2) lets a tab be dragged along the tab bar to another place, and gives each tab a shortcut menu of Close
 Tab, Close Other Tabs and Move Tab to New Window (viewer-window#10.12, #10.13 and #10.14). It sets the app's
-version, which is part of every check's key, so every 1.2.1 check is stale and comes again here.
+version, which is part of every check's key, so every 1.2.1 check is stale and comes again here. CV-10, also in
+1.2.2, gives the sidebar's Files list and the project search's results the arrow keys after a click
+(viewer-window#5.14 and #12.10).
 
 ## One-time setup
 
@@ -290,6 +292,26 @@ stale.
   folder, `README.md` selected; for `specs`, Finder brought that window back with `specs` selected. Whether the
   tabs and open folders stayed as they were was not looked at.
 
+**viewer-window#5.14: the arrow keys in the Files list**
+- Check: open a folder, click in the page, then click another row in the sidebar. The row shows selected in the
+  accent colour, not grey. Press Down, then Up: the file or folder below, then above, is selected and shown in the
+  current tab.
+- Check: click in the page, then click the row that's already selected, and press Up or Down: the selection moves.
+- Check: click a closed folder and press Right: it opens. Press Down: the first file or folder in it is selected and
+  shown. Press Left: the folder is selected again and its page shown. Press Left again: it closes.
+- Check: Up on the first row, Down on the last, and Left on a file or a closed folder at the top of the tree change
+  nothing.
+- Check: click in the page, then switch tabs with ⇧⌘]. The sidebar's highlight moves to that tab's file in grey,
+  and Down scrolls the page: only a click gives the list the keys.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, with a demo CLEAR project holding `README.md`, `clear`, `docs` and
+  `specs`: after a click in the page, clicking `docs` showed it in the accent colour and Down selected `specs`;
+  clicking the selected `specs` and then Up selected `docs`; Right opened `clear`, Down selected `clear/rules.md`,
+  Left selected `clear` and showed its page, and Left closed it; Up and Left on `README.md`, and Down and Left on a
+  closed `specs`, changed nothing. After a click in the page, ⇧⌘] moved the highlight to the other tab's folder in
+  grey, and Down didn't move it. A double-click still opened a new tab. In a test copy linked as the installed app
+  is, a click on a disclosure triangle or below the rows gave the list focus too, and the shortcut menu still
+  showed. Before the fix, the clicked row stayed grey and Down scrolled the page.
+
 **viewer-window#12.1: Files and Search**
 - Check: the top of the sidebar shows one pill across its width, as Xcode's navigator bar, of glass on macOS 26 and
   later (on macOS 15, the window's material with a hairline edge), holding a folder symbol and a magnifying glass,
@@ -334,6 +356,19 @@ stale.
   `a.md` showed `b.md`'s "3 beta apple". In the installed app, after "a" and then "p", the lines under `a.md`,
   `b.md` and `c.md` were 70, 64 and 82 points wide, the widths of "alpha apple", "beta apple" and "gamma apple".
   The window sat in the Stage Manager strip, so the words were not read.
+
+**viewer-window#12.10: the arrow keys in the search results**
+- Check: search for a word that several files hold. Click in the page, then click a result line. The line shows
+  selected in the accent colour, and its file is shown with that match current. Press Down: the row below, a file's
+  row or a line, is selected and shown, a file's row at its first match. Press Up: the row above is. Right and Left
+  change nothing.
+- Check: after a click in the results, click the search field and type. The text goes into the field, which keeps
+  the cursor as the results change.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, with "demo" searched in the demo project: after a click in the page,
+  clicking `rules.md`'s line 3 showed it in the accent colour, with `clear/rules.md` shown and "1 of 1" in its find
+  bar; Down selected `guide.md`'s row and showed `docs/guide.md`, and Down again its line 3. Clicking the field and
+  typing "x" showed "No matches", and Backspace brought the results back, the cursor staying in the field. In a test
+  copy linked as the installed app is, Right and Left changed nothing.
 
 ### Folder pages
 
