@@ -1,0 +1,10 @@
+{
+  "spec": "help",
+  "clause": "1.3",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-08T18:01:41Z",
+  "note": "Checked by hand in the installed app, 1.2.2 (6)",
+  "key": "1437f0128632-e6fc5a44fe18-59979a88484d-223e339ed036",
+  "head": "abf8fe6e5cbfda34b95c4cb27e951e119bd5910e"
+}
