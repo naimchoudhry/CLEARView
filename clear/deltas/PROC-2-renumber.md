@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-2
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: on 6 December 2026 the owner renumbered CLEAR so that its version shows it is still an experimental draft.
 CLEAR 1.3 is now 0.3, and 1.0 to 1.2 are now 0.0 to 0.2. No rule changed.

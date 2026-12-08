@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-1
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: CLEARView is a new app, built under CLEAR 1.3 from its first file.
 

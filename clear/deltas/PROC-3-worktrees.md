@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-3
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: on 7 December 2026, Markdown Studio's PROC-6 found that `git worktree add` copies the `config.worktree` of the
 checkout it runs in into the new worktree (seen with git 2.54). CLEARView keeps its role settings there too, so a

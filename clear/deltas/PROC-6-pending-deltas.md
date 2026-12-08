@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-6
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: every process delta here says `approved_by: process owner (pending)`, and nothing reads that line. A change
 to the process zone can be merged without the process owner signing it, and nothing says so. This makes `check-pr`

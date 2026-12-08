@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-4
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: on 7 December 2026 the CLEAR reference gained a rule from Markdown Studio's PROC-5 and PROC-7: evidence that
 several specs share runs once, and `clear report` takes any number of specs (`clear report [spec…]`). CLEARView's

@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-5
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: PROC-4 recorded that `clear report` took one spec, or none for every spec, where the CLEAR reference takes any
 number (`clear report [spec…]`). With six specs, the reports of a few stale ones were written one at a time, and an
