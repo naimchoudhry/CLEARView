@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.5
+// clear-implements: help#4.6
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.2.1 — December 2026
+
+    - **Edit in Markdown Studio from the sidebar:** Control-click a file and choose Edit in Markdown Studio to edit it there, or Control-click a folder and choose Edit All Files in Markdown Studio to open every file in it, but none in its subfolders. Both are offered while Markdown Studio is installed.
+
     ## 1.2 — December 2026
 
     - **Front matter:** a file that starts with front matter, as every CLEAR spec and delta does, shows its fields in a panel at the top, names beside values, the way Markdown Studio 2.1 shows them. Before, its lines ran together in one heading under a rule.

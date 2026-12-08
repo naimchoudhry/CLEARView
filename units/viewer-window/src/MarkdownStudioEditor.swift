@@ -1,6 +1,8 @@
 // clear-implements: viewer-window#8.2
 // clear-implements: viewer-window#8.3
 // clear-implements: viewer-window#8.4
+// clear-implements: viewer-window#8.6
+// clear-implements: viewer-window#8.7
 import AppKit
 import ViewerWindowContract
 
@@ -13,17 +15,18 @@ final class MarkdownStudioEditor: ViewerFileEditing {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleIdentifier) != nil
     }
 
-    /// macOS hands the file to Markdown Studio, and with it access to the file from Markdown Studio's own sandbox.
-    func edit(_ url: URL) async throws {
+    /// macOS hands the files to Markdown Studio in one request, as Finder does when several files are opened with an
+    /// app, and with them access to each file from Markdown Studio's own sandbox.
+    func edit(_ urls: [URL]) async throws {
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleIdentifier) else {
             throw MarkdownStudioNotInstalled()
         }
-        _ = try await NSWorkspace.shared.open([url], withApplicationAt: app,
+        _ = try await NSWorkspace.shared.open(urls, withApplicationAt: app,
                                               configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
-/// Markdown Studio was installed when the button was shown, and isn't now.
+/// Markdown Studio was installed when the button or menu item was shown, and isn't now.
 nonisolated struct MarkdownStudioNotInstalled: LocalizedError {
     var errorDescription: String? { "Markdown Studio isn't installed." }
 }

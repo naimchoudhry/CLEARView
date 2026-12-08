@@ -21,6 +21,12 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 
 ## What's new
 
+### 1.2.1
+
+- **Edit in Markdown Studio from the sidebar.** Control-click a file and choose Edit in Markdown Studio to edit it
+  there, or Control-click a folder and choose Edit All Files in Markdown Studio to open every file in it, but none
+  in its subfolders. Both are offered while Markdown Studio is installed.
+
 ### 1.2
 
 - **Front matter.** A file that starts with front matter, as every CLEAR spec and delta does, shows its fields in a
@@ -131,7 +137,9 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 - **Read-only and safe.** CLEARView never changes a file. Scripts in documents never run, a page can't navigate
   away or open windows, and it can load only the files inside the opened folder.
 - **Edit in Markdown Studio.** When Markdown Studio is installed, the Edit in Markdown Studio button at the right of
-  the toolbar opens the shown file in it. Your edits show in CLEARView each time you save.
+  the toolbar opens the shown file in it. In the sidebar, Control-click a file and choose Edit in Markdown Studio, or
+  a folder and choose Edit All Files in Markdown Studio to open the files in it (not those in its subfolders). Your
+  edits show in CLEARView each time you save.
 - **Asks what to open.** Started on its own, CLEARView shows the open panel. It also opens folders and Markdown
   files from Finder's Open With menu or dropped on its Dock icon, without becoming the default app for Markdown
   files. Several dropped at once each open in a window of their own.
@@ -222,12 +230,13 @@ it line by line with `NSRegularExpression`; a newer search cancels an older one.
 `pageZoom`, so text reflows rather than scaling as an image; a pinch magnifies the pages as images while it lasts,
 then sets the zoom.
 
-The shown file is watched by a Swift task that compares the file's `stat` (device, inode, size and modification
-time) twice a second, so a save, an editor's atomic replace, a delete or a move is seen within a second. The page
-then swaps in the new text and keeps its scroll offset. The Edit in Markdown Studio button finds Markdown Studio by
-its bundle identifier with `NSWorkspace` and asks it to open the file. Markdown Studio is sandboxed too, and macOS
-gives it the same access to the file that CLEARView has. So CLEARView's sandbox gives it read-write access to what
-you open, though it never writes, and Markdown Studio can save the file.
+The shown file is watched by a Swift task that compares the file's `stat` (device, inode, size and modification time)
+twice a second, so a save, an editor's atomic replace, a delete or a move is seen within a second. The page then
+swaps in the new text and keeps its scroll offset. The Edit in Markdown Studio button and the sidebar's menu items
+find Markdown Studio by its bundle identifier with `NSWorkspace` and ask it to open the files, a folder's files in
+one request, as Finder's Open With does. Markdown Studio is sandboxed too, and macOS gives it the same access to the
+file that CLEARView has. So CLEARView's sandbox gives it read-write access to what you open, though it never writes,
+and Markdown Studio can save the file.
 
 ### Built under CLEAR
 

@@ -136,7 +136,7 @@ final class NothingRevealed: ViewerFileRevealing {
 final class NoMarkdownStudio: ViewerFileEditing {
     var isAvailable: Bool { false }
 
-    func edit(_ url: URL) async throws {
+    func edit(_ urls: [URL]) async throws {
         throw MarkdownStudioNotInstalled()
     }
 }

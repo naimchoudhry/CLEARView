@@ -1,12 +1,12 @@
-# CLEARView 1.2: hand checks
+# CLEARView 1.2.1: hand checks
 
-The release is held until a person records these 76 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 48 in viewer-window, 13 in help, 10 in
+The release is held until a person records these 79 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 51 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
 
-CV-7 (1.2) shows front matter as a panel (markdown-view#1.11 and #2.6), has folder pages pass over front matter as
-the page reads it (viewer-window#14.6), and sets the app's version, which is part of every check's key, so every
-1.1.2 check is stale and comes again here.
+CV-8 (1.2.1) adds Edit in Markdown Studio and Edit All Files in Markdown Studio to the sidebar's shortcut menu
+(viewer-window#8.5, #8.6 and #8.7), and sets the app's version, which is part of every check's key, so every 1.2
+check is stale and comes again here.
 
 ## One-time setup
 
@@ -41,8 +41,8 @@ stale.
 
 ## The checks
 
-"Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0, 1.1.2 (build 3) or 1.2
-(build 4) where it says so. It is not a record: only your own check counts.
+"Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0, 1.1.2 (build 3), 1.2
+(build 4) or 1.2.1 (build 5) where it says so. It is not a record: only your own check counts.
 
 ### Opening
 
@@ -438,6 +438,36 @@ stale.
 - Check: change the file there and save it. CLEARView shows the change.
 - Seen: in 1.0, Markdown Studio saved an edit and CLEARView showed it. Not tried in 1.1.
 
+**viewer-window#8.5: Markdown Studio in the sidebar's shortcut menu**
+- Check: with Markdown Studio installed, Control-click a file in the sidebar. Its shortcut menu shows Open in New
+  Tab, a divider, Show in Finder, then Edit in Markdown Studio.
+- Check: Control-click a folder that holds files of its own, such as a spec's folder. The same place shows Edit All
+  Files in Markdown Studio. Control-click `specs`, whose files are all in its subfolders: the menu shows Open in
+  New Tab, a divider and Show in Finder, and nothing about Markdown Studio.
+- Seen: in 1.2.1 (build 5) on 2026-12-08, on a demo project opened with `open -a`, holding `README.md`,
+  `docs/guide.md` and `specs/notes` (two files, plus `deltas` and `findings`): `README.md`'s menu showed Ask Siri,
+  Open in New Tab, a divider, Show in Finder and Edit in Markdown Studio; `notes` showed Edit All Files in Markdown
+  Studio in that place; `specs` showed Ask Siri, Open in New Tab, a divider and Show in Finder only.
+
+**viewer-window#8.6: editing a sidebar file in Markdown Studio**
+- Check: show one file, then Control-click another and choose Edit in Markdown Studio. Markdown Studio opens that
+  file and comes to the front, without "Locked" under its name. CLEARView's tabs, selected row and open folders
+  stay as they were.
+- Seen: in 1.2.1 (build 5) on 2026-12-08, with `README.md` shown, Edit in Markdown Studio on `docs/guide.md` opened
+  it as a new tab in Markdown Studio (its Open Documents In was New Tab), which came to the front, not Locked.
+  CLEARView still showed `README.md` in its one tab, its open folders as they were. The folder came from `open -a`,
+  not the open panel.
+
+**viewer-window#8.7: editing a folder's files in Markdown Studio**
+- Check: Control-click a spec's folder, such as `specs/viewer-window`, and choose Edit All Files in Markdown
+  Studio. Markdown Studio opens its `requirements.md` and comes to the front; none of the files in its `deltas` or
+  `findings` open.
+- Check: choose it for a `deltas` folder. Every file in it opens in Markdown Studio, each in a tab or a window as
+  Markdown Studio's File ▸ Open Documents In setting says.
+- Seen: in 1.2.1 (build 5) on 2026-12-08, Edit All Files in Markdown Studio on the demo's `specs/notes` opened
+  `design.md` and `requirements.md`, in that order, as two new tabs in Markdown Studio, which came to the front;
+  nothing from its `deltas` or `findings` opened. CLEARView's tab, selected row and open folders stayed as they were.
+
 ### The window's look
 
 **viewer-window#7.4: the look**
@@ -568,30 +598,25 @@ stale.
    clear/bin/clear status
    ```
 
-3. Read the deltas `specs/markdown-view/deltas/CV-7-add.md`, `specs/viewer-window/deltas/CV-7-supersede.md` and
-   `specs/help/deltas/CV-7-supersede.md`, with their "Open questions for Gate 1", and the backward check's findings
-   in `specs/*/findings/CV-7.md` with the answers in the deltas. If you agree, approve.
-   viewer-window is Tier 2, so Gate 1 is the spec and the product:
+3. Read the deltas `specs/viewer-window/deltas/CV-8-add.md` and `specs/help/deltas/CV-8-supersede.md`, with their
+   "Open questions for Gate 1", and the backward check's findings in `specs/*/findings/CV-8.md` with the answers in
+   the deltas. If you agree, approve. viewer-window is Tier 2, so Gate 1 is the spec and the product:
 
    ```bash
-   clear/bin/clear approve CV-7 --spec viewer-window --as spec --gate 1
+   clear/bin/clear approve CV-8 --spec viewer-window --as spec --gate 1
    ```
 
    - Run it again with `--as product`.
    - Then approve Gate 2, the evidence:
 
    ```bash
-   clear/bin/clear approve CV-7 --spec viewer-window --as evidence --gate 2
+   clear/bin/clear approve CV-8 --spec viewer-window --as evidence --gate 2
    ```
 
-   markdown-view and help are Tier 3, so each needs only Gate 1 as spec:
+   help is Tier 3, so it needs only Gate 1 as spec:
 
    ```bash
-   clear/bin/clear approve CV-7 --spec markdown-view --as spec --gate 1
-   ```
-
-   ```bash
-   clear/bin/clear approve CV-7 --spec help --as spec --gate 1
+   clear/bin/clear approve CV-8 --spec help --as spec --gate 1
    ```
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:

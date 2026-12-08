@@ -3,6 +3,9 @@
 // clear-implements: viewer-window#5.9
 // clear-implements: viewer-window#5.10
 // clear-implements: viewer-window#5.13
+// clear-implements: viewer-window#8.5
+// clear-implements: viewer-window#8.6
+// clear-implements: viewer-window#8.7
 // clear-implements: viewer-window#10.4
 // clear-implements: viewer-window#10.5
 // clear-implements: viewer-window#12.1
@@ -94,6 +97,7 @@ private struct SidebarSectionPill: ViewModifier {
 
 /// The opened tree under a heading with the project's name. A click shows a file, or a folder's page, in the current
 /// tab; a ⌘-click, a double-click or Open in New Tab opens it in a new tab, and Show in Finder shows it in Finder.
+/// While Markdown Studio is installed, the shortcut menu also opens a file, or a folder's own files, in it.
 private struct ViewerFileList: View {
     let model: any ViewerModeling
     /// The file or folder the last plain click showed, and when: a double-click's first click.
@@ -117,6 +121,14 @@ private struct ViewerFileList: View {
                     Button("Open in New Tab") { model.openInNewTab(path) }
                     Divider()
                     Button("Show in Finder") { model.showInFinder(path) }
+                    switch model.editMenuItem(for: path) {
+                    case .hidden:
+                        EmptyView()
+                    case .editFile:
+                        Button("Edit in Markdown Studio") { model.editInMarkdownStudio(path) }
+                    case .editAllFiles:
+                        Button("Edit All Files in Markdown Studio") { model.editInMarkdownStudio(path) }
+                    }
                 }
             } primaryAction: { paths in
                 guard let path = paths.first else { return }

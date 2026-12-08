@@ -27,6 +27,9 @@
 // clear-implements: viewer-window#8.2
 // clear-implements: viewer-window#8.3
 // clear-implements: viewer-window#8.4
+// clear-implements: viewer-window#8.5
+// clear-implements: viewer-window#8.6
+// clear-implements: viewer-window#8.7
 // clear-implements: viewer-window#9.6
 // clear-implements: viewer-window#9.10
 // clear-implements: viewer-window#10.1
@@ -346,7 +349,7 @@ final class ViewerModel: ViewerModeling {
         else { return Task {} }
         return Task {
             do {
-                try await editor.edit(file.url)
+                try await editor.edit([file.url])
             } catch {
                 alert = ViewerMessages.cantEdit(file, error)
             }
@@ -360,6 +363,43 @@ final class ViewerModel: ViewerModeling {
             revealer.reveal(file.url)
         case .folder(let folder):
             revealer.reveal(tree.root.appending(path: folder.relativePath, directoryHint: .isDirectory))
+        }
+    }
+
+    func editMenuItem(for relativePath: String) -> ViewerEditMenuItem {
+        guard markdownStudioIsInstalled, case .open = state, let item = listedItem(relativePath) else { return .hidden }
+        switch item {
+        case .file:
+            return .editFile
+        case .folder(let folder):
+            // A shortcut menu leaves out what it can't do, rather than dimming it (8.5).
+            return Self.files(listedDirectlyIn: folder).isEmpty ? .hidden : .editAllFiles
+        }
+    }
+
+    @discardableResult func editInMarkdownStudio(_ relativePath: String) -> Task<Void, Never> {
+        guard !hasClosed, editMenuItem(for: relativePath) != .hidden, let item = listedItem(relativePath) else {
+            return Task {}
+        }
+        switch item {
+        case .file(let file):
+            return Task {
+                do {
+                    try await editor.edit([file.url])
+                } catch {
+                    alert = ViewerMessages.cantEdit(file, error)
+                }
+            }
+        case .folder(let folder):
+            // The folder's own files in one request, as Finder asks an app to open several files at once (8.7).
+            let urls = Self.files(listedDirectlyIn: folder).map(\.url)
+            return Task {
+                do {
+                    try await editor.edit(urls)
+                } catch {
+                    alert = ViewerMessages.cantEditFiles(in: folder, error)
+                }
+            }
         }
     }
 
@@ -776,6 +816,13 @@ final class ViewerModel: ViewerModeling {
         return listedFolders[relativePath].map(ShownItem.folder)
     }
 
+    /// The files listed directly in a folder, in the sidebar's order, leaving out those in its sub-folders (8.7).
+    private static func files(listedDirectlyIn folder: ProjectFolder) -> [ProjectFile] {
+        folder.items.compactMap { item in
+            if case .file(let file) = item { file } else { nil }
+        }
+    }
+
     /// The folders that hold a path: `specs/a/x.md` → `specs`, `specs/a`.
     private static func folders(holding relativePath: String) -> Set<String> {
         let names = relativePath.split(separator: "/").dropLast()
@@ -886,6 +933,11 @@ enum ViewerMessages {
     static func cantEdit(_ file: ProjectFile, _ error: any Error) -> ViewerMessage {
         ViewerMessage(title: "Can't Open “\(file.name)” in Markdown Studio", text: error.localizedDescription,
                       offersOpenButton: false)
+    }
+
+    static func cantEditFiles(in folder: ProjectFolder, _ error: any Error) -> ViewerMessage {
+        ViewerMessage(title: "Can't Open the Files in “\(folder.name)” in Markdown Studio",
+                      text: error.localizedDescription, offersOpenButton: false)
     }
 
     /// The symbol a message shows above its title (viewer-window#7.4).

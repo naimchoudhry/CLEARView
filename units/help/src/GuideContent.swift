@@ -40,7 +40,7 @@ enum GuideContent {
     2. Click a file in the sidebar to read it. The first file is shown straight away.
     3. ⌘-click a file to open it in a new tab, and ⌘F to find text in it.
 
-    CLEARView only reads your files: it never changes one. To edit a file, open it in Markdown Studio with the button at the right of the toolbar.
+    CLEARView only reads your files: it never changes one. To edit a file, open it in Markdown Studio with the button at the right of the toolbar, or from its shortcut menu in the sidebar.
 
     ## Where to go next
 
@@ -101,6 +101,7 @@ enum GuideContent {
     - **Click** a file to show it in the current tab, or a folder to show its page there.
     - **⌘-click** a file or folder, **double-click** it, or Control-click it and choose **Open in New Tab**, to show it in a new tab. See **Tabs**.
     - Control-click a file or folder and choose **Show in Finder** to see it in Finder, selected in the folder that holds it.
+    - Control-click a file and choose **Edit in Markdown Studio**, or a folder and choose **Edit All Files in Markdown Studio**, to edit it, or the files in it, in Markdown Studio. See **Editing in Markdown Studio**.
 
     The file or folder in the current tab is highlighted. When you switch tabs, the highlight moves to that tab's file or folder, and the folders that hold it open so you can see it. The other folders stay as they are.
 
@@ -303,7 +304,14 @@ enum GuideContent {
 
     Each time you save in Markdown Studio, the new version shows in CLEARView (see **Live Updates**).
 
-    The button is dimmed while no file is shown, and hidden while Markdown Studio isn't installed. If Markdown Studio can't open the file, CLEARView says why.
+    You can also start from the sidebar, without showing the file first:
+
+    - Control-click a file and choose **Edit in Markdown Studio** to open it in Markdown Studio.
+    - Control-click a folder and choose **Edit All Files in Markdown Studio** to open every file in it, in the sidebar's order. Files in its subfolders aren't opened. A folder whose files are all in its subfolders doesn't offer it.
+
+    Markdown Studio puts each file it opens in a new tab or a new window, as its **File ▸ Open Documents In** setting says.
+
+    The button is dimmed while no file is shown. The button and both menu items are hidden while Markdown Studio isn't installed. If Markdown Studio can't open a file, CLEARView says why.
     """#)
 
     static let whatIsCLEAR = GuideSection(id: GuideSectionID.whatIsCLEAR, title: "What is CLEAR?", symbol: "questionmark.circle", markdown: #"""
