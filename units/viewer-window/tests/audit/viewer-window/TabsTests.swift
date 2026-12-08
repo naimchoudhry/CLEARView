@@ -168,7 +168,7 @@ func tabFollowsCurrent() async {
             "clause 10.2: tab showing no file: expected selection nil, subtitle \"\", .disabled, No File Selected; got \(describe(h.model.selection)), \(h.model.windowSubtitle), \(h.model.editButton), \(describe(h.model.detail))")
     await h.model.selectTab(h.tabID(1)).value
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited == [url("/tmp/P/specs/x.md")], "clause 10.2: expected the editor asked for /tmp/P/specs/x.md, got \(h.editor.edited.map(\.path))")
+    #expect(h.editor.requests == [[url("/tmp/P/specs/x.md")]], "clause 10.2: expected one request for /tmp/P/specs/x.md, got \(h.editor.requests.map { $0.map(\.path) })")
 }
 
 // clear-clause: viewer-window#10.3

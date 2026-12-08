@@ -6,7 +6,7 @@ import ViewerWindowContract
 import ProjectFilesContract
 import MarkdownViewContract
 
-// Requirement 8: editing in Markdown Studio (clauses 8.1 to 8.4).
+// Requirement 8: editing in Markdown Studio (clauses 8.1 to 8.4; 8.5 to 8.7 are in EditMenuTests.swift).
 
 // clear-clause: viewer-window#8.1
 @Test("viewer-window#8.1: with Markdown Studio installed the button is disabled unless a file is shown")
@@ -92,9 +92,11 @@ func editAsksEditor() async {
     #expect(h.model.detail == h.document("text of /tmp/P/specs/a/requirements.md", "specs/a/requirements.md"), "clause 8.2: instrument fault: expected requirements.md shown, got \(describe(h.model.detail))")
     await h.model.editInMarkdownStudio().value
     let expected = "/tmp/P/specs/a/requirements.md"
-    #expect(h.editor.edited.count == 1, "clause 8.2: expected the editor asked once, got \(h.editor.edited.count) time(s): \(h.editor.edited)")
-    #expect(h.editor.edited.first?.isFileURL == true && h.editor.edited.first?.path == expected,
-            "clause 8.2: expected file://\(expected), got \(describe(h.editor.edited.first))")
+    let paths = h.editor.requests.map { $0.map(\.path) }
+    #expect(h.editor.requests.count == 1, "clause 8.2: expected the editor asked once, got \(h.editor.requests.count) time(s): \(paths)")
+    #expect(h.editor.requests.first?.count == 1, "clause 8.2: expected one request holding one URL, got \(paths)")
+    #expect(h.editor.requests.first?.allSatisfy(\.isFileURL) == true && paths == [[expected]],
+            "clause 8.2: expected one request holding file://\(expected), got \(paths)")
 }
 
 // clear-clause: viewer-window#8.2
@@ -102,12 +104,12 @@ func editAsksEditor() async {
 func editNothingShown() async {
     let h = WatchHarness()
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.isEmpty, "clause 8.2: nothing open: expected no request, got \(h.editor.edited)")
+    #expect(h.editor.requests.isEmpty, "clause 8.2: nothing open: expected no request, got \(h.editor.requests)")
     h.reader.gate.set(url("/tmp/P/a.md"), .failure(.notFound))
     await h.openFolder(url("/tmp/P"), files: ["a.md"])
     #expect(h.model.detail == .message(ViewerOracle.cantReadNotFound("a.md")), "clause 8.2: instrument fault: expected the Can't Read message, got \(describe(h.model.detail))")
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.isEmpty, "clause 8.2: Can't Read “a.md” shown: expected no request, got \(h.editor.edited)")
+    #expect(h.editor.requests.isEmpty, "clause 8.2: Can't Read “a.md” shown: expected no request, got \(h.editor.requests)")
 }
 
 // clear-clause: viewer-window#8.2
@@ -120,31 +122,31 @@ func editMustNotAskWrongly() async {
     let loading = h.model.open([url("/tmp/L")])
     _ = await waitUntil(clause: "8.2", "the scanner was asked for /tmp/L") { h.scanner.gate.callCount(url("/tmp/L")) >= 1 }
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.isEmpty, "clause 8.2: while loading: expected no request, got \(h.editor.edited)")
+    #expect(h.editor.requests.isEmpty, "clause 8.2: while loading: expected no request, got \(h.editor.requests)")
     h.scanner.gate.release(url("/tmp/L"))
     await loading.value
 
     await h.openFolder(url("/tmp/Empty"), files: [])
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.isEmpty, "clause 8.2: no Markdown files: expected no request, got \(h.editor.edited)")
+    #expect(h.editor.requests.isEmpty, "clause 8.2: no Markdown files: expected no request, got \(h.editor.requests)")
 
     await h.model.open([url("/tmp/Gone")]).value
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.isEmpty, "clause 8.2: failed open: expected no request, got \(h.editor.edited)")
+    #expect(h.editor.requests.isEmpty, "clause 8.2: failed open: expected no request, got \(h.editor.requests)")
 
     await h.openFolder(url("/tmp/P"), files: ["a.md", "b.md"])
     await h.model.select(nil).value
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.isEmpty, "clause 8.2: no file selected: expected no request, got \(h.editor.edited)")
+    #expect(h.editor.requests.isEmpty, "clause 8.2: no file selected: expected no request, got \(h.editor.requests)")
 
     // Only the shown file, whichever was shown before.
     await h.model.select("b.md").value
     await h.model.select("a.md").value
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.map(\.path) == ["/tmp/P/a.md"], "clause 8.2: a.md shown after b.md: expected [/tmp/P/a.md], got \(h.editor.edited.map(\.path))")
+    #expect(h.editor.requests.map { $0.map(\.path) } == [["/tmp/P/a.md"]], "clause 8.2: a.md shown after b.md: expected one request [[/tmp/P/a.md]], got \(h.editor.requests.map { $0.map(\.path) })")
     await h.openFolder(url("/tmp/Q"), files: ["q.md"])
     await h.model.editInMarkdownStudio().value
-    #expect(h.editor.edited.map(\.path) == ["/tmp/P/a.md", "/tmp/Q/q.md"], "clause 8.2: q.md shown after another folder: expected [/tmp/P/a.md, /tmp/Q/q.md], got \(h.editor.edited.map(\.path))")
+    #expect(h.editor.requests.map { $0.map(\.path) } == [["/tmp/P/a.md"], ["/tmp/Q/q.md"]], "clause 8.2: q.md shown after another folder: expected requests [[/tmp/P/a.md], [/tmp/Q/q.md]], got \(h.editor.requests.map { $0.map(\.path) })")
 }
 
 // clear-clause: viewer-window#8.2
