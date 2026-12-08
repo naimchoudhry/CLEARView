@@ -1,0 +1,13 @@
+{
+  "ticket": "CV-13",
+  "spec": "evidence",
+  "tier": 2,
+  "gate": 1,
+  "role": "spec",
+  "by": "Naim Choudhry",
+  "at": "2026-12-08T18:41:44Z",
+  "intent": "9b7ac74ea99f-372f7a89efe6",
+  "evidence": "2191f889f81f",
+  "head": "e16195bf7b32a715d394cc2a0212ccd029345639",
+  "note": ""
+}
