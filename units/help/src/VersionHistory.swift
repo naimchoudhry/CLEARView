@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.6
+// clear-implements: help#4.7
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.2.2 — December 2026
+
+    - **Move tabs, and a menu for each tab:** Drag a tab along the tab bar to put it in another place. Control-click a tab for Close Tab, Close Other Tabs and Move Tab to New Window, which opens the tab in a window of its own.
+
     ## 1.2.1 — December 2026
 
     - **Edit in Markdown Studio from the sidebar:** Control-click a file and choose Edit in Markdown Studio to edit it there, or Control-click a folder and choose Edit All Files in Markdown Studio to open every file in it, but none in its subfolders. Both are offered while Markdown Studio is installed.

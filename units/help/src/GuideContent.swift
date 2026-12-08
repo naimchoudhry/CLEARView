@@ -149,9 +149,23 @@ enum GuideContent {
 
     Each tab keeps its place: switching away and back shows its file where you left it. Making a tab current reads its file again, or makes its folder's page again, so a change made while the tab was in the background shows.
 
+    ## Putting tabs in order
+
+    Drag a tab along the tab bar to put it in another place: the other tabs move aside to make room for it. Dragging a tab doesn't make it the current tab. A tab stays in its window's tab bar; to give it a window of its own, use **Move Tab to New Window**.
+
     ## Closing tabs
 
     Hold the pointer over a tab and click the close button at its start, or choose **File ▸ Close Tab** (⌘W). A window always keeps one tab: with one tab left, ⌘W closes the window.
+
+    ## A tab's shortcut menu
+
+    Control-click a tab for:
+
+    - **Close Tab**, which closes it.
+    - **Close Other Tabs**, which closes every other tab in the window.
+    - **Move Tab to New Window**, which opens the tab's file or folder page in a new window, on the same folder or file, and closes the tab here. The new window shows it from the top, with its find bar hidden.
+
+    While a window has one tab, the three are dimmed.
 
     ## Each tab's find bar
 
@@ -166,6 +180,7 @@ enum GuideContent {
     - **File ▸ New Window** (⌘N) opens a new window and shows the open panel. Cancel it to leave the window empty, with an **Open…** button.
     - **File ▸ Open…** (⌘O) while only this guide or Version History is open opens a new window with the open panel.
     - Folders and files from Finder open in the front window if it's empty, or else in a new window.
+    - Control-click a tab and choose **Move Tab to New Window** to give the tab a window of its own. See **Tabs**.
     - **File ▸ Close Window** (⇧⌘W) closes the front window. When the last window closes, CLEARView quits.
     - The **Window** menu lists the open windows, as in any Mac app.
 

@@ -1,12 +1,12 @@
-# CLEARView 1.2.1: hand checks
+# CLEARView 1.2.2: hand checks
 
-The release is held until a person records these 79 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 51 in viewer-window, 13 in help, 10 in
+The release is held until a person records these 82 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 54 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
 
-CV-8 (1.2.1) adds Edit in Markdown Studio and Edit All Files in Markdown Studio to the sidebar's shortcut menu
-(viewer-window#8.5, #8.6 and #8.7), and sets the app's version, which is part of every check's key, so every 1.2
-check is stale and comes again here.
+CV-9 (1.2.2) lets a tab be dragged along the tab bar to another place, and gives each tab a shortcut menu of Close
+Tab, Close Other Tabs and Move Tab to New Window (viewer-window#10.12, #10.13 and #10.14). It sets the app's
+version, which is part of every check's key, so every 1.2.1 check is stale and comes again here.
 
 ## One-time setup
 
@@ -42,7 +42,7 @@ stale.
 ## The checks
 
 "Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0, 1.1.2 (build 3), 1.2
-(build 4) or 1.2.1 (build 5) where it says so. It is not a record: only your own check counts.
+(build 4), 1.2.1 (build 5) or 1.2.2 (build 6) where it says so. It is not a record: only your own check counts.
 
 ### Opening
 
@@ -212,6 +212,49 @@ stale.
   (white), a line between the third and fourth tabs only, and a round grey + button. In the installed app, the +
   button added two tabs; the three were each 230 points wide and filled the track up to the 28-point + button. The
   pointer, the close button, a click on a tab, the help tags and VoiceOver were not tried.
+
+**viewer-window#10.12: dragging a tab to another place**
+- Check: with three tabs, the first current, scroll it halfway down, then drag it along the tab bar past the third.
+  It follows the pointer, the other two slide left as it passes them, and it ends last, still current, its page
+  scrolled where it was.
+- Check: drag a tab that isn't current to another place: it moves there, and the current tab stays current. Drag a
+  tab down out of the tab bar and let go: it stays in the bar.
+- Check: with VoiceOver and two tabs, the first tab's actions include Move Right and not Move Left, and the
+  second's Move Left and not Move Right. Each moves the tab.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, on a demo project opened with `open -a`, with the tabs README.md,
+  docs/long.md and docs/guide.md, docs/long.md current and scrolled to its Section 27: dragging docs/long.md past
+  docs/guide.md put it last, still current, its page still at Section 27. Dragging README.md, not current, to the
+  middle moved it there, and docs/long.md stayed current. Dragging a tab down out of the bar left the tabs as they
+  were. Those drags took well under a second, so the sliding wasn't seen; a later drag of README.md, held part way
+  with full-screen control, showed docs/guide.md moved into the first place, then docs/long.md moved left too, with
+  README.md under the pointer; let go, README.md was last and docs/long.md stayed current. VoiceOver was not tried.
+
+**viewer-window#10.13: a tab's shortcut menu**
+- Check: Control-click a tab that isn't current. Its menu shows Close Tab, Close Other Tabs and Move Tab to New
+  Window, in that order, and the current tab stays current. In a window with one tab, all three are dimmed.
+- Check: Close Tab closes that tab. Close Other Tabs closes every other tab, leaving that tab the only one, and
+  current.
+- Check: with VoiceOver and two tabs, a tab's actions include Close Tab, Close Other Tabs and Move Tab to New
+  Window; with one tab, none of them.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, Control-clicking README.md, not current, showed Close Tab, Close Other
+  Tabs and Move Tab to New Window, in that order and nothing else, and docs/long.md stayed current. In a window with
+  one tab, all three were dimmed. Close Other Tabs on docs/guide.md, not current, left it the only tab, current,
+  showing its page; Close Tab on the first of two tabs closed it. VoiceOver was not tried.
+
+**viewer-window#10.14: moving a tab to a new window**
+- Check: with three tabs, scroll the second halfway down and show its find bar (⌘F), then choose Move Tab to New
+  Window from its menu. A new window opens in front on the same folder, showing that tab's file from the top, its
+  row selected in the sidebar and its find bar hidden. The first window keeps the other two tabs.
+- Check: do the same with a tab showing the page of a folder inside another folder: the new window shows that
+  page, with the folder that holds it open in the sidebar.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, Move Tab to New Window on README.md, the second of three tabs, opened a
+  new window in front on the demo project, showing README.md in one tab with its row selected, and left the first
+  window with docs/guide.md and docs/long.md, docs/long.md current. On a tab showing the `specs` folder's page, it
+  opened a new window showing that page. Later, Move Tab to New Window on docs/long.md, the second of three tabs,
+  scrolled to its Section 4 with its find bar showing, opened a new window in front showing docs/long.md from the
+  top, its find bar hidden and its row selected; the first window kept docs/guide.md and README.md, README.md
+  current. On a tab showing the page of specs/notes, the new window showed that page, with specs open in the
+  sidebar and notes selected.
 
 ### The sidebar and the project search
 
@@ -598,25 +641,25 @@ stale.
    clear/bin/clear status
    ```
 
-3. Read the deltas `specs/viewer-window/deltas/CV-8-add.md` and `specs/help/deltas/CV-8-supersede.md`, with their
-   "Open questions for Gate 1", and the backward check's findings in `specs/*/findings/CV-8.md` with the answers in
+3. Read the deltas `specs/viewer-window/deltas/CV-9-add.md` and `specs/help/deltas/CV-9-supersede.md`, with their
+   "Open questions for Gate 1", and the backward check's findings in `specs/*/findings/CV-9.md` with the answers in
    the deltas. If you agree, approve. viewer-window is Tier 2, so Gate 1 is the spec and the product:
 
    ```bash
-   clear/bin/clear approve CV-8 --spec viewer-window --as spec --gate 1
+   clear/bin/clear approve CV-9 --spec viewer-window --as spec --gate 1
    ```
 
    - Run it again with `--as product`.
    - Then approve Gate 2, the evidence:
 
    ```bash
-   clear/bin/clear approve CV-8 --spec viewer-window --as evidence --gate 2
+   clear/bin/clear approve CV-9 --spec viewer-window --as evidence --gate 2
    ```
 
    help is Tier 3, so it needs only Gate 1 as spec:
 
    ```bash
-   clear/bin/clear approve CV-8 --spec help --as spec --gate 1
+   clear/bin/clear approve CV-9 --spec help --as spec --gate 1
    ```
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:

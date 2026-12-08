@@ -40,6 +40,9 @@
 // clear-implements: viewer-window#10.6
 // clear-implements: viewer-window#10.7
 // clear-implements: viewer-window#10.8
+// clear-implements: viewer-window#10.12
+// clear-implements: viewer-window#10.13
+// clear-implements: viewer-window#10.14
 // clear-implements: viewer-window#12.1
 // clear-implements: viewer-window#12.2
 // clear-implements: viewer-window#12.3
@@ -232,7 +235,18 @@ final class ViewerModel: ViewerModeling {
     }
 
     @discardableResult func open(_ urls: [URL]) -> Task<Void, Never> {
-        guard let url = urls.first, !hasClosed else { return Task {} }
+        guard let url = urls.first else { return Task {} }
+        return open(url, showing: nil)
+    }
+
+    @discardableResult func open(_ movedTab: ViewerMovedTab) -> Task<Void, Never> {
+        open(movedTab.url, showing: movedTab.relativePath)
+    }
+
+    /// Opens a folder or file, its one tab showing the listed file or folder at `relativePath`, if there is one, or
+    /// else the first file (3.1, 4.1, 10.14).
+    private func open(_ url: URL, showing relativePath: String?) -> Task<Void, Never> {
+        guard !hasClosed else { return Task {} }
         hasBeenAskedToOpen = true
         // An item from Finder can open in a window that shows the open panel; choosing in the panel would replace it.
         isOpenPanelShown = false
@@ -259,7 +273,7 @@ final class ViewerModel: ViewerModeling {
             do throws(ProjectFilesError) {
                 let tree = try await scanner.scan(url)
                 guard number == openNumber else { return }
-                await present(tree)
+                await present(tree, showing: relativePath)
             } catch {
                 guard number == openNumber else { return }
                 state = .failed(url, error)
@@ -292,21 +306,22 @@ final class ViewerModel: ViewerModeling {
         state = .failed(url, .cancelled)
     }
 
-    /// The opened tree, with one tab showing its first file, or none.
-    private func present(_ tree: ProjectTree) async {
+    /// The opened tree, with one tab showing the listed file or folder at `relativePath`, if there is one, or else its
+    /// first file, or nothing.
+    private func present(_ tree: ProjectTree, showing relativePath: String?) async {
         state = .open(tree)
         list(tree.items)
-        let first = tree.firstFile
-        let id = addTab(showing: first.map(ShownItem.file),
-                        detail: .message(first == nil ? noFileMessage(tree)
+        let shown = relativePath.flatMap(listedItem) ?? tree.firstFile.map(ShownItem.file)
+        let id = addTab(showing: shown,
+                        detail: .message(shown == nil ? noFileMessage(tree)
                                                       : ViewerMessages.opening(openedURL ?? tree.root)),
                         at: 0)
         currentTabID = id
         searchProject()
-        guard let first else { return }
-        expandedFolders = Self.folders(holding: first.relativePath)
-        watch(first)
-        await read(first, intoTab: id).value
+        guard let shown else { return }
+        expandedFolders = Self.folders(holding: shown.relativePath)
+        watch(shown.file)
+        await load(shown, intoTab: id).value
     }
 
     // MARK: The current tab's file or folder
@@ -553,6 +568,30 @@ final class ViewerModel: ViewerModeling {
         if beforeLastSelect?.tabID == id { beforeLastSelect = nil }
         guard id == currentTabID else { return Task {} }
         return makeCurrent(openTabs[min(index, openTabs.count - 1)].id)
+    }
+
+    func moveTab(_ id: ViewerTab.ID, to index: Int) {
+        guard let from = self.index(ofTab: id) else { return }
+        let to = min(max(index, 0), openTabs.count - 1)
+        guard to != from else { return }
+        openTabs.insert(openTabs.remove(at: from), at: to)
+    }
+
+    @discardableResult func closeOtherTabs(_ id: ViewerTab.ID) -> Task<Void, Never> {
+        guard openTabs.count > 1, let index = index(ofTab: id) else { return Task {} }
+        for tab in openTabs where tab.id != id {
+            pages[tab.id] = nil
+            pendingResults[tab.id] = nil
+        }
+        if let tabID = beforeLastSelect?.tabID, tabID != id { beforeLastSelect = nil }
+        openTabs = [openTabs[index]]
+        guard id != currentTabID else { return Task {} }
+        return makeCurrent(id)
+    }
+
+    func movedTab(_ id: ViewerTab.ID) -> ViewerMovedTab? {
+        guard !hasClosed, openTabs.count > 1, let openedURL, let index = index(ofTab: id) else { return nil }
+        return ViewerMovedTab(url: openedURL, relativePath: openTabs[index].shown?.relativePath)
     }
 
     @discardableResult func showNextTab() -> Task<Void, Never> {

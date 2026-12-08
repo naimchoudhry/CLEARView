@@ -21,6 +21,11 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 
 ## What's new
 
+### 1.2.2
+
+- **Move tabs, and a menu for each tab.** Drag a tab along the tab bar to put it in another place. Control-click a
+  tab for Close Tab, Close Other Tabs and Move Tab to New Window, which opens the tab in a window of its own.
+
 ### 1.2.1
 
 - **Edit in Markdown Studio from the sidebar.** Control-click a file and choose Edit in Markdown Studio to edit it
@@ -103,7 +108,9 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 - **Tabs, as in Xcode.** A click in the sidebar shows a file, or a folder's page, in the current tab; ⌘-click or
   double-click opens it in a new tab, and File ▸ New Tab (⌘T) opens another tab on the same file. Switching tabs
   highlights that tab's file in the sidebar, and each tab keeps its place in its file. Each tab shows its file's
-  path, as much of it as fits, so two `requirements.md` tabs can be told apart.
+  path, as much of it as fits, so two `requirements.md` tabs can be told apart. Drag a tab along the tab bar to put
+  it in another place, and Control-click it for Close Tab, Close Other Tabs and Move Tab to New Window, as with
+  macOS's own window tabs.
 - **Search the project.** The sidebar has two sections, as in Xcode: Files and Search, chosen with the two symbols in
   the pill at its top, the chosen one in the accent colour on a grey circle, as in Xcode's navigator bar. Type in the
   Search section to find text in every Markdown file in the project, as you type: each file that matches is listed
@@ -220,9 +227,11 @@ file. The page runs Markdown Studio 2.1's `markdown.js` and `syntax.js`, unmodif
 that allows no scripts of the page's own; images are served from the opened folder by a `WKURLSchemeHandler` that
 refuses anything outside it.
 
-Each window has its own model, and each tab its own page: the tabs' web views stay alive in a `ZStack`, with only
-the current one shown, so a tab keeps its place. The window set hands a model to each new window and tracks which
-window is in front, for the menu commands.
+Each window has its own model, and each tab its own page: the tabs' web views stay alive in a `ZStack`, with only the
+current one shown, so a tab keeps its place. The window set hands a model to each new window and tracks which window
+is in front, for the menu commands. A tab is dragged with a `DragGesture`: the tabs it passes slide aside, and the
+model takes the new order when it's let go. Move Tab to New Window has the window set make a model that opens the
+same folder or file on the tab's file, and ask for a window for it, as for a folder from Finder.
 
 The find bar searches the page's text in JavaScript and draws its matches with the CSS Custom Highlight API, so the
 document's markup never changes. The project search runs off the main actor, reading each listed file and matching

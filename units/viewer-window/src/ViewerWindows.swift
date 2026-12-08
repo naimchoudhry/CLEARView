@@ -4,6 +4,7 @@
 // clear-implements: viewer-window#9.4
 // clear-implements: viewer-window#9.6
 // clear-implements: viewer-window#9.8
+// clear-implements: viewer-window#10.14
 import Foundation
 import Observation
 import ViewerWindowContract
@@ -108,6 +109,22 @@ final class ViewerWindows: ViewerWindowsModeling {
         frontOrder.removeAll { $0 == id }
         if keyModelID == id { keyModelID = nil }
         updateWindowRequests()
+    }
+
+    /// Move Tab to New Window: a model for a new window, opening what the tab shows, which waits for its window as an
+    /// item from Finder does (9.3); the tab's own window then closes the tab.
+    @discardableResult func moveTabToNewWindow(_ id: ViewerTab.ID, of model: any ViewerModeling) -> Task<Void, Never> {
+        guard models.contains(where: { $0 === model }), let movedTab = model.movedTab(id) else { return Task {} }
+        let newModel = makeModel()
+        models.append(newModel)
+        waiting.append(newModel)
+        let opening = newModel.open(movedTab)
+        let closing = model.closeTab(id)
+        updateWindowRequests()
+        return Task {
+            await opening.value
+            await closing.value
+        }
     }
 
     /// Takes a window request, if there is one, for the caller to open a window for.

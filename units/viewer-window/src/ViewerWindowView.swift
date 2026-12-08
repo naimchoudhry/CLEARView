@@ -87,7 +87,7 @@ private struct ViewerWindowContent: View {
             ViewerSidebar(model: model)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 260, max: 420)
         } detail: {
-            ViewerDetailArea(model: model, documentView: documentView, toolbarItems: toolbarItems)
+            ViewerDetailArea(model: model, windows: windows, documentView: documentView, toolbarItems: toolbarItems)
         }
         .navigationTitle(model.windowTitle)
         .navigationSubtitle(model.windowSubtitle)
@@ -129,13 +129,14 @@ private struct ViewerWindowContent: View {
 /// keep their pages, scrolled where they were.
 private struct ViewerDetailArea: View {
     let model: any ViewerModeling
+    let windows: any ViewerWindowsModeling
     let documentView: ViewerDocumentViewMaker
     let toolbarItems: AnyView
 
     var body: some View {
         VStack(spacing: 0) {
             if !model.tabs.isEmpty {
-                ViewerTabBar(model: model)
+                ViewerTabBar(model: model, windows: windows)
                 Divider()
             }
             if model.findBar.isShown {
