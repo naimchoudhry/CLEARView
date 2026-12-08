@@ -3,6 +3,7 @@
 // clear-implements: viewer-window#15.4
 // clear-implements: viewer-window#15.5
 // clear-implements: viewer-window#15.8
+// clear-implements: viewer-window#15.15
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -74,7 +75,7 @@ enum ViewerEvidencePageMarkdown {
     }
 }
 
-/// How a row of the Evidence list words and colours a state (15.2 to 15.5).
+/// How the Evidence list words and colours a state, on a row or above its specs (15.2 to 15.5, 15.15).
 enum ViewerEvidenceLabels {
     /// A spec's Gate 2 state, or nil for a Tier 3 spec (15.2).
     static func gate2(_ gate2: EvidenceGate2) -> ViewerEvidenceLabel? {
@@ -122,5 +123,23 @@ enum ViewerEvidenceLabels {
     static func testNote(_ test: EvidenceTest) -> String? {
         guard test.isDisabled else { return nil }
         return test.needs.isEmpty ? "Not run" : "Needs " + test.needs.sorted().joined(separator: ", ")
+    }
+
+    /// Why the index's records weren't read, for the line above the specs, or nil when they were (15.15): grey when
+    /// the project has no records to read, orange when they can't be read.
+    static func recordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel? {
+        let shown = "so the list shows no reports or approvals"
+        return switch records {
+        case .read:
+            nil
+        case .noRepository:
+            ViewerEvidenceLabel(text: "No git repository", help: "The opened folder holds no .git, \(shown)",
+                                tone: .quiet)
+        case .noRecordsBranch:
+            ViewerEvidenceLabel(text: "No clear-records branch",
+                                help: "The repository has no clear-records branch, \(shown)", tone: .quiet)
+        case .unreadable(let reason):
+            ViewerEvidenceLabel(text: "Can't read clear-records", help: reason, tone: .warning)
+        }
     }
 }

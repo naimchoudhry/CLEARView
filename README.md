@@ -21,6 +21,16 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 
 ## What's new
 
+### 1.3
+
+- **Why there are no reports.** When the Evidence list can't read a project's records, a line above its specs says
+  why: "No git repository" or "No clear-records branch" in grey, or "Can't read clear-records" in orange, with the
+  reason in its help tag. Before, every clause just showed "No report".
+- **Test files update as they're saved.** A test file shown from the Evidence list updates when it's saved, as a
+  Markdown file does, so a test edited in Xcode shows its new text where you were reading.
+- **Moving a test file's tab.** Move Tab to New Window on a test file that can no longer be read says so in the new
+  window, as New Tab does, rather than showing another file.
+
 ### 1.2.2
 
 - **Move tabs, and a menu for each tab.** Drag a tab along the tab bar to put it in another place. Control-click a
@@ -111,9 +121,10 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
   state (current, lapsed since its evidence changed, or none), each clause its result in the spec's newest report
   on the `clear-records` branch, and each clause that no test checks is flagged "No tests". A test shows its first
   comment line, and what it needs when it's disabled. Click a test to show its file at the test, in Swift's colours,
-  with links to the oracle and fixture files it uses; Open in Xcode opens it there. Click a clause to show its spec
-  at that clause. The list is read again when you come back to the window. Evidence is the auditor's, so CLEARView
-  never changes it, and offers no Edit in Markdown Studio for it.
+  with links to the oracle and fixture files it uses, updated as it's saved; Open in Xcode opens it there. Click a
+  clause to show its spec at that clause. When the records can't be read, a line above the specs says why: no git
+  repository, no `clear-records` branch, or that it can't be read. The list is read again when you come back to the
+  window. Evidence is the auditor's, so CLEARView never changes it, and offers no Edit in Markdown Studio for it.
 - **Folder pages.** Click a folder in the sidebar to show its page in the current tab: its files, each with the
   opening sentences of its first paragraph (up to about 200 characters), then the folders inside it, each with a
   line from its README, or else what it holds. Every name is a link to the file or folder. In a CLEAR project, the
@@ -266,13 +277,13 @@ it line by line with `NSRegularExpression`; a newer search cancels an older one.
 `pageZoom`, so text reflows rather than scaling as an image; a pinch magnifies the pages as images while it lasts,
 then sets the zoom.
 
-The shown file is watched by a Swift task that compares the file's `stat` (device, inode, size and modification time)
-twice a second, so a save, an editor's atomic replace, a delete or a move is seen within a second. The page then
-swaps in the new text and keeps its scroll offset. The Edit in Markdown Studio button and the sidebar's menu items
-find Markdown Studio by its bundle identifier with `NSWorkspace` and ask it to open the files, a folder's files in
-one request, as Finder's Open With does. Markdown Studio is sandboxed too, and macOS gives it the same access to the
-file that CLEARView has. So CLEARView's sandbox gives it read-write access to what you open, though it never writes,
-and Markdown Studio can save the file.
+The shown file, a Markdown file or a test file, is watched by a Swift task that compares the file's `stat` (device,
+inode, size and modification time) twice a second, so a save, an editor's atomic replace, a delete or a move is seen
+within a second. The page then swaps in the new text and keeps its scroll offset. The Edit in Markdown Studio button
+and the sidebar's menu items find Markdown Studio by its bundle identifier with `NSWorkspace` and ask it to open the
+files, a folder's files in one request, as Finder's Open With does. Markdown Studio is sandboxed too, and macOS gives
+it the same access to the file that CLEARView has. So CLEARView's sandbox gives it read-write access to what you open,
+though it never writes, and Markdown Studio can save the file.
 
 The Evidence section is read off the main actor by the evidence unit, which only reads files. It finds the clauses
 and the tagged audit tests as `clear/bin/clear` does, and reads the reports and Gate 2 approvals from the

@@ -1,7 +1,7 @@
 // clear-implements: help#2.3
 // clear-implements: help#2.4
 // clear-implements: help#4.3
-// clear-implements: help#4.7
+// clear-implements: help#4.8
 // clear-implements: markdown-view#2.4
 // clear-implements: view-options#1.1
 // clear-implements: view-options#4.1
@@ -12,6 +12,7 @@
 // clear-implements: viewer-window#12.4
 // clear-implements: viewer-window#15.1
 // clear-implements: viewer-window#15.9
+// clear-implements: viewer-window#15.16
 import AppKit
 import Evidence
 import EvidenceContract

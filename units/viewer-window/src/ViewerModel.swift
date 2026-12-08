@@ -67,7 +67,9 @@
 // clear-implements: viewer-window#15.10
 // clear-implements: viewer-window#15.11
 // clear-implements: viewer-window#15.13
-// clear-implements: viewer-window#15.14
+// clear-implements: viewer-window#15.16
+// clear-implements: viewer-window#15.17
+// clear-implements: viewer-window#15.18
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -296,8 +298,9 @@ final class ViewerModel: ViewerModeling {
         open(movedTab.url, showing: movedTab.relativePath, isEvidenceFile: movedTab.isEvidenceFile)
     }
 
-    /// Opens a folder or file, its one tab showing the listed file or folder at `relativePath`, or the evidence file's
-    /// page, if there is one and it can be read, or else the first file (3.1, 4.1, 10.14, 15.14).
+    /// Opens a folder or file, its one tab showing the evidence file at `relativePath`, its page or why it can't be
+    /// read, or the listed file or folder at `relativePath`, if there is one, or else the first file (3.1, 4.1, 10.14,
+    /// 15.17).
     private func open(_ url: URL, showing relativePath: String?, isEvidenceFile: Bool) -> Task<Void, Never> {
         guard !hasClosed else { return Task {} }
         hasBeenAskedToOpen = true
@@ -327,9 +330,9 @@ final class ViewerModel: ViewerModeling {
             do throws(ProjectFilesError) {
                 let tree = try await scanner.scan(url)
                 guard number == openNumber else { return }
-                var evidenceFile: EvidenceFile?
-                if isEvidenceFile, let relativePath, ViewerFolderSymbol.isCLEARProject(tree) {
-                    evidenceFile = try? await evidenceReader.file(relativePath, in: tree.root)
+                var evidenceFile: Result<EvidenceFile, EvidenceError>?
+                if isEvidenceFile, let relativePath {
+                    evidenceFile = await readEvidenceFile(relativePath, in: tree)
                     guard number == openNumber else { return }
                 }
                 await present(tree, showing: relativePath, evidenceFile: evidenceFile)
@@ -367,18 +370,40 @@ final class ViewerModel: ViewerModeling {
         leaveEvidenceIfNotOffered()
     }
 
-    /// The opened tree, with one tab showing the evidence file's page, if it was read, or the listed file or folder at
-    /// `relativePath`, if there is one, or else its first file, or nothing.
-    private func present(_ tree: ProjectTree, showing relativePath: String?, evidenceFile: EvidenceFile?) async {
+    /// Reads the evidence file at `relativePath` for a tab moved to this window: none can be read once the folder is
+    /// no longer a CLEAR project (15.17, 15.18).
+    private func readEvidenceFile(_ relativePath: String, in tree: ProjectTree) async
+        -> Result<EvidenceFile, EvidenceError> {
+        guard ViewerFolderSymbol.isCLEARProject(tree) else { return .failure(.notACLEARProject) }
+        do throws(EvidenceError) {
+            return .success(try await evidenceReader.file(relativePath, in: tree.root))
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// The opened tree, with one tab showing the evidence file at `relativePath`, its page or why it can't be read, and
+    /// watching it; or the listed file or folder at `relativePath`, if there is one, or else its first file, or nothing.
+    private func present(_ tree: ProjectTree, showing relativePath: String?,
+                         evidenceFile: Result<EvidenceFile, EvidenceError>?) async {
         state = .open(tree)
         list(tree.items)
         leaveEvidenceIfNotOffered()
         if sidebarMode == .evidence {
             readEvidence()
         }
-        if let evidenceFile {
-            xcodeIsInstalled = xcode.isAvailable
-            currentTabID = addTab(showing: .evidence(evidenceFile.path), detail: .evidenceFile(evidenceFile), at: 0)
+        if let evidenceFile, let relativePath {
+            let detail: ViewerDetail
+            switch evidenceFile {
+            case .success(let file):
+                xcodeIsInstalled = xcode.isAvailable
+                detail = .evidenceFile(file)
+            case .failure(let error):
+                // The tab keeps the file's path, so its title names the file it can't read (15.17).
+                detail = .message(ViewerMessages.cantReadEvidenceFile(relativePath, error))
+            }
+            currentTabID = addTab(showing: .evidence(relativePath), detail: detail, at: 0)
+            watch(.evidence(relativePath))
             searchProject()
             return
         }
@@ -391,7 +416,7 @@ final class ViewerModel: ViewerModeling {
         searchProject()
         guard let shown else { return }
         expandedFolders = Self.folders(holding: shown.relativePath)
-        watch(shown.file)
+        watch(shown)
         await load(shown, intoTab: id).value
     }
 
@@ -547,7 +572,7 @@ final class ViewerModel: ViewerModeling {
         let id = openTabs[current].id
         openTabs[current].shown = item
         pendingResults[id] = nil
-        watch(item?.file)
+        watch(item)
         guard let item else {
             cancelRead()
             openTabs[current].detail = .message(noFileMessage(tree))
@@ -639,18 +664,29 @@ final class ViewerModel: ViewerModeling {
         readNumber += 1
     }
 
-    /// Watches the current tab's file, and only that file, reading it again each time it changes. A folder's page
-    /// watches nothing.
-    private func watch(_ file: ProjectFile?) {
+    /// Watches the current tab's listed file or evidence file, and only that file, reading it again each time it
+    /// changes (5.8, 15.16). A folder's page watches nothing.
+    private func watch(_ item: ShownItem?) {
         watchTask?.cancel()
         watchTask = nil
-        guard let file, !hasClosed else { return }
-        let changes = watcher.changes(of: file.url)
+        guard let item, !hasClosed, let url = watchedURL(of: item) else { return }
+        let changes = watcher.changes(of: url)
         watchTask = Task { [weak self] in
             for await _ in changes {
-                guard let self, let id = currentTabID, currentTab?.shown == .file(file) else { return }
-                await read(file, intoTab: id).value
+                guard let self, let id = currentTabID, currentTab?.shown == item else { return }
+                await load(item, intoTab: id).value
             }
+        }
+    }
+
+    /// The file a tab's item is read from, while a tree is open: a listed file's own, or an evidence file's in the
+    /// opened folder; nil for a folder's page.
+    private func watchedURL(of item: ShownItem) -> URL? {
+        guard case .open(let tree) = state else { return nil }
+        return switch item {
+        case .file(let file): file.url
+        case .evidence(let path): tree.root.appending(path: path, directoryHint: .notDirectory)
+        case .folder: nil
         }
     }
 
@@ -765,7 +801,7 @@ final class ViewerModel: ViewerModeling {
         currentTabID = id
         beforeLastSelect = nil
         let shown = openTabs[index].shown
-        watch(shown?.file)
+        watch(shown)
         guard let shown else {
             cancelRead()
             openTabs[index].detail = .message(noFileMessage(tree))
@@ -1196,11 +1232,6 @@ private enum ShownItem: Equatable {
         case .folder(let folder): folder.relativePath
         case .evidence(let path): path
         }
-    }
-
-    /// The file shown, which is watched; a folder's page and an evidence file's page watch nothing.
-    var file: ProjectFile? {
-        if case .file(let file) = self { file } else { nil }
     }
 
     var isEvidence: Bool {

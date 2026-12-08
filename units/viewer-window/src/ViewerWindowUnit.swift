@@ -15,6 +15,7 @@
 // clear-implements: viewer-window#15.5
 // clear-implements: viewer-window#15.8
 // clear-implements: viewer-window#15.9
+// clear-implements: viewer-window#15.15
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -148,6 +149,10 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
 
     public static func evidenceTestNote(_ test: EvidenceTest) -> String? {
         ViewerEvidenceLabels.testNote(test)
+    }
+
+    public static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel? {
+        ViewerEvidenceLabels.recordsNote(records)
     }
 }
 

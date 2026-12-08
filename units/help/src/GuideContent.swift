@@ -2,6 +2,7 @@
 // clear-implements: help#2.5
 // clear-implements: help#2.6
 // clear-implements: help#2.7
+// clear-implements: help#2.8
 import Foundation
 import HelpContract
 
@@ -401,10 +402,11 @@ enum GuideContent {
     - Beside each spec is its Gate 2 state: **Gate 2 current** with a green checkmark, **Gate 2 lapsed** with an orange exclamation mark when its evidence has changed since it was approved, or **No Gate 2 approval**. Hold the pointer over it to see whose approval it is, for which ticket and on what day. A Tier 3 spec shows none.
     - Each clause shows its ID, the start of its text, and its result in the spec's report on the `clear-records` branch: **PASS** in green, **FAIL** in red, **NOT RUN** in orange, **BACKLOG** or any other result in grey, or **No report** in grey when the report doesn't list it. Hold the pointer over the result to see its notes. A clause that no test is tagged with shows an orange triangle and **No tests**.
     - Each test shows its name, its first comment line and, when it's disabled, what it needs to run, such as **Needs app**.
+    - When the reports and approvals can't be read, a line above the specs says why: **No git repository** or **No clear-records branch** in grey, as a project may have no records yet, or **Can't read clear-records** in orange. Hold the pointer over it to see the reason.
 
     Click a test to show its file at the test: the find bar finds its `func` line. Click a clause to show its spec's `requirements.md` at that clause, or a spec to show its `requirements.md`. ⌘-click or double-click a row to show it in a new tab. After a click in the list, the arrow keys move through it as through the files.
 
-    A test file's page shows its path, links to the oracle and fixture files it uses, and its whole text in Swift's colours. Click a link to show that file. **Open in Xcode**, at the right of the toolbar in Edit in Markdown Studio's place, opens the shown file in Xcode. It's dimmed while Xcode isn't installed.
+    A test file's page shows its path, links to the oracle and fixture files it uses, and its whole text in Swift's colours. Click a link to show that file. The page updates as its file is saved, as a Markdown file's does. **Open in Xcode**, at the right of the toolbar in Edit in Markdown Studio's place, opens the shown file in Xcode. It's dimmed while Xcode isn't installed.
 
     Evidence is the auditor's, so CLEARView only shows it: nothing here changes a test, and the list's rows have no shortcut menu. The list is read again each time you choose Evidence and each time its window comes to the front, so a test added in another app shows when you come back.
 

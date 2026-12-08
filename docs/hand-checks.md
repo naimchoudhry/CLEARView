@@ -1,20 +1,15 @@
-# CLEARView 1.2.2: hand checks
+# CLEARView 1.3: hand checks
 
-The release is held until a person records these 96 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 67 in viewer-window, 13 in help, 10 in
+The release is held until a person records these 98 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 69 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety, 2 in markdown-view and 1 in evidence. Install the current build first with
 `./install.sh`.
 
-CV-9 (1.2.2) lets a tab be dragged along the tab bar to another place, and gives each tab a shortcut menu of Close
-Tab, Close Other Tabs and Move Tab to New Window (viewer-window#10.12, #10.13 and #10.14). It sets the app's
-version, which is part of every check's key, so every 1.2.1 check is stale and comes again here. CV-10, also in
-1.2.2, gives the sidebar's Files list and the project search's results the arrow keys after a click
-(viewer-window#5.14 and #12.10).
-
-CV-11, also in 1.2.2, adds the sidebar's Evidence section in a CLEAR project, read by a new unit, evidence
-(viewer-window, Requirement 15, with #8.8, #11.2 and #12.11 in place of #8.1, #11.1 and #12.1, and the spec
-evidence). It changes the app's wiring in `app/`, which is part of every check's key, so the checks recorded for
-CV-9 and CV-10 are stale and come again here, with CV-11's own under "Evidence".
+CV-13 (1.3) has the Evidence list say why it shows no reports or approvals, watches a test file shown from it, and
+has Move Tab to New Window say when a test file can't be read (viewer-window#15.15 to #15.18, in place of #15.14);
+it states how the evidence unit reads names and orders paths (evidence#1.4), and the guide's arrow keys
+(help#2.8). It sets the app's version, 1.3 (7), which is part of every check's key, so every 1.2.2 check is stale
+and comes again here, with CV-13's own under "Evidence".
 
 ## One-time setup
 
@@ -50,7 +45,8 @@ stale.
 ## The checks
 
 "Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0, 1.1.2 (build 3), 1.2
-(build 4), 1.2.1 (build 5) or 1.2.2 (build 6) where it says so. It is not a record: only your own check counts.
+(build 4), 1.2.1 (build 5), 1.2.2 (build 6) or 1.3 (build 7) where it says so. It is not a record: only your own
+check counts.
 
 ### Opening
 
@@ -517,6 +513,46 @@ printf '\n// clear-clause: demo#1.2\n@Test("demo#1.2: added")\nfunc added() {}\n
   each showed Ask Siri, Open in New Tab, a divider and Show in Finder; `notes.md` shown had no Edit in Markdown
   Studio, and `clear/rules.md` shown had it back.
 
+**viewer-window#15.15: why there are no reports**
+- Check: open `~/Desktop/EvidenceDemo`, which has no `.git`, and choose Evidence. Above demo, a grey line reads "No
+  git repository", with an info symbol; its help tag says the folder holds no .git, so the list shows no reports or
+  approvals. Each clause shows "No report". The line can't be selected, and the arrow keys pass over it.
+- Check: run the first command below, then click CLEARView's window: the line reads "No clear-records branch".
+- Check: in your checkout, run the second command, open `~/Desktop/CLEARView-worktree` and choose Evidence. If
+  CLEARView has had its own folder open since it was launched, the specs show their reports and Gate 2 states with
+  no line; if not, an orange line reads "Can't read clear-records", and its help tag says that CLEARView can't open
+  the repository that .git names. Then run the third command.
+- Check: CLEARView's own folder shows no line.
+- Seen: in 1.3 (build 7) on 2026-12-08, in copies of the demo. With no `.git`, a grey line read "No git
+  repository", with an info symbol and that help tag; each clause showed "No report", a click on the line selected
+  nothing, and ↑ from demo stayed on demo. A copy after `git init` read "No clear-records branch". A linked worktree
+  of a scratch repository showed the orange line, its help tag reading "CLEARView can't open the repository that
+  .git names, …/.git/worktrees/cv13-linked/."; after the repository's main checkout had been opened in another
+  window, the worktree's window read the records when clicked, and showed no line, even once that window had
+  closed. A worktree of CLEARView's own repository did the same. CLEARView's own folder showed no line.
+
+```bash
+git -C ~/Desktop/EvidenceDemo init -q
+```
+
+```bash
+git worktree add --detach ~/Desktop/CLEARView-worktree
+```
+
+```bash
+git worktree remove ~/Desktop/CLEARView-worktree
+```
+
+**viewer-window#15.16: a test file's page updates**
+- Check: in CLEARView's folder, click a test of viewer-window's 5.14 and scroll the page a little. Add a line to the
+  end of `ListKeyboardTests.swift` in Xcode or another editor, and save: within 2 seconds the page shows it, still
+  scrolled where it was, with the find bar as it was. Remove the line and save again.
+- Seen: in 1.3 (build 7) on 2026-12-08, in a copy of the demo with an 80-test file: with `long40` shown from the
+  Evidence list and the page scrolled a little, a line saved above `long41` (written to a new file and renamed over
+  the old one, as editors save) showed within about a second, the page still scrolled where it was, the find bar
+  still reading `func long40`, 1 of 1. With the file moved away, the page said Can't Read “LongTests.swift”, the
+  file's path "doesn't exist."; moved back, it showed the page again, with `func long40` in view.
+
 **evidence#5.1: no program run**
 - Check: with CLEARView open on its own folder, open Activity Monitor and choose View ▸ All Processes,
   Hierarchically. Choose Evidence, open several specs and show several test files. CLEARView has no child process,
@@ -839,36 +875,30 @@ printf '\n// clear-clause: demo#1.2\n@Test("demo#1.2: added")\nfunc added() {}\n
    clear/bin/clear status
    ```
 
-3. Read the backward check's findings in `specs/evidence/findings/CV-11.md`, `specs/viewer-window/findings/CV-11.md`
-   and `specs/help/findings/CV-11.md`, with the answers at the end of the deltas `specs/evidence/deltas/CV-11-add.md`
-   and `specs/viewer-window/deltas/CV-11-supersede.md`. The answers change 15.6, 15.9 and 15.13.
+3. Read the backward check's findings in `specs/evidence/findings/CV-13.md`, `specs/viewer-window/findings/CV-13.md`
+   and `specs/help/findings/CV-13.md`, with the answers at the end of the CV-13 deltas in `specs/evidence/deltas/`,
+   `specs/viewer-window/deltas/` and `specs/help/deltas/`. The answers change evidence's 1.4 and viewer-window's
+   15.15.
 
-   CV-11's Gate 1 approvals of 11:49 are stale: they were given before `units/Package.swift` declared the evidence
-   contract, which Gate 1's fingerprint covers, and the spec has changed since. If you agree, approve Gate 1 again,
-   as spec and as product, for each spec. Both are Tier 2:
+   CV-13's Gate 1 approvals of 18:41 are stale: the build then changed viewer-window's 15.16 and a contract comment,
+   and evidence's 1.4, and the answers changed all three deltas. If you agree, approve Gate 1 again, as spec and as
+   product for evidence and viewer-window, which are Tier 2, and as spec for help, which is Tier 3:
 
    ```bash
-   clear/bin/clear approve CV-11 --spec evidence --as spec --gate 1
+   clear/bin/clear approve CV-13 --spec evidence --as spec --gate 1
    ```
 
-   - Run it again with `--as product`, then both again with `--spec viewer-window`.
-   - Then approve Gate 2, the evidence, for each spec:
+   Run it again with `--as product`, then both again with `--spec viewer-window`, and once more with `--spec help`
+   and `--as spec`.
+
+   Then approve Gate 2, the evidence, for each Tier 2 spec:
 
    ```bash
-   clear/bin/clear approve CV-11 --spec evidence --as evidence --gate 2
+   clear/bin/clear approve CV-13 --spec evidence --as evidence --gate 2
    ```
 
    ```bash
-   clear/bin/clear approve CV-11 --spec viewer-window --as evidence --gate 2
-   ```
-
-   CV-11 changed viewer-window's spec and evidence, so the viewer-window approvals of CV-8, CV-9 and CV-10, recorded
-   before it, have lapsed: Gate 1 as spec and as product, and Gate 2. CV-9 changed help's spec, so CV-8's Gate 1 for
-   help has lapsed too. To renew them, give each of CV-8, CV-9 and CV-10 the three viewer-window approvals above
-   (spec and product at Gate 1, evidence at Gate 2), with that ticket in place of CV-11, and give CV-8 this one:
-
-   ```bash
-   clear/bin/clear approve CV-8 --spec help --as spec --gate 1
+   clear/bin/clear approve CV-13 --spec viewer-window --as evidence --gate 2
    ```
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:

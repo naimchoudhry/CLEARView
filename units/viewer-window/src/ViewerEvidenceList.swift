@@ -7,13 +7,14 @@
 // clear-implements: viewer-window#15.7
 // clear-implements: viewer-window#15.12
 // clear-implements: viewer-window#15.13
+// clear-implements: viewer-window#15.15
 import AppKit
 import EvidenceContract
 import SwiftUI
 import ViewerWindowContract
 
-/// The sidebar's Evidence section: the evidence index, each spec opening to its clauses and each clause to its tests;
-/// or that it is being read, or why it can't be.
+/// The sidebar's Evidence section: the evidence index, each spec opening to its clauses and each clause to its tests,
+/// below a line saying why when its records weren't read; or that it is being read, or why it can't be.
 struct ViewerEvidenceList: View {
     let model: any ViewerModeling
 
@@ -28,8 +29,28 @@ struct ViewerEvidenceList: View {
             ContentUnavailableView("No Specs", systemImage: "checkmark.diamond",
                                    description: Text("No folder in specs holds a requirements.md."))
         case .read(let index):
-            EvidenceIndexList(specs: index.specs, model: model)
+            VStack(spacing: 0) {
+                if let note = ViewerEvidenceLabels.recordsNote(index.records) {
+                    EvidenceRecordsNote(note: note)
+                }
+                EvidenceIndexList(specs: index.specs, model: model)
+            }
         }
+    }
+}
+
+/// The line above the specs saying why the list shows no reports or approvals (15.15): a heading, not a row, so it
+/// can't be selected or reached with the arrow keys.
+private struct EvidenceRecordsNote: View {
+    let note: ViewerEvidenceLabel
+
+    var body: some View {
+        EvidenceStateLabel(label: note,
+                           symbol: note.tone == .warning ? "exclamationmark.triangle.fill" : "info.circle")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
     }
 }
 

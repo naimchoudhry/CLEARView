@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.7
+// clear-implements: help#4.8
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,12 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.3 — December 2026
+
+    - **Why there are no reports:** When the Evidence list can't read a project's records, a line above its specs says why: No git repository, No clear-records branch, or Can't read clear-records, with the reason in its help tag. Before, every clause just showed No report.
+    - **Test files update as they're saved:** A test file shown from the Evidence list updates when it's saved, as a Markdown file does, so a test edited in Xcode shows its new text where you were reading.
+    - **Moving a test file's tab:** Move Tab to New Window on a test file that can no longer be read says so in the new window, as New Tab does, rather than showing another file.
+
     ## 1.2.2 — December 2026
 
     - **Move tabs, and a menu for each tab:** Drag a tab along the tab bar to put it in another place. Control-click a tab for Close Tab, Close Other Tabs and Move Tab to New Window, which opens the tab in a window of its own.
