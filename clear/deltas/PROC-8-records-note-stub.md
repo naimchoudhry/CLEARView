@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-8
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-08
 ---
 Why: CV-13, part of CLEARView 1.3 (7), adds `evidenceRecordsNote(_:)` to viewer-window's entry point
 (viewer-window#15.15). viewer-window's stub no longer satisfies its contract without it, so the evidence wouldn't
