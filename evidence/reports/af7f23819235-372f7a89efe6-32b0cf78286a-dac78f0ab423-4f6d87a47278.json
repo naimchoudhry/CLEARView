@@ -1,0 +1,113 @@
+{
+  "spec": "evidence",
+  "tier": 2,
+  "clear": "0.3",
+  "command": "0.2.0",
+  "written_at": "2026-12-08T19:31:47Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "e16195bf7b32a715d394cc2a0212ccd029345639",
+  "fingerprints": {
+    "spec": "af7f23819235",
+    "contract": "372f7a89efe6",
+    "evidence": "32b0cf78286a",
+    "units": "dac78f0ab423",
+    "environment": "4f6d87a47278"
+  },
+  "seed": 146203785838069,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.4",
+      "result": "PASS",
+      "tests": 15,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "5.1",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-08 (needs app)"
+    }
+  ],
+  "findings": [
+    "CV-11.md",
+    "CV-13.md"
+  ],
+  "verdict": "PASS",
+  "release": "ready"
+}
