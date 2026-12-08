@@ -10,9 +10,9 @@
 // clear-implements: viewer-window#6.1
 // clear-implements: viewer-window#6.3
 // clear-implements: viewer-window#7.4
-// clear-implements: viewer-window#8.1
 // clear-implements: viewer-window#8.2
 // clear-implements: viewer-window#8.3
+// clear-implements: viewer-window#8.8
 // clear-implements: viewer-window#9.1
 // clear-implements: viewer-window#9.3
 // clear-implements: viewer-window#9.4
@@ -20,12 +20,16 @@
 // clear-implements: viewer-window#9.8
 // clear-implements: viewer-window#10.2
 // clear-implements: viewer-window#10.11
-// clear-implements: viewer-window#11.1
+// clear-implements: viewer-window#11.2
 // clear-implements: viewer-window#12.2
 // clear-implements: viewer-window#13.7
 // clear-implements: viewer-window#13.8
 // clear-implements: viewer-window#13.10
 // clear-implements: viewer-window#14.2
+// clear-implements: viewer-window#15.8
+// clear-implements: viewer-window#15.9
+// clear-implements: viewer-window#15.10
+// clear-implements: viewer-window#15.11
 import AppKit
 import MarkdownViewContract
 import ProjectFilesContract
@@ -111,7 +115,10 @@ private struct ViewerWindowContent: View {
         }
         .onChange(of: appearsActive, initial: true) { _, isKey in
             (windows as? ViewerWindows)?.windowOf(model, isKey: isKey)
-            if isKey { windows.activate(model) }
+            if isKey {
+                windows.activate(model)
+                model.windowDidBecomeKey()
+            }
         }
         .onChange(of: requestedWindows, initial: true) {
             while (windows as? ViewerWindows)?.takeWindowRequest() == true {
@@ -165,6 +172,18 @@ private struct ViewerDetailArea: View {
                     .disabled(model.editButton == .disabled)
                 }
             }
+            // In Edit in Markdown Studio's place while an evidence file's page is shown (15.9).
+            if model.xcodeButton != .hidden {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        model.openInXcode()
+                    } label: {
+                        Label("Open in Xcode", systemImage: "hammer")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .disabled(model.xcodeButton == .disabled)
+                }
+            }
         }
     }
 
@@ -187,8 +206,8 @@ private struct ViewerDetailArea: View {
     }
 }
 
-/// A tab's pane: its document, or its folder's page, in its own page, or a message. A file and a folder's page share
-/// the page, as a tab moves from one to the other.
+/// A tab's pane: its document, its folder's page or its evidence file's page, in its own page, or a message. Files,
+/// folders' pages and evidence files' pages share the page, as a tab moves from one to another.
 private struct ViewerTabPane: View {
     let tab: ViewerTab
     let model: any ViewerModeling
@@ -207,11 +226,13 @@ private struct ViewerTabPane: View {
         }
     }
 
-    /// The document the page shows: the file's, or the folder's page as Markdown (14.2).
+    /// The document the page shows: the file's, or the folder's page or the evidence file's page as Markdown (14.2,
+    /// 15.8).
     private var document: MarkdownDocument? {
         switch tab.detail {
         case .document(let document): document
         case .folder(let page): ViewerFolderPageMarkdown.document(for: page)
+        case .evidenceFile(let file): ViewerEvidencePageMarkdown.document(for: file)
         case .message: nil
         }
     }

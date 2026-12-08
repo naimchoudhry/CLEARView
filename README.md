@@ -28,6 +28,12 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 - **Arrow keys in the sidebar.** Click a file or folder in the sidebar, then press Up and Down to show the one above
   or below, and Right and Left to open and close a folder. Up and Down step through the project search's results
   too. Before, the keys went to the page.
+- **Evidence, in a CLEAR project.** A new sidebar section, between Files and Search, lists each spec's clauses and
+  the audit tests tagged with each, for reading before a Gate 2 approval: each spec's Gate 2 state, each clause's
+  result in its report on `clear-records`, and a "No tests" flag on each clause that no test checks. Click a test
+  to show its file at the test, in Swift's colours, with links to the oracle and fixture files it uses, and Open in
+  Xcode to open it there. Click a clause to show its spec at that clause. Evidence is the auditor's, so CLEARView
+  only shows it.
 
 ### 1.2.1
 
@@ -100,6 +106,14 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
   `specs`, a clipboard for each spec, a shield for `specs/policies`, a triangle (a delta) for each `deltas` folder,
   a magnifying glass for each `findings` folder, and a note for any folder whose name ends in "notes". Every other
   folder keeps the folder icon.
+- **The evidence, clause by clause.** In a CLEAR project the sidebar's Evidence section lists each spec, its clauses
+  and the audit tests tagged with each clause, found as `clear/bin/clear` finds them. Each spec shows its Gate 2
+  state (current, lapsed since its evidence changed, or none), each clause its result in the spec's newest report
+  on the `clear-records` branch, and each clause that no test checks is flagged "No tests". A test shows its first
+  comment line, and what it needs when it's disabled. Click a test to show its file at the test, in Swift's colours,
+  with links to the oracle and fixture files it uses; Open in Xcode opens it there. Click a clause to show its spec
+  at that clause. The list is read again when you come back to the window. Evidence is the auditor's, so CLEARView
+  never changes it, and offers no Edit in Markdown Studio for it.
 - **Folder pages.** Click a folder in the sidebar to show its page in the current tab: its files, each with the
   opening sentences of its first paragraph (up to about 200 characters), then the folders inside it, each with a
   line from its README, or else what it holds. Every name is a link to the file or folder. In a CLEAR project, the
@@ -116,11 +130,12 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
   path, as much of it as fits, so two `requirements.md` tabs can be told apart. Drag a tab along the tab bar to put
   it in another place, and Control-click it for Close Tab, Close Other Tabs and Move Tab to New Window, as with
   macOS's own window tabs.
-- **Search the project.** The sidebar has two sections, as in Xcode: Files and Search, chosen with the two symbols in
-  the pill at its top, the chosen one in the accent colour on a grey circle, as in Xcode's navigator bar. Type in the
-  Search section to find text in every Markdown file in the project, as you type: each file that matches is listed
-  with its matching lines and the matches highlighted. Click a line to show the file in the current tab with that
-  match picked out, then press Up and Down to step through the results.
+- **Search the project.** The sidebar has two sections, as in Xcode, Files and Search, with Evidence between them
+  in a CLEAR project, chosen with the symbols in the pill at its top, the chosen one in the accent colour on a grey
+  circle, as in Xcode's navigator bar. Type in the Search section to find text in every Markdown file in the
+  project, as you type: each file that matches is listed with its matching lines and the matches highlighted. Click
+  a line to show the file in the current tab with that match picked out, then press Up and Down to step through the
+  results.
 - **Find in a tab.** ⌘F shows a find bar above the document. Every match is highlighted, the result shows as "2 of
   5", and ⌘G and ⇧⌘G (or Return and ⇧Return) move between matches. The find bar keeps its search when the file
   changes.
@@ -151,7 +166,8 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 - **Edit in Markdown Studio.** When Markdown Studio is installed, the Edit in Markdown Studio button at the right of
   the toolbar opens the shown file in it. In the sidebar, Control-click a file and choose Edit in Markdown Studio, or
   a folder and choose Edit All Files in Markdown Studio to open the files in it (not those in its subfolders). Your
-  edits show in CLEARView each time you save.
+  edits show in CLEARView each time you save. In a CLEAR project, the files in a unit's `tests/audit` folder are the
+  auditor's evidence, so CLEARView offers none of them to Markdown Studio.
 - **Asks what to open.** Started on its own, CLEARView shows the open panel. It also opens folders and Markdown
   files from Finder's Open With menu or dropped on its Dock icon, without becoming the default app for Markdown
   files. Several dropped at once each open in a window of their own.
@@ -214,6 +230,8 @@ Spotlight and the Dock pick up the new copy and its icon. Run it again after mak
 | Show the file or folder above or below in the sidebar | ↑ or ↓, after a click in the sidebar |
 | Open or close a folder in the sidebar | → or ← |
 | Show the search result above or below | ↑ or ↓, after a click in the results |
+| Show the evidence row above or below | ↑ or ↓, after a click in the Evidence list |
+| Open or close a spec or clause in the Evidence list | → or ← |
 | Show or hide the find bar | ⌘F |
 | Find the next match | ⌘G, or Return in the find bar |
 | Find the previous match | ⇧⌘G, or ⇧Return in the find bar |
@@ -256,6 +274,14 @@ one request, as Finder's Open With does. Markdown Studio is sandboxed too, and m
 file that CLEARView has. So CLEARView's sandbox gives it read-write access to what you open, though it never writes,
 and Markdown Studio can save the file.
 
+The Evidence section is read off the main actor by the evidence unit, which only reads files. It finds the clauses
+and the tagged audit tests as `clear/bin/clear` does, and reads the reports and Gate 2 approvals from the
+`clear-records` branch in the repository's own object files, loose and packed, inflating them with zlib, as the
+sandbox runs no `git`. A spec's Gate 2 approval is current while it matches the evidence's fingerprint, which the
+unit works out as `clear/bin/clear fingerprint` does, with CryptoKit's SHA-1. A test file's page is a Markdown
+document the window writes, a heading, its path, its links and its text as a Swift code block, so the page colours
+it as it colours Swift in any file; Open in Xcode finds Xcode by its bundle identifier, as for Markdown Studio.
+
 ### Built under CLEAR
 
 CLEARView follows CLEAR 0.3 (`clear/rules.md`). Each feature has a spec of numbered clauses
@@ -272,6 +298,7 @@ specs/                       One spec per feature: requirements.md (clauses), de
 ├── viewer-window/           The windows: opening, the sidebar, tabs, the title, both searches, live updates and editing
 ├── view-options/            The app-wide zoom, pinch to zoom and Dark Mode
 ├── help/                    The Help menu, the CLEARView Guide and the Version History
+├── evidence/                Reading a CLEAR project's evidence: clauses, audit tests, reports, Gate 2 approvals
 └── policies/
     └── web-content-safety/  What the rendered page may never do
 units/                       Swift package: one folder per unit, each with contract/, src/ and tests/audit/
@@ -280,7 +307,8 @@ units/                       Swift package: one folder per unit, each with contr
 ├── markdown-view/
 ├── viewer-window/
 ├── view-options/
-└── help/
+├── help/
+└── evidence/
 vendor/                      Markdown Studio 2.1's markdown.js and syntax.js, pinned by SHA-256
 clear/                       The process: rules.md, roles/, tiers.yaml and the clear command (bin/clear)
 Support/                     Info.plist and entitlements

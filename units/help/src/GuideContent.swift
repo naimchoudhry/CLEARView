@@ -90,9 +90,10 @@ enum GuideContent {
     static let sidebar = GuideSection(id: "sidebar", title: "The Sidebar", symbol: "sidebar.left", markdown: #"""
     # The Sidebar
 
-    The sidebar has two sections. Choose between them with the two symbols in the pill at its top, as in Xcode's navigator bar. The chosen one is in the accent colour, on a grey circle.
+    The sidebar has two sections, or three in a CLEAR project. Choose between them with the symbols in the pill at its top, as in Xcode's navigator bar. The chosen one is in the accent colour, on a grey circle.
 
     - **Files** (the folder symbol) lists the project's Markdown files. Each window starts here.
+    - **Evidence** (the checkmark in a diamond), only in a CLEAR project, lists each spec's clauses and the audit tests that check them. See **CLEAR Projects**.
     - **Search** (the magnifying glass) searches the text of every file. See **Searching the Project**.
 
     ## Moving around the files
@@ -327,7 +328,7 @@ enum GuideContent {
 
     Markdown Studio puts each file it opens in a new tab or a new window, as its **File ▸ Open Documents In** setting says.
 
-    The button is dimmed while no file is shown. The button and both menu items are hidden while Markdown Studio isn't installed. If Markdown Studio can't open a file, CLEARView says why.
+    The button is dimmed while no file is shown. The button and both menu items are hidden while Markdown Studio isn't installed, and in a CLEAR project for the files in a unit's `tests/audit` folder, which are the auditor's evidence. If Markdown Studio can't open a file, CLEARView says why.
     """#)
 
     static let whatIsCLEAR = GuideSection(id: GuideSectionID.whatIsCLEAR, title: "What is CLEAR?", symbol: "questionmark.circle", markdown: #"""
@@ -393,6 +394,20 @@ enum GuideContent {
     - Turn on **Regular Expression** to search for patterns, such as `SUPERSEDED by` or `\[\d+\.\d+\] WHEN`.
     - Click a result to open the file at that match, then use ⌘G to step through the file's other matches.
 
+    ## Checking the evidence
+
+    Before a Gate 2 approval, choose **Evidence** in the sidebar, the checkmark in a diamond, to see what checks each spec. It lists each spec, then its clauses, then each clause's audit tests: the tests in its units' `tests/audit` folders that are tagged with it. Open a row with its disclosure triangle.
+
+    - Beside each spec is its Gate 2 state: **Gate 2 current** with a green checkmark, **Gate 2 lapsed** with an orange exclamation mark when its evidence has changed since it was approved, or **No Gate 2 approval**. Hold the pointer over it to see whose approval it is, for which ticket and on what day. A Tier 3 spec shows none.
+    - Each clause shows its ID, the start of its text, and its result in the spec's report on the `clear-records` branch: **PASS** in green, **FAIL** in red, **NOT RUN** in orange, **BACKLOG** or any other result in grey, or **No report** in grey when the report doesn't list it. Hold the pointer over the result to see its notes. A clause that no test is tagged with shows an orange triangle and **No tests**.
+    - Each test shows its name, its first comment line and, when it's disabled, what it needs to run, such as **Needs app**.
+
+    Click a test to show its file at the test: the find bar finds its `func` line. Click a clause to show its spec's `requirements.md` at that clause, or a spec to show its `requirements.md`. ⌘-click or double-click a row to show it in a new tab. After a click in the list, the arrow keys move through it as through the files.
+
+    A test file's page shows its path, links to the oracle and fixture files it uses, and its whole text in Swift's colours. Click a link to show that file. **Open in Xcode**, at the right of the toolbar in Edit in Markdown Studio's place, opens the shown file in Xcode. It's dimmed while Xcode isn't installed.
+
+    Evidence is the auditor's, so CLEARView only shows it: nothing here changes a test, and the list's rows have no shortcut menu. The list is read again each time you choose Evidence and each time its window comes to the front, so a test added in another app shows when you come back.
+
     ## Keeping up with changes
 
     The file in the current tab updates as it's saved, so you can read a spec while it's being written.
@@ -421,6 +436,8 @@ enum GuideContent {
     | Show the file or folder above or below | ↑ or ↓, after a click in the sidebar |
     | Open or close a folder | → or ← |
     | Show the search result above or below | ↑ or ↓, after a click in the results |
+    | Show the evidence row above or below | ↑ or ↓, after a click in the Evidence list |
+    | Open or close a spec or clause | → or ← |
 
     ## Finding
 

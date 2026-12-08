@@ -23,16 +23,15 @@
 // clear-implements: viewer-window#5.13
 // clear-implements: viewer-window#6.1
 // clear-implements: viewer-window#6.3
-// clear-implements: viewer-window#8.1
 // clear-implements: viewer-window#8.2
 // clear-implements: viewer-window#8.3
 // clear-implements: viewer-window#8.4
 // clear-implements: viewer-window#8.5
 // clear-implements: viewer-window#8.6
 // clear-implements: viewer-window#8.7
+// clear-implements: viewer-window#8.8
 // clear-implements: viewer-window#9.6
 // clear-implements: viewer-window#9.10
-// clear-implements: viewer-window#10.1
 // clear-implements: viewer-window#10.2
 // clear-implements: viewer-window#10.3
 // clear-implements: viewer-window#10.4
@@ -43,7 +42,7 @@
 // clear-implements: viewer-window#10.12
 // clear-implements: viewer-window#10.13
 // clear-implements: viewer-window#10.14
-// clear-implements: viewer-window#12.1
+// clear-implements: viewer-window#10.15
 // clear-implements: viewer-window#12.2
 // clear-implements: viewer-window#12.3
 // clear-implements: viewer-window#12.4
@@ -51,6 +50,7 @@
 // clear-implements: viewer-window#12.6
 // clear-implements: viewer-window#12.7
 // clear-implements: viewer-window#12.8
+// clear-implements: viewer-window#12.11
 // clear-implements: viewer-window#13.1
 // clear-implements: viewer-window#13.2
 // clear-implements: viewer-window#13.3
@@ -60,22 +60,32 @@
 // clear-implements: viewer-window#13.7
 // clear-implements: viewer-window#13.8
 // clear-implements: viewer-window#14.1
+// clear-implements: viewer-window#15.1
+// clear-implements: viewer-window#15.6
+// clear-implements: viewer-window#15.7
+// clear-implements: viewer-window#15.9
+// clear-implements: viewer-window#15.10
+// clear-implements: viewer-window#15.11
+// clear-implements: viewer-window#15.13
+// clear-implements: viewer-window#15.14
+import EvidenceContract
 import Foundation
 import MarkdownViewContract
 import Observation
 import ProjectFilesContract
 import ViewerWindowContract
 
-/// One window's state: what is open, the window's tabs and the file or folder each shows, which folders are open, the
-/// project search, and each tab's find bar.
+/// One window's state: what is open, the window's tabs and the file, folder or evidence file each shows, which folders
+/// are open, the project search, a CLEAR project's evidence, and each tab's find bar.
 @Observable
 final class ViewerModel: ViewerModeling {
     private(set) var state: ViewerState = .nothingOpen
     private(set) var expandedFolders: Set<String> = []
     var isOpenPanelShown = false
     var alert: ViewerMessage?
-    var sidebarMode: ViewerSidebarMode = .files
     var focusedField: ViewerSearchField?
+    private(set) var evidence: ViewerEvidence = .notRead
+    private(set) var expandedEvidence: Set<String> = []
     private(set) var currentTabID: ViewerTab.ID?
     private(set) var projectSearch = ProjectSearchQuery(text: "")
     private(set) var projectSearchResults: [ProjectSearchFileResult] = []
@@ -88,6 +98,11 @@ final class ViewerModel: ViewerModeling {
     /// Whether Markdown Studio was installed when last checked: when the model was made, and each time a file was
     /// shown.
     private var markdownStudioIsInstalled: Bool
+    /// Whether Xcode was installed when last checked: when the model was made, and each time an evidence file was shown.
+    private var xcodeIsInstalled: Bool
+    /// The section the sidebar's control last chose; while it is Evidence and the tree has no Evidence section, the
+    /// sidebar shows Files.
+    private var chosenSidebarMode: ViewerSidebarMode = .files
 
     @ObservationIgnored private let scanner: any ProjectScanning
     @ObservationIgnored private let reader: any ProjectFileReading
@@ -95,6 +110,8 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private let editor: any ViewerFileEditing
     @ObservationIgnored private let searcher: any ProjectSearching
     @ObservationIgnored private let revealer: any ViewerFileRevealing
+    @ObservationIgnored private let evidenceReader: any EvidenceReading
+    @ObservationIgnored private let xcode: any ViewerFileEditing
     @ObservationIgnored private var hasBeenAskedToOpen = false
     /// Set once the window has closed: nothing is shown after that.
     @ObservationIgnored private var hasClosed = false
@@ -102,10 +119,12 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private var openNumber = 0
     @ObservationIgnored private var readNumber = 0
     @ObservationIgnored private var searchNumber = 0
+    @ObservationIgnored private var evidenceNumber = 0
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var readTask: Task<Void, Never>?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
+    @ObservationIgnored private var evidenceTask: Task<Void, Never>?
     @ObservationIgnored private var slowOpeningTimer: Task<Void, Never>?
     @ObservationIgnored private var openedURL: URL?
     @ObservationIgnored private var accessedURL: URL?
@@ -122,14 +141,18 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private var beforeLastSelect: TabContent?
 
     init(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching,
-         editor: any ViewerFileEditing, searcher: any ProjectSearching, revealer: any ViewerFileRevealing) {
+         editor: any ViewerFileEditing, searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
+         evidence: any EvidenceReading, xcode: any ViewerFileEditing) {
         self.scanner = scanner
         self.reader = reader
         self.watcher = watcher
         self.editor = editor
         self.searcher = searcher
         self.revealer = revealer
+        evidenceReader = evidence
+        self.xcode = xcode
         markdownStudioIsInstalled = editor.isAvailable
+        xcodeIsInstalled = xcode.isAvailable
     }
 
     // MARK: What the window shows
@@ -149,10 +172,40 @@ final class ViewerModel: ViewerModeling {
         currentTab?.detail ?? .message(windowMessage)
     }
 
+    /// Hidden while an evidence file's page is shown, which Open in Xcode replaces (8.8).
     var editButton: ViewerEditButton {
         guard markdownStudioIsInstalled else { return .hidden }
-        if case .document = detail { return .enabled }
-        return .disabled
+        switch detail {
+        case .document(let document): return isEvidence(document.relativePath) ? .hidden : .enabled
+        case .evidenceFile: return .hidden
+        case .message, .folder: return .disabled
+        }
+    }
+
+    /// Shown only while an evidence file's page is shown (15.9).
+    var xcodeButton: ViewerEditButton {
+        guard case .evidenceFile = detail else { return .hidden }
+        return xcodeIsInstalled ? .enabled : .disabled
+    }
+
+    /// Evidence is offered only while the opened tree lists `clear/rules.md` (12.11).
+    var sidebarModes: [ViewerSidebarMode] {
+        isCLEARProject ? [.files, .evidence, .search] : [.files, .search]
+    }
+
+    /// Choosing a section the sidebar doesn't offer changes nothing; choosing Evidence reads the index again (12.11,
+    /// 15.11).
+    var sidebarMode: ViewerSidebarMode {
+        get {
+            sidebarModes.contains(chosenSidebarMode) ? chosenSidebarMode : .files
+        }
+        set {
+            guard sidebarModes.contains(newValue) else { return }
+            chosenSidebarMode = newValue
+            if newValue == .evidence {
+                readEvidence()
+            }
+        }
     }
 
     var isOpeningSlowly: Bool {
@@ -236,16 +289,16 @@ final class ViewerModel: ViewerModeling {
 
     @discardableResult func open(_ urls: [URL]) -> Task<Void, Never> {
         guard let url = urls.first else { return Task {} }
-        return open(url, showing: nil)
+        return open(url, showing: nil, isEvidenceFile: false)
     }
 
     @discardableResult func open(_ movedTab: ViewerMovedTab) -> Task<Void, Never> {
-        open(movedTab.url, showing: movedTab.relativePath)
+        open(movedTab.url, showing: movedTab.relativePath, isEvidenceFile: movedTab.isEvidenceFile)
     }
 
-    /// Opens a folder or file, its one tab showing the listed file or folder at `relativePath`, if there is one, or
-    /// else the first file (3.1, 4.1, 10.14).
-    private func open(_ url: URL, showing relativePath: String?) -> Task<Void, Never> {
+    /// Opens a folder or file, its one tab showing the listed file or folder at `relativePath`, or the evidence file's
+    /// page, if there is one and it can be read, or else the first file (3.1, 4.1, 10.14, 15.14).
+    private func open(_ url: URL, showing relativePath: String?, isEvidenceFile: Bool) -> Task<Void, Never> {
         guard !hasClosed else { return Task {} }
         hasBeenAskedToOpen = true
         // An item from Finder can open in a window that shows the open panel; choosing in the panel would replace it.
@@ -267,16 +320,23 @@ final class ViewerModel: ViewerModeling {
         listedFiles = [:]
         listedFolders = [:]
         filesInListOrder = []
-        // The earlier tree's results go at once; the new tree is searched once it's open.
+        // The earlier tree's results and evidence go at once; the new tree is searched once it's open.
         searchProject()
+        forgetEvidence()
         let task = Task {
             do throws(ProjectFilesError) {
                 let tree = try await scanner.scan(url)
                 guard number == openNumber else { return }
-                await present(tree, showing: relativePath)
+                var evidenceFile: EvidenceFile?
+                if isEvidenceFile, let relativePath, ViewerFolderSymbol.isCLEARProject(tree) {
+                    evidenceFile = try? await evidenceReader.file(relativePath, in: tree.root)
+                    guard number == openNumber else { return }
+                }
+                await present(tree, showing: relativePath, evidenceFile: evidenceFile)
             } catch {
                 guard number == openNumber else { return }
                 state = .failed(url, error)
+                leaveEvidenceIfNotOffered()
             }
         }
         scanTask = task
@@ -304,13 +364,24 @@ final class ViewerModel: ViewerModeling {
         // The scan may not stop at once; its result is no longer the latest, so it never shows.
         openNumber += 1
         state = .failed(url, .cancelled)
+        leaveEvidenceIfNotOffered()
     }
 
-    /// The opened tree, with one tab showing the listed file or folder at `relativePath`, if there is one, or else its
-    /// first file, or nothing.
-    private func present(_ tree: ProjectTree, showing relativePath: String?) async {
+    /// The opened tree, with one tab showing the evidence file's page, if it was read, or the listed file or folder at
+    /// `relativePath`, if there is one, or else its first file, or nothing.
+    private func present(_ tree: ProjectTree, showing relativePath: String?, evidenceFile: EvidenceFile?) async {
         state = .open(tree)
         list(tree.items)
+        leaveEvidenceIfNotOffered()
+        if sidebarMode == .evidence {
+            readEvidence()
+        }
+        if let evidenceFile {
+            xcodeIsInstalled = xcode.isAvailable
+            currentTabID = addTab(showing: .evidence(evidenceFile.path), detail: .evidenceFile(evidenceFile), at: 0)
+            searchProject()
+            return
+        }
         let shown = relativePath.flatMap(listedItem) ?? tree.firstFile.map(ShownItem.file)
         let id = addTab(showing: shown,
                         detail: .message(shown == nil ? noFileMessage(tree)
@@ -333,8 +404,7 @@ final class ViewerModel: ViewerModeling {
             guard let listed = listedItem(relativePath) else { return Task {} }
             item = listed
         }
-        let before = TabContent(tabID: openTabs[current].id, shown: openTabs[current].shown,
-                                detail: openTabs[current].detail)
+        let before = TabContent(tab: openTabs[current])
         let showing = showInCurrentTab(item, tree: tree)
         beforeLastSelect = before
         return showing
@@ -350,9 +420,19 @@ final class ViewerModel: ViewerModeling {
     }
 
     @discardableResult func openLinkedFile(_ relativePath: String) -> Task<Void, Never> {
-        guard case .open(let tree) = state, currentIndex != nil, let item = listedItem(relativePath) else {
-            return Task {}
+        guard case .open(let tree) = state, let current = currentIndex else { return Task {} }
+        if case .evidenceFile(let file) = openTabs[current].detail {
+            // An evidence file's page leads only to the files it uses, from the top, with the find bar hidden (15.10).
+            guard file.uses.contains(relativePath) else { return Task {} }
+            beforeLastSelect = nil
+            let hiding = hideFindBar()
+            let showing = showInCurrentTab(.evidence(relativePath), tree: tree)
+            return Task {
+                await hiding.value
+                await showing.value
+            }
         }
+        guard let item = listedItem(relativePath) else { return Task {} }
         expandedFolders.formUnion(Self.folders(holding: relativePath))
         beforeLastSelect = nil
         return showInCurrentTab(item, tree: tree)
@@ -378,18 +458,37 @@ final class ViewerModel: ViewerModeling {
             revealer.reveal(file.url)
         case .folder(let folder):
             revealer.reveal(tree.root.appending(path: folder.relativePath, directoryHint: .isDirectory))
+        case .evidence:
+            // An evidence file's page isn't a listed item: the Files list never asks for one.
+            break
         }
     }
 
     func editMenuItem(for relativePath: String) -> ViewerEditMenuItem {
         guard markdownStudioIsInstalled, case .open = state, let item = listedItem(relativePath) else { return .hidden }
         switch item {
-        case .file:
-            return .editFile
+        case .file(let file):
+            return isEvidence(file.relativePath) ? .hidden : .editFile
         case .folder(let folder):
             // A shortcut menu leaves out what it can't do, rather than dimming it (8.5).
-            return Self.files(listedDirectlyIn: folder).isEmpty ? .hidden : .editAllFiles
+            return editableFiles(listedDirectlyIn: folder).isEmpty ? .hidden : .editAllFiles
+        case .evidence:
+            // Never listed: no evidence file is offered to Markdown Studio (15.13).
+            return .hidden
         }
+    }
+
+    /// Whether a listed file is evidence, in a `units/<unit>/tests/audit` folder of a CLEAR project (evidence#4.1):
+    /// whatever its type, it is the auditor's, so it is never offered to Markdown Studio (15.13).
+    private func isEvidence(_ relativePath: String) -> Bool {
+        guard isCLEARProject else { return false }
+        let names = relativePath.split(separator: "/", omittingEmptySubsequences: false)
+        return names.count > 4 && names[0] == "units" && names[2] == "tests" && names[3] == "audit"
+    }
+
+    /// The files listed directly in `folder` that Edit All Files hands to Markdown Studio: all but evidence (8.6, 15.13).
+    private func editableFiles(listedDirectlyIn folder: ProjectFolder) -> [ProjectFile] {
+        Self.files(listedDirectlyIn: folder).filter { !isEvidence($0.relativePath) }
     }
 
     @discardableResult func editInMarkdownStudio(_ relativePath: String) -> Task<Void, Never> {
@@ -407,7 +506,7 @@ final class ViewerModel: ViewerModeling {
             }
         case .folder(let folder):
             // The folder's own files in one request, as Finder asks an app to open several files at once (8.7).
-            let urls = Self.files(listedDirectlyIn: folder).map(\.url)
+            let urls = editableFiles(listedDirectlyIn: folder).map(\.url)
             return Task {
                 do {
                     try await editor.edit(urls)
@@ -415,30 +514,34 @@ final class ViewerModel: ViewerModeling {
                     alert = ViewerMessages.cantEditFiles(in: folder, error)
                 }
             }
+        case .evidence:
+            return Task {}
         }
     }
 
     func windowDidClose() {
         hasClosed = true
-        for task in [scanTask, readTask, watchTask, searchTask, slowOpeningTimer] {
+        for task in [scanTask, readTask, watchTask, searchTask, evidenceTask, slowOpeningTimer] {
             task?.cancel()
         }
         scanTask = nil
         readTask = nil
         watchTask = nil
         searchTask = nil
+        evidenceTask = nil
         slowOpeningTimer = nil
         openNumber += 1
         readNumber += 1
         searchNumber += 1
+        evidenceNumber += 1
         pages = [:]
         pendingResults = [:]
         accessedURL?.stopAccessingSecurityScopedResource()
         accessedURL = nil
     }
 
-    /// Shows a listed file or folder, or neither, in the current tab: a file is read now and watched, and a folder's
-    /// page is made now.
+    /// Shows a listed file or folder, an evidence file's page, or none of them, in the current tab: a file is read now
+    /// and watched, a folder's page is made now, and an evidence file is read now.
     private func showInCurrentTab(_ item: ShownItem?, tree: ProjectTree) -> Task<Void, Never> {
         guard let current = currentIndex else { return Task {} }
         let id = openTabs[current].id
@@ -453,11 +556,12 @@ final class ViewerModel: ViewerModeling {
         return load(item, intoTab: id)
     }
 
-    /// Reads a file, or makes a folder's page, now into its tab.
+    /// Reads a file, makes a folder's page, or reads an evidence file, now into its tab.
     private func load(_ item: ShownItem, intoTab id: ViewerTab.ID) -> Task<Void, Never> {
         switch item {
         case .file(let file): read(file, intoTab: id)
         case .folder(let folder): makePage(of: folder, intoTab: id)
+        case .evidence(let path): readEvidenceFile(path, intoTab: id)
         }
     }
 
@@ -500,6 +604,31 @@ final class ViewerModel: ViewerModeling {
                 return
             }
             openTabs[index].detail = .folder(page)
+        }
+        readTask = task
+        return task
+    }
+
+    /// Reads an evidence file now into its tab, as `read` reads a listed file; each one shown checks again whether
+    /// Xcode is installed (15.8, 15.9).
+    private func readEvidenceFile(_ path: String, intoTab id: ViewerTab.ID) -> Task<Void, Never> {
+        cancelRead()
+        guard case .open(let tree) = state else { return Task {} }
+        let number = readNumber
+        let task = Task {
+            let detail: ViewerDetail
+            do throws(EvidenceError) {
+                detail = .evidenceFile(try await evidenceReader.file(path, in: tree.root))
+            } catch {
+                detail = .message(ViewerMessages.cantReadEvidenceFile(path, error))
+            }
+            guard number == readNumber, let index = index(ofTab: id), openTabs[index].shown == .evidence(path) else {
+                return
+            }
+            if case .evidenceFile = detail {
+                xcodeIsInstalled = xcode.isAvailable
+            }
+            openTabs[index].detail = detail
         }
         readTask = task
         return task
@@ -591,7 +720,8 @@ final class ViewerModel: ViewerModeling {
 
     func movedTab(_ id: ViewerTab.ID) -> ViewerMovedTab? {
         guard !hasClosed, openTabs.count > 1, let openedURL, let index = index(ofTab: id) else { return nil }
-        return ViewerMovedTab(url: openedURL, relativePath: openTabs[index].shown?.relativePath)
+        let shown = openTabs[index].shown
+        return ViewerMovedTab(url: openedURL, relativePath: shown?.relativePath, isEvidenceFile: shown?.isEvidence == true)
     }
 
     @discardableResult func showNextTab() -> Task<Void, Never> {
@@ -607,7 +737,8 @@ final class ViewerModel: ViewerModeling {
         return makeCurrent(openTabs[(current + offset + openTabs.count) % openTabs.count].id)
     }
 
-    /// Adds a tab showing a file or a folder, or neither; a new tab gets an id no tab of the window has had.
+    /// Adds a tab showing a file, a folder or an evidence file, or none of them; a new tab gets an id no tab of the
+    /// window has had.
     private func addTab(showing item: ShownItem?, detail: ViewerDetail, at index: Int) -> ViewerTab.ID {
         let id = nextTabID
         nextTabID += 1
@@ -622,11 +753,13 @@ final class ViewerModel: ViewerModeling {
         return switch item {
         case .file(let file): .message(ViewerMessages.opening(file.url))
         case .folder(let folder): .message(ViewerMessages.opening(named: folder.name))
+        case .evidence(let path): .message(ViewerMessages.opening(named: Self.name(of: path)))
         }
     }
 
     /// Makes a tab current: reads its file again, or makes its folder's page again, and shows it; watches its file in
-    /// place of the file of the tab that was current; and opens the folders that hold it, so its row shows selected.
+    /// place of the file of the tab that was current; and opens the folders that hold a listed file or folder, so its
+    /// row shows selected.
     private func makeCurrent(_ id: ViewerTab.ID) -> Task<Void, Never> {
         guard case .open(let tree) = state, let index = index(ofTab: id) else { return Task {} }
         currentTabID = id
@@ -638,7 +771,9 @@ final class ViewerModel: ViewerModeling {
             openTabs[index].detail = .message(noFileMessage(tree))
             return Task {}
         }
-        expandedFolders.formUnion(Self.folders(holding: shown.relativePath))
+        if !shown.isEvidence {
+            expandedFolders.formUnion(Self.folders(holding: shown.relativePath))
+        }
         return load(shown, intoTab: id)
     }
 
@@ -669,10 +804,19 @@ final class ViewerModel: ViewerModeling {
         openTabs[current].findBar.search = search
         openTabs[current].findBar.isShown = true
         let reading = showInCurrentTab(.file(file), tree: tree)
-        return Task {
-            await reading.value
-            guard !hasClosed, let index = index(ofTab: id), openTabs[index].shown == .file(file),
-                  case .document(let document) = openTabs[index].detail
+        return find(search, matchIndex: matchIndex, after: reading, showing: .file(file), inTab: id)
+    }
+
+    /// Once a tab's item has loaded, while the tab still shows it and its find bar still shows `search`, finds `search`
+    /// in its page and makes a match current (`find(_:in:)`); a page that hasn't loaded yet does so once it has (12.6,
+    /// 15.6, 15.7). A double-click that puts the bar back as it was (10.4), or a later search, leaves this one unfound.
+    private func find(_ search: MarkdownFindSearch, matchIndex: Int?, after loading: Task<Void, Never>,
+                      showing item: ShownItem, inTab id: ViewerTab.ID) -> Task<Void, Never> {
+        Task {
+            await loading.value
+            guard !hasClosed, let index = index(ofTab: id), openTabs[index].shown == item,
+                  openTabs[index].findBar.isShown, openTabs[index].findBar.search == search,
+                  let document = Self.document(of: openTabs[index].detail)
             else { return }
             let result = ResultToFind(document: document, search: search, matchIndex: matchIndex)
             guard let page = pages[id]?.page else {
@@ -680,6 +824,16 @@ final class ViewerModel: ViewerModeling {
                 return
             }
             await find(result, in: page)
+        }
+    }
+
+    /// The document a tab's page shows for its detail, or nil for a message.
+    private static func document(of detail: ViewerDetail) -> MarkdownDocument? {
+        switch detail {
+        case .document(let document): document
+        case .folder(let page): ViewerFolderPageMarkdown.document(for: page)
+        case .evidenceFile(let file): ViewerEvidencePageMarkdown.document(for: file)
+        case .message: nil
         }
     }
 
@@ -741,6 +895,148 @@ final class ViewerModel: ViewerModeling {
         } else if found.current != 0 {
             _ = await page.selectMatch(0)
         }
+    }
+
+    // MARK: Evidence
+
+    func setEvidenceRow(_ id: String, expanded: Bool) {
+        if expanded {
+            expandedEvidence.insert(id)
+        } else {
+            expandedEvidence.remove(id)
+        }
+    }
+
+    @discardableResult func showEvidence(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
+        guard case .open(let tree) = state, let current = currentIndex, let target = evidenceTarget(row) else {
+            return Task {}
+        }
+        let before = TabContent(tab: openTabs[current])
+        let id = openTabs[current].id
+        if let search = target.search {
+            openTabs[current].findBar.search = search
+            openTabs[current].findBar.isShown = true
+        }
+        let loading = showInCurrentTab(target.item, tree: tree)
+        beforeLastSelect = before
+        guard let search = target.search else { return loading }
+        return find(search, matchIndex: nil, after: loading, showing: target.item, inTab: id)
+    }
+
+    @discardableResult func openEvidenceInNewTab(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
+        guard case .open = state, let current = currentIndex, let target = evidenceTarget(row) else { return Task {} }
+        return openInNewTab(target, after: current, detail: placeholder(for: target.item, shownIn: openTabs[current]))
+    }
+
+    @discardableResult func openEvidenceInNewTabFromDoubleClick(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
+        guard case .open = state, let current = currentIndex, let target = evidenceTarget(row) else { return Task {} }
+        let tab = openTabs[current]
+        let detail = placeholder(for: target.item, shownIn: tab)
+        // The double-click's first click showed the row in this tab: it shows again what it showed before, its find
+        // bar too, which the click may have shown with the row's search.
+        if let before = beforeLastSelect, before.tabID == tab.id, tab.shown == target.item {
+            openTabs[current].shown = before.shown
+            openTabs[current].detail = before.detail
+            if openTabs[current].findBar != before.findBar {
+                openTabs[current].findBar = before.findBar
+                pendingResults[tab.id] = nil
+                let bar = before.findBar
+                _ = askPage(ofTab: tab.id) { page in _ = await page.find(bar.isShown ? bar.search : nil) }
+            }
+        }
+        return openInNewTab(target, after: current, detail: detail)
+    }
+
+    @discardableResult func openInXcode() -> Task<Void, Never> {
+        guard !hasClosed, xcodeButton == .enabled, case .open(let tree) = state, case .evidenceFile(let file) = detail
+        else { return Task {} }
+        let url = tree.root.appending(path: file.path, directoryHint: .notDirectory)
+        return Task {
+            do {
+                try await xcode.edit([url])
+            } catch {
+                alert = ViewerMessages.cantOpenInXcode(file, error)
+            }
+        }
+    }
+
+    @discardableResult func windowDidBecomeKey() -> Task<Void, Never> {
+        guard !hasClosed, sidebarMode == .evidence else { return Task {} }
+        return readEvidence()
+    }
+
+    /// Reads the opened project's evidence index, showing that it is reading only until it has first been read, and
+    /// then what it read last until the newest reading is in (15.1, 15.11).
+    @discardableResult private func readEvidence() -> Task<Void, Never> {
+        guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
+        evidenceTask?.cancel()
+        evidenceNumber += 1
+        let number = evidenceNumber
+        if evidence == .notRead {
+            evidence = .reading
+        }
+        let task = Task {
+            let read: ViewerEvidence
+            do throws(EvidenceError) {
+                read = .read(try await evidenceReader.index(of: tree.root))
+            } catch {
+                read = .failed(ViewerMessages.cantReadEvidence(error))
+            }
+            guard number == evidenceNumber else { return }
+            evidence = read
+        }
+        evidenceTask = task
+        return task
+    }
+
+    /// Drops the evidence read for the tree that was open, and any reading still under way.
+    private func forgetEvidence() {
+        evidenceTask?.cancel()
+        evidenceTask = nil
+        evidenceNumber += 1
+        evidence = .notRead
+    }
+
+    /// Back to Files when Evidence was chosen and the tree now open has no Evidence section (12.11).
+    private func leaveEvidenceIfNotOffered() {
+        if chosenSidebarMode == .evidence, !sidebarModes.contains(.evidence) {
+            chosenSidebarMode = .files
+        }
+    }
+
+    /// What a row of the Evidence list shows: a test's file's page with its `func` line found, or its spec's
+    /// `requirements.md` with a clause's `[<id>]` found (15.6, 15.7).
+    private func evidenceTarget(_ row: ViewerEvidenceRow) -> EvidenceTarget? {
+        guard isCLEARProject else { return nil }
+        switch row {
+        case .test(let test):
+            return EvidenceTarget(item: .evidence(test.file),
+                                  search: test.function.map { MarkdownFindSearch(query: "func \($0)") })
+        case .clause(let spec, let id):
+            return requirementsFile(of: spec).map { EvidenceTarget(item: .file($0), search: MarkdownFindSearch(query: "[\(id)]")) }
+        case .spec(let spec):
+            return requirementsFile(of: spec).map { EvidenceTarget(item: .file($0), search: nil) }
+        }
+    }
+
+    /// A spec's `requirements.md`, from the evidence index read last, while the tree lists it.
+    private func requirementsFile(of spec: String) -> ProjectFile? {
+        guard case .read(let index) = evidence, let found = index.specs.first(where: { $0.name == spec }) else {
+            return nil
+        }
+        return listedFiles[found.requirementsPath]
+    }
+
+    /// Opens an Evidence row in a new tab after the current one, its find bar holding the row's search, if it has one.
+    private func openInNewTab(_ target: EvidenceTarget, after current: Int, detail: ViewerDetail) -> Task<Void, Never> {
+        let id = addTab(showing: target.item, detail: detail, at: current + 1)
+        if let search = target.search, let index = index(ofTab: id) {
+            openTabs[index].findBar.search = search
+            openTabs[index].findBar.isShown = true
+        }
+        let loading = makeCurrent(id)
+        guard let search = target.search else { return loading }
+        return find(search, matchIndex: nil, after: loading, showing: target.item, inTab: id)
     }
 
     // MARK: Find bar
@@ -862,6 +1158,11 @@ final class ViewerModel: ViewerModeling {
         }
     }
 
+    /// A path's last name: `units/u/tests/audit/a/ATests.swift` → `ATests.swift`.
+    static func name(of relativePath: String) -> String {
+        relativePath.split(separator: "/").last.map(String.init) ?? relativePath
+    }
+
     /// The folders that hold a path: `specs/a/x.md` → `specs`, `specs/a`.
     private static func folders(holding relativePath: String) -> Set<String> {
         let names = relativePath.split(separator: "/").dropLast()
@@ -883,29 +1184,49 @@ private struct OpenTab {
     var findBar = ViewerFindBar.hiddenAndEmpty
 }
 
-/// What a tab shows: a listed file, or a listed folder's page.
+/// What a tab shows: a listed file, a listed folder's page, or an evidence file's page, by its path (15.8).
 private enum ShownItem: Equatable {
     case file(ProjectFile)
     case folder(ProjectFolder)
+    case evidence(String)
 
     var relativePath: String {
         switch self {
         case .file(let file): file.relativePath
         case .folder(let folder): folder.relativePath
+        case .evidence(let path): path
         }
     }
 
-    /// The file shown, which is watched; a folder's page watches nothing.
+    /// The file shown, which is watched; a folder's page and an evidence file's page watch nothing.
     var file: ProjectFile? {
         if case .file(let file) = self { file } else { nil }
     }
+
+    var isEvidence: Bool {
+        if case .evidence = self { true } else { false }
+    }
 }
 
-/// What a tab showed.
+/// What a tab showed, and its find bar.
 private struct TabContent {
     let tabID: ViewerTab.ID
     let shown: ShownItem?
     let detail: ViewerDetail
+    let findBar: ViewerFindBar
+
+    init(tab: OpenTab) {
+        tabID = tab.id
+        shown = tab.shown
+        detail = tab.detail
+        findBar = tab.findBar
+    }
+}
+
+/// What a row of the Evidence list shows, and the search its find bar gets, or nil to leave the bar as it is.
+private struct EvidenceTarget {
+    let item: ShownItem
+    let search: MarkdownFindSearch?
 }
 
 /// A clicked search result to find in its tab's page: the document, the search, and the match to make current, or
@@ -977,6 +1298,29 @@ enum ViewerMessages {
     static func cantEditFiles(in folder: ProjectFolder, _ error: any Error) -> ViewerMessage {
         ViewerMessage(title: "Can't Open the Files in “\(folder.name)” in Markdown Studio",
                       text: error.localizedDescription, offersOpenButton: false)
+    }
+
+    /// Why the Evidence section can't list the evidence (15.1).
+    static func cantReadEvidence(_ error: EvidenceError) -> ViewerMessage {
+        ViewerMessage(title: "Can't Read the Evidence", text: reason(error), offersOpenButton: false)
+    }
+
+    static func cantReadEvidenceFile(_ relativePath: String, _ error: EvidenceError) -> ViewerMessage {
+        ViewerMessage(title: "Can't Read “\(ViewerModel.name(of: relativePath))”", text: reason(error),
+                      offersOpenButton: false)
+    }
+
+    static func cantOpenInXcode(_ file: EvidenceFile, _ error: any Error) -> ViewerMessage {
+        ViewerMessage(title: "Can't Open “\(ViewerModel.name(of: file.path))” in Xcode", text: error.localizedDescription,
+                      offersOpenButton: false)
+    }
+
+    private static func reason(_ error: EvidenceError) -> String {
+        switch error {
+        case .notACLEARProject: "The folder no longer holds clear/rules.md."
+        case .notAnEvidenceFile: "It isn't in a units/<unit>/tests/audit folder."
+        case .unreadable(let reason): reason
+        }
     }
 
     /// The symbol a message shows above its title (viewer-window#7.4).

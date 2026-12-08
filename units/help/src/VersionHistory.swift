@@ -33,6 +33,7 @@ enum VersionHistory {
 
     - **Move tabs, and a menu for each tab:** Drag a tab along the tab bar to put it in another place. Control-click a tab for Close Tab, Close Other Tabs and Move Tab to New Window, which opens the tab in a window of its own.
     - **Arrow keys in the sidebar:** Click a file or folder in the sidebar, then press Up and Down to show the one above or below, and Right and Left to open and close a folder. Up and Down step through the project search's results too. Before, the keys went to the page.
+    - **Evidence, in a CLEAR project:** A new sidebar section, between Files and Search, lists each spec's clauses and the audit tests tagged with each, with each spec's Gate 2 state, each clause's result in its report, and a flag on each clause that no test checks. Click a test to show its file at the test, in Swift's colours, and Open in Xcode to open it there. CLEARView only shows the evidence: it never changes it.
 
     ## 1.2.1 — December 2026
 

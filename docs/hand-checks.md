@@ -1,14 +1,20 @@
 # CLEARView 1.2.2: hand checks
 
-The release is held until a person records these 84 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 56 in viewer-window, 13 in help, 10 in
-view-options, 3 in web-content-safety and 2 in markdown-view. Install the current build first with `./install.sh`.
+The release is held until a person records these 96 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 67 in viewer-window, 13 in help, 10 in
+view-options, 3 in web-content-safety, 2 in markdown-view and 1 in evidence. Install the current build first with
+`./install.sh`.
 
 CV-9 (1.2.2) lets a tab be dragged along the tab bar to another place, and gives each tab a shortcut menu of Close
 Tab, Close Other Tabs and Move Tab to New Window (viewer-window#10.12, #10.13 and #10.14). It sets the app's
 version, which is part of every check's key, so every 1.2.1 check is stale and comes again here. CV-10, also in
 1.2.2, gives the sidebar's Files list and the project search's results the arrow keys after a click
 (viewer-window#5.14 and #12.10).
+
+CV-11, also in 1.2.2, adds the sidebar's Evidence section in a CLEAR project, read by a new unit, evidence
+(viewer-window, Requirement 15, with #8.8, #11.2 and #12.11 in place of #8.1, #11.1 and #12.1, and the spec
+evidence). It changes the app's wiring in `app/`, which is part of every check's key, so the checks recorded for
+CV-9 and CV-10 are stale and come again here, with CV-11's own under "Evidence".
 
 ## One-time setup
 
@@ -312,20 +318,25 @@ stale.
   is, a click on a disclosure triangle or below the rows gave the list focus too, and the shortcut menu still
   showed. Before the fix, the clicked row stayed grey and Down scrolled the page.
 
-**viewer-window#12.1: Files and Search**
+**viewer-window#12.11: Files, Evidence and Search**
 - Check: the top of the sidebar shows one pill across its width, as Xcode's navigator bar, of glass on macOS 26 and
   later (on macOS 15, the window's material with a hairline edge), holding a folder symbol and a magnifying glass,
   each in the middle of its half, the chosen one in the accent colour (#D97757, or #E08A6D in Dark Mode) on a grey
   circle and the other black (white in Dark Mode). Choosing Search moves the circle and the colour to the magnifying
   glass, and there is no line under the pill. Their help tags are "Files" and "Search", and VoiceOver reads them so,
   the chosen one as selected. Each new window starts on Files.
+- Check: open CLEARView's own folder, a CLEAR project. The pill holds three symbols: the folder, a checkmark in a
+  diamond with the help tag "Evidence", then the magnifying glass. Choose Evidence, then open a folder that has no
+  `clear/rules.md`, or a single file: the pill holds two symbols again, and the sidebar shows Files.
 - Seen: in a test window given the app's accent colour, in light and Dark Mode, the pill across the sidebar's top,
   the folder in the accent colour on a grey circle and the magnifying glass black (white in Dark Mode), then the
   circle and the colour on the magnifying glass once Search was chosen, and no line under the pill. The window was
   inactive, so the glass looked flat. In the installed app, the accessibility tree held two buttons, "Files" and
   "Search", side by side across the sidebar's top, 168 points wide each. The window sat in the Stage Manager strip,
   whose thumbnail showed the pill with a warm-coloured folder and a dark magnifying glass, too small to see more. The
-  help tags were not hovered.
+  help tags were not hovered. In 1.2.2 (build 6) on 2026-12-08, CLEARView's folder showed three symbols, the middle
+  one a checkmark in a diamond, named Files, Evidence and Search in the accessibility tree. In the demo's copy (see
+  "Evidence"), with Evidence chosen, opening its `specs` folder from File ▸ Open… left two symbols, with Files shown.
 
 **viewer-window#12.2: Find in Project**
 - Check: hide the sidebar and press ⇧⌘F. The sidebar shows, on its Search section, with the cursor in its field.
@@ -369,6 +380,152 @@ stale.
   bar; Down selected `guide.md`'s row and showed `docs/guide.md`, and Down again its line 3. Clicking the field and
   typing "x" showed "No matches", and Backspace brought the results back, the cursor staying in the field. In a test
   copy linked as the installed app is, Right and Left changed nothing.
+
+### Evidence
+
+These need a CLEAR project. CLEARView's own folder is one. For #15.4, #15.11 and #15.13, also make a small one, with
+a spec whose clause 1.1 has a test and whose clause 1.2 has none, and a Markdown file among its audit fixtures
+(delete `~/Desktop/EvidenceDemo` afterwards):
+
+```bash
+d=~/Desktop/EvidenceDemo
+mkdir -p "$d/clear" "$d/specs/demo" "$d/units/demo/tests/audit/demo" "$d/units/demo/tests/audit/fixtures"
+printf '# Rules\n' > "$d/clear/rules.md"
+printf -- '---\ntier: 2\nunits: [demo]\n---\n\n# Demo\n\n- [1.1] THE Demo SHALL show a tested clause.\n- [1.2] THE Demo SHALL show an untested clause.\n' > "$d/specs/demo/requirements.md"
+printf 'import Testing\n\n// The first clause, checked.\n// clear-clause: demo#1.1\n@Test("demo#1.1: shown")\nfunc shown() {}\n' > "$d/units/demo/tests/audit/demo/DemoTests.swift"
+printf '# Notes\n\nA fixture of the audit.\n' > "$d/units/demo/tests/audit/fixtures/notes.md"
+```
+
+**viewer-window#15.1: the Evidence list**
+- Check: open CLEARView's own folder and choose Evidence. It shows that it's reading, then lists evidence, help,
+  markdown-view, project-files, view-options, viewer-window and web-content-safety, each closed.
+- Check: open viewer-window: its clauses are listed from 1.1. Open its 5.14: it shows that clause's five tests.
+  Choose Files, then Evidence again: viewer-window and 5.14 are still open, and the Files list's folders are as
+  they were.
+- Check: quit CLEARView, open it on its own folder and choose Evidence. Open evidence and its 1.1, and click 1.1's
+  first test. Close evidence, open viewer-window and its 5.14, and scroll down and back up: no row is highlighted,
+  and the page still shows the test. Open evidence again: the test is selected again.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, CLEARView's folder listed those seven specs, each closed; the reading
+  state passed too quickly to see. viewer-window listed its clauses from 1.1, without the superseded 5.3, 5.4 and
+  5.7, and 5.14 opened to its tests. After Files and Evidence again, the specs and clauses left open were still
+  open, and the Files list's folders were as they had been. After a fix that day, as the third check says, twice
+  from a fresh launch: no row was highlighted, the page still showed the test, and opening evidence selected it
+  again; before the fix, markdown-view, the row that had taken the test's place, was highlighted after the scroll.
+  Closing 1.1 instead, or showing and closing the About window while the test was closed away, also left nothing
+  highlighted, and opening the row again selected the test; a click on help meanwhile selected help, as before.
+
+**viewer-window#15.2: Gate 2 states**
+- Check: beside viewer-window is its Gate 2 state with its symbol and colour: "Gate 2 current" with a green
+  checkmark, "Gate 2 lapsed" with an orange exclamation mark, or "No Gate 2 approval" in grey. Hold the pointer over
+  it: the help tag names the ticket, who approved it and the day.
+- Check: help, of Tier 3, shows no Gate 2 state.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, evidence showed "No Gate 2 approval" in grey, project-files "Gate 2
+  current" with a green checkmark, viewer-window and web-content-safety "Gate 2 lapsed" with an orange exclamation
+  mark, and help, markdown-view and view-options nothing. viewer-window's help tag named CV-10, the approver and
+  the day, then "The evidence has changed since."; project-files' named CV-5. web-content-safety's only Gate 2
+  approval is CV-1's, and markdown-view's tests have changed since.
+
+**viewer-window#15.3: each clause's result**
+- Check: each clause row shows its ID, the start of its statement on one line, and its result in its colour: PASS
+  in green, NOT RUN in orange, FAIL in red, or "No report" in grey. Hold the pointer over a result: the help tag is
+  the report's notes for that clause.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, viewer-window's clauses showed PASS in green and evidence's "No report"
+  in grey, each after its ID and the start of its statement. The help tag on viewer-window 1.1's PASS read "checked
+  by hand by" the owner, the day and "(needs app)". No report held a NOT RUN or FAIL to see.
+
+**viewer-window#15.4: clauses with no tests**
+- Check: open `~/Desktop/EvidenceDemo` and choose Evidence. Open demo: 1.2's row shows an orange warning triangle
+  and "No tests" beside its result, with the help tag "No audit test is tagged with this clause". 1.1's row has no
+  flag.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, in a copy of the demo in a temporary folder, opened with `open -a`: 1.2
+  showed the orange triangle and "No tests", with that help tag, and 1.1 no flag.
+
+**viewer-window#15.5: each test's row**
+- Check: in CLEARView's folder, open viewer-window's 5.14. Each test shows its name, and under it in grey "Needs
+  app". These tests have no comment of their own.
+- Check: in `~/Desktop/EvidenceDemo`, open demo's 1.1. Its test "demo#1.1: shown" shows "The first clause,
+  checked." under its name in grey, with no "Needs".
+- Check: each test's diamond is centred on the text beside it and starts under its clause's ID, in the accent
+  colour; white while its row is selected in the list, and grey while another window is in front.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, as the first two checks say, in CLEARView's folder and the demo's copy.
+  After the diamond was moved, in CLEARView's folder: the tests of evidence's 1.1 and viewer-window's 5.14 had it
+  starting under the clause's ID, centred on the text beside it: between the lines of a two-line name, beside the
+  middle line of a three-line one, and between the second and third lines of 5.14's three-line names with "Needs
+  app" under them. It was in the accent colour; white on the selected row; and grey, as the specs' symbols were,
+  while CLEARView's About window was in front.
+
+**viewer-window#15.6: showing a test**
+- Check: click a test of viewer-window's 5.14. The current tab, titled with the file's path, shows
+  `ListKeyboardTests.swift` with the test's `func` line highlighted and in view, and the find bar shows its search,
+  `func` and the test's function, and "1 of 1".
+- Check: click a clause: the tab shows its spec's `requirements.md` with the clause's `[id]` found. Click a spec:
+  its `requirements.md`, with the find bar as it was.
+- Check: ⌘-click one test, then double-click another: each opens in a new tab.
+- Check: click one test of 5.14, then double-click another of 5.14, in the same file. The new tab shows the second
+  test. Click the first tab: it shows the first test highlighted, with that test's search in its find bar.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, clicking 5.14's first test showed `ListKeyboardTests.swift` with `func
+  filesClickThenDownByHand` highlighted and in view, and that search with "1 of 1" in the find bar. Clicking help's
+  1.1 showed `specs/help/requirements.md` at "[1.1]", and clicking a spec its `requirements.md` with the find bar as
+  it was. A double-click on a test opened it in a new tab. After a click on 5.14's first test, a double-click on its
+  second left the first tab at the first test, highlighted, with its search; before a fix that day, that tab kept
+  its search but highlighted the second test. ⌘-click wasn't tried: the testing tool's ⌘ doesn't reach the app, in
+  the Files list either.
+
+**viewer-window#15.8: a test file's page**
+- Check: the page shows the file's name as a heading, its path, "Uses:" with a link to each oracle or fixture file
+  it uses, then the whole file in Swift's colours, as a Swift code block in a Markdown file is shown.
+- Check: click a "Uses:" link: that file's page shows in the current tab, from the top.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, `units/evidence/tests/audit/evidence/ReadOnlyTests.swift` showed its name,
+  its path, "Uses: Git.swift, Project.swift, Snapshot.swift, Support.swift" and the file in Swift's colours.
+  Clicking Git.swift showed its page from the top in the same tab, with "Uses: Project.swift".
+  `ListKeyboardTests.swift`, which uses none of them, showed no "Uses:".
+
+**viewer-window#15.9: Open in Xcode**
+- Check: with a test's file shown, the toolbar's last button reads "Open in Xcode", with a hammer. Press it: Xcode
+  opens that file.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, with a test's file shown, the last button read "Open in Xcode" with a
+  hammer. Pressing it brought Xcode to the front, with no alert. Xcode's window wasn't seen.
+
+**viewer-window#15.11: reading the evidence again**
+- Check: show Evidence for `~/Desktop/EvidenceDemo`, with demo open. In Terminal, run the command below, then click
+  CLEARView's window: 1.2 shows the test "demo#1.2: added", opening to it, and its "No tests" flag is gone.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, in the demo's copy, after the command (run on the copy) and a click on
+  another CLEARView window and then on the demo's, 1.2 lost its flag and opened to "demo#1.2: added".
+
+```bash
+printf '\n// clear-clause: demo#1.2\n@Test("demo#1.2: added")\nfunc added() {}\n' >> ~/Desktop/EvidenceDemo/units/demo/tests/audit/demo/DemoTests.swift
+```
+
+**viewer-window#15.12: the arrow keys in the Evidence list**
+- Check: click in the page, then on a closed spec in the Evidence list. Press Right: it opens. Press Down: its
+  first clause is selected, and its `requirements.md` is shown at that clause. Press Left: the spec is selected
+  again.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, after a click in the page, clicking help selected it in the accent colour
+  and showed its `requirements.md`; Right opened it, Down selected 1.1 and showed it at "[1.1]", "1 of 1", and Left
+  selected help again.
+
+**viewer-window#15.13: view-only**
+- Check: Control-click a spec, a clause and a test in the Evidence list. No menu appears.
+- Check: with a test's file shown, the toolbar offers Open in Xcode and no Edit in Markdown Studio, and nothing in
+  the menus changes the file.
+- Check: with Markdown Studio installed, open `~/Desktop/EvidenceDemo` and choose Files. Control-click
+  `units/demo/tests/audit/fixtures/notes.md`: its menu shows Open in New Tab, a divider and Show in Finder, with no
+  Edit in Markdown Studio. Control-click its `fixtures` folder: no Edit All Files in Markdown Studio. Show
+  `notes.md`: the toolbar has no Edit in Markdown Studio. Then show `specs/demo/requirements.md`: the button is back.
+- Seen: in 1.2.2 (build 6) on 2026-12-08, Control-clicking a spec, a clause and a test showed no menu, and a test's
+  file showed Open in Xcode with no Edit in Markdown Studio. In the demo's copy, `notes.md`'s menu and `fixtures`'
+  each showed Ask Siri, Open in New Tab, a divider and Show in Finder; `notes.md` shown had no Edit in Markdown
+  Studio, and `clear/rules.md` shown had it back.
+
+**evidence#5.1: no program run**
+- Check: with CLEARView open on its own folder, open Activity Monitor and choose View ▸ All Processes,
+  Hierarchically. Choose Evidence, open several specs and show several test files. CLEARView has no child process,
+  git included. For every program started, however briefly, run `sudo eslogger exec > /tmp/exec.json` in Terminal
+  (it needs Full Disk Access) while you do this, stop it with Control-C, and check that `grep -c CLEARView.app
+  /tmp/exec.json` prints 0.
+- Seen: not as written, since `eslogger` needs `sudo`. In 1.2.2 (build 6) on 2026-12-08, after the Evidence section
+  and several test files were shown, CLEARView had no child process, and its binary imports none of the calls that
+  start a program (`posix_spawn`, `fork`, the `exec` calls, `NSTask`).
 
 ### Folder pages
 
@@ -445,9 +602,11 @@ stale.
 
 ### The toolbar, zoom and Dark Mode
 
-**viewer-window#11.1: the toolbar**
+**viewer-window#11.2: the toolbar**
 - Check: the right-hand end of the toolbar holds, left to right: the Dark Mode menu, Zoom Out and Zoom In, Find (a
   magnifying glass with the help tag "Show or hide Find (⌘F)"), then Edit in Markdown Studio.
+- Check: in a CLEAR project, click a test in the Evidence list. Open in Xcode, with a hammer, is in Edit in Markdown
+  Studio's place.
 - Seen: that order. The help tag was not hovered.
 
 **view-options#1.1: one zoom for the app**
@@ -503,12 +662,16 @@ stale.
   or TextEdit, and save it. Within 2 seconds the page shows the change, still scrolled where it was.
 - Seen: in 1.0, an edit saved in Markdown Studio showed in CLEARView, still scrolled where it was. Not tried in 1.1.
 
-**viewer-window#8.1: the Edit in Markdown Studio button**
+**viewer-window#8.8: the Edit in Markdown Studio button**
 - Check: with Markdown Studio installed, the right-hand end of the toolbar shows a pencil symbol and the words
   "Edit in Markdown Studio".
 - Check: it's dimmed while no file is shown, such as under "No Folder Open" or "Can't Read …", and can be pressed
   while a file is shown.
+- Check: in a CLEAR project, click a test in the Evidence list. The button is gone, and Open in Xcode is in its
+  place. Click a file in the Files list: the button is back.
 - Seen: the button at the right-hand end of the toolbar, with its pencil and words, dimmed under "No Folder Open".
+  In 1.2.2 (build 6) on 2026-12-08, showing a test hid it, with Open in Xcode in its place, and showing a spec's
+  `requirements.md` brought it back.
 
 **viewer-window#8.2: editing in Markdown Studio**
 - Check: open a folder from the open panel, select a file and press the button. Markdown Studio opens the shown file
@@ -676,25 +839,36 @@ stale.
    clear/bin/clear status
    ```
 
-3. Read the deltas `specs/viewer-window/deltas/CV-9-add.md` and `specs/help/deltas/CV-9-supersede.md`, with their
-   "Open questions for Gate 1", and the backward check's findings in `specs/*/findings/CV-9.md` with the answers in
-   the deltas. If you agree, approve. viewer-window is Tier 2, so Gate 1 is the spec and the product:
+3. Read the backward check's findings in `specs/evidence/findings/CV-11.md`, `specs/viewer-window/findings/CV-11.md`
+   and `specs/help/findings/CV-11.md`, with the answers at the end of the deltas `specs/evidence/deltas/CV-11-add.md`
+   and `specs/viewer-window/deltas/CV-11-supersede.md`. The answers change 15.6, 15.9 and 15.13.
+
+   CV-11's Gate 1 approvals of 11:49 are stale: they were given before `units/Package.swift` declared the evidence
+   contract, which Gate 1's fingerprint covers, and the spec has changed since. If you agree, approve Gate 1 again,
+   as spec and as product, for each spec. Both are Tier 2:
 
    ```bash
-   clear/bin/clear approve CV-9 --spec viewer-window --as spec --gate 1
+   clear/bin/clear approve CV-11 --spec evidence --as spec --gate 1
    ```
 
-   - Run it again with `--as product`.
-   - Then approve Gate 2, the evidence:
+   - Run it again with `--as product`, then both again with `--spec viewer-window`.
+   - Then approve Gate 2, the evidence, for each spec:
 
    ```bash
-   clear/bin/clear approve CV-9 --spec viewer-window --as evidence --gate 2
+   clear/bin/clear approve CV-11 --spec evidence --as evidence --gate 2
    ```
 
-   help is Tier 3, so it needs only Gate 1 as spec:
+   ```bash
+   clear/bin/clear approve CV-11 --spec viewer-window --as evidence --gate 2
+   ```
+
+   CV-11 changed viewer-window's spec and evidence, so the viewer-window approvals of CV-8, CV-9 and CV-10, recorded
+   before it, have lapsed: Gate 1 as spec and as product, and Gate 2. CV-9 changed help's spec, so CV-8's Gate 1 for
+   help has lapsed too. To renew them, give each of CV-8, CV-9 and CV-10 the three viewer-window approvals above
+   (spec and product at Gate 1, evidence at Gate 2), with that ticket in place of CV-11, and give CV-8 this one:
 
    ```bash
-   clear/bin/clear approve CV-9 --spec help --as spec --gate 1
+   clear/bin/clear approve CV-8 --spec help --as spec --gate 1
    ```
 
 4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:

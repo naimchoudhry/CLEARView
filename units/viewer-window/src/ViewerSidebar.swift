@@ -9,28 +9,32 @@
 // clear-implements: viewer-window#8.7
 // clear-implements: viewer-window#10.4
 // clear-implements: viewer-window#10.5
-// clear-implements: viewer-window#12.1
 // clear-implements: viewer-window#12.2
 // clear-implements: viewer-window#12.3
 // clear-implements: viewer-window#12.5
 // clear-implements: viewer-window#12.6
 // clear-implements: viewer-window#12.9
 // clear-implements: viewer-window#12.10
+// clear-implements: viewer-window#12.11
 import AppKit
 import ProjectFilesContract
 import SwiftUI
 import ViewerWindowContract
 
-/// The sidebar: a control choosing between its two sections, Files and Search, and the section chosen.
+/// The sidebar: a control choosing between its sections, Files, Evidence in a CLEAR project, and Search, and the
+/// section chosen.
 struct ViewerSidebar: View {
     let model: any ViewerModeling
 
     var body: some View {
         VStack(spacing: 0) {
-            SidebarSectionPicker(mode: Binding(get: { model.sidebarMode }, set: { model.sidebarMode = $0 }))
+            SidebarSectionPicker(modes: model.sidebarModes,
+                                 mode: Binding(get: { model.sidebarMode }, set: { model.sidebarMode = $0 }))
             switch model.sidebarMode {
             case .files:
                 ViewerFileList(model: model)
+            case .evidence:
+                ViewerEvidenceList(model: model)
             case .search:
                 ProjectSearchSection(model: model)
             }
@@ -38,9 +42,10 @@ struct ViewerSidebar: View {
     }
 }
 
-/// Symbols for the two sections in one pill across the sidebar, as Xcode's navigator bar has its tools: each in the
-/// middle of its half, the chosen one in the accent colour on a grey circle, the other in the primary colour.
+/// Symbols for the sections in one pill across the sidebar, as Xcode's navigator bar has its tools: each in the
+/// middle of its part, the chosen one in the accent colour on a grey circle, the others in the primary colour.
 private struct SidebarSectionPicker: View {
+    let modes: [ViewerSidebarMode]
     @Binding var mode: ViewerSidebarMode
 
     /// The grey circle behind the chosen symbol.
@@ -51,8 +56,13 @@ private struct SidebarSectionPicker: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            button(.files, symbol: "folder", help: "Files")
-            button(.search, symbol: "magnifyingglass", help: "Search")
+            ForEach(modes, id: \.self) { section in
+                switch section {
+                case .files: button(.files, symbol: "folder", help: "Files")
+                case .evidence: button(.evidence, symbol: "checkmark.diamond", help: "Evidence")
+                case .search: button(.search, symbol: "magnifyingglass", help: "Search")
+                }
+            }
         }
         .padding(2)
         .modifier(SidebarSectionPill())
@@ -83,7 +93,7 @@ private struct SidebarSectionPicker: View {
     }
 }
 
-/// The pill behind the two symbols: glass on macOS 26 and later, as Xcode's navigator bar is, and before that the
+/// The pill behind the symbols: glass on macOS 26 and later, as Xcode's navigator bar is, and before that the
 /// window's material with a hairline edge.
 private struct SidebarSectionPill: ViewModifier {
     func body(content: Content) -> some View {

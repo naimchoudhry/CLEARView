@@ -8,9 +8,13 @@
 // clear-implements: viewer-window#5.8
 // clear-implements: viewer-window#5.13
 // clear-implements: viewer-window#8.4
-// clear-implements: viewer-window#11.1
+// clear-implements: viewer-window#11.2
 // clear-implements: viewer-window#12.4
+// clear-implements: viewer-window#15.1
+// clear-implements: viewer-window#15.9
 import AppKit
+import Evidence
+import EvidenceContract
 import Help
 import HelpContract
 import MarkdownView
@@ -44,14 +48,16 @@ final class AppServices {
             case .light: NSApp.appearance = NSAppearance(named: .aqua)
             }
         }
-        // Each window's model watches the shown file, opens files in Markdown Studio, searches the project and shows
-        // files in Finder.
+        // Each window's model watches the shown file, opens files in Markdown Studio, searches the project, shows
+        // files in Finder, reads a CLEAR project's evidence and opens evidence files in Xcode.
         windows = ViewerWindowUnit.makeWindows {
             ViewerWindowUnit.makeModel(scanner: ProjectFilesUnit.makeScanner(), reader: ProjectFilesUnit.makeReader(),
                                        watcher: ProjectFilesUnit.makeWatcher(),
                                        editor: ViewerWindowUnit.makeMarkdownStudioEditor(),
                                        searcher: ProjectFilesUnit.makeSearcher(),
-                                       revealer: ViewerWindowUnit.makeFinderRevealer())
+                                       revealer: ViewerWindowUnit.makeFinderRevealer(),
+                                       evidence: EvidenceUnit.makeReader(),
+                                       xcode: ViewerWindowUnit.makeXcodeEditor())
         }
         guideNavigation = HelpUnit.makeGuideNavigation()
         versionHistoryMarkdown = HelpUnit.versionHistoryMarkdown(
