@@ -124,7 +124,8 @@ docs change with it (`clear/docs`).
 ## Checks
 
 `clear/bin/clear check-pr` runs every check locally: ids, deltas, tags, roles, evidence, docs, hygiene, and
-approvals (report-only for now). There is no CI, so run it before every merge. Only reports written by
+approvals (report-only for now). It also lists, as a report only, the process deltas in `clear/deltas/` that the
+process owner hasn't signed. There is no CI, so run it before every merge. Only reports written by
 `clear/bin/clear report` to `clear-records` count, and only approvals written there by a person running
 `clear/bin/clear approve`. An approval in a chat is not a gate.
 
