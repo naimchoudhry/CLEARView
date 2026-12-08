@@ -7,7 +7,7 @@ import EvidenceContract
 import MarkdownViewContract
 
 // Requirement 15, CV-11's backward check: a listed Markdown file under tests/audit (15.13), a New Tab on an evidence
-// file that can't be read (15.14), a test whose file can't be read (15.6) and Xcode failing to open a file (15.9).
+// file that can't be read (15.17), a test whose file can't be read (15.6) and Xcode failing to open a file (15.9).
 
 private let testPath = EvidenceSample.testFile
 private let notes = "units/u/tests/audit/fixtures/notes.md"
@@ -82,20 +82,20 @@ func zoneMarkdownOutsideCLEARProject() async {
     #expect(paths(h.editor) == [["/tmp/P/\(notes)"]], "clause 15.13: expected the button to ask Markdown Studio for \(notes) outside a CLEAR project, got \(paths(h.editor))")
 }
 
-// MARK: 15.14
+// MARK: 15.17
 
-// clear-clause: viewer-window#15.14
-@Test("viewer-window#15.14: a new tab on an evidence file's page whose file can no longer be read shows the Can't Read message")
+// clear-clause: viewer-window#15.17
+@Test("viewer-window#15.17: a new tab on an evidence file's page whose file can no longer be read shows the Can't Read message, naming the file, and keeps the file's path")
 func evNewTabUnreadable() async {
     let h = await FullHarness.evidenceProject()
     await h.model.showEvidence(.test(EvidenceSample.t1)).value
-    #expect(h.model.detail == .evidenceFile(EvidenceSample.file()), "clause 15.14: instrument fault: expected the page shown first, got \(describe(h.model.detail))")
+    #expect(h.model.detail == .evidenceFile(EvidenceSample.file()), "clause 15.17: instrument fault: expected the page shown first, got \(describe(h.model.detail))")
     let reads = h.evidence.fileReadings(testPath)
     h.evidence.setFile(testPath, .failure(.unreadable("Permission denied")))
     await h.model.newTab().value
-    #expect(h.model.tabs.count == 2, "clause 15.14: expected 2 tabs after newTab(), got \(h.tabsText)")
-    #expect(h.evidence.fileReadings(testPath) == reads + 1, "clause 15.14: expected the reader asked for \(testPath) again (\(reads + 1) readings), got \(h.evidence.fileReadings(testPath))")
-    #expect(h.model.detail == .message(cantRead("ATests.swift", "Permission denied")), "clause 15.14: expected the new tab to show the Can't Read message with the reason, got \(describe(h.model.detail))")
+    #expect(h.tabsText == "[\(testPath), \(testPath)*]", "clause 15.17: expected the tabs [\(testPath), \(testPath)*], the new tab keeping the file's path, got \(h.tabsText)")
+    #expect(h.evidence.fileReadings(testPath) == reads + 1, "clause 15.17: expected the reader asked for \(testPath) again (\(reads + 1) readings), got \(h.evidence.fileReadings(testPath))")
+    #expect(h.model.detail == .message(cantRead("ATests.swift", "Permission denied")), "clause 15.17: expected the new tab to show the Can't Read message with the reason, got \(describe(h.model.detail))")
 }
 
 // MARK: 15.6

@@ -7,7 +7,7 @@ import EvidenceContract
 import MarkdownViewContract
 
 // Requirements 10 and 15: showing the Evidence list's rows in tabs (10.15, 15.6, 15.7), following a link on an evidence
-// file's page (15.10) and making such a tab again (15.14). The tab bar's "[a, b*]" is `FullHarness.tabsText`.
+// file's page (15.10) and making such a tab again (15.17). The tab bar's "[a, b*]" is `FullHarness.tabsText`.
 
 private let testPath = EvidenceSample.testFile
 private let oraclePath = EvidenceSample.oracleFile
@@ -286,45 +286,45 @@ func evLinkProperty() async {
     }
 }
 
-// MARK: 15.14
+// MARK: 15.17
 
-// clear-clause: viewer-window#15.14
-@Test("viewer-window#15.14: a new tab on an evidence file's page shows that file's page, read again")
+// clear-clause: viewer-window#15.17
+@Test("viewer-window#15.17: a new tab on an evidence file's page shows that file's page, read again")
 func evNewTabOnEvidence() async {
     let h = await evidenceOpen()
     await h.model.showEvidence(.test(EvidenceSample.t1)).value
     let reads = h.evidence.fileReadings(testPath)
     await h.model.newTab().value
-    #expect(h.tabsText == "[\(testPath), \(testPath)*]", "clause 15.14: expected the tabs [\(testPath), \(testPath)*], got \(h.tabsText)")
-    #expect(h.model.detail == .evidenceFile(EvidenceSample.file()), "clause 15.14: expected the new tab's detail .evidenceFile for \(testPath), got \(describe(h.model.detail))")
-    #expect(h.evidence.fileReadings(testPath) == reads + 1, "clause 15.14: expected the reader asked for \(testPath) again (\(reads + 1) readings), got \(h.evidence.fileReadings(testPath))")
+    #expect(h.tabsText == "[\(testPath), \(testPath)*]", "clause 15.17: expected the tabs [\(testPath), \(testPath)*], got \(h.tabsText)")
+    #expect(h.model.detail == .evidenceFile(EvidenceSample.file()), "clause 15.17: expected the new tab's detail .evidenceFile for \(testPath), got \(describe(h.model.detail))")
+    #expect(h.evidence.fileReadings(testPath) == reads + 1, "clause 15.17: expected the reader asked for \(testPath) again (\(reads + 1) readings), got \(h.evidence.fileReadings(testPath))")
 }
 
-// clear-clause: viewer-window#15.14
-@Test("viewer-window#15.14: a moved tab says whether it shows an evidence file, and a new model opens it as that file's page with the find bar hidden")
+// clear-clause: viewer-window#15.17
+@Test("viewer-window#15.17: a moved tab says whether it shows an evidence file, and a new model opens it as that file's page with the find bar hidden")
 func evMovedTabOpens() async {
     let evidence = EvidenceSample.reader()
     let h = await FullHarness.evidenceProject(evidence: evidence)
     await h.model.openEvidenceInNewTab(.test(EvidenceSample.t1)).value
     #expect(h.tabsText == "[README.md, \(testPath)*]", "instrument fault: expected the tabs [README.md, \(testPath)*], got \(h.tabsText)")
     let moved = h.model.movedTab(h.tabID(1))
-    #expect(moved == ViewerMovedTab(url: root, relativePath: testPath, isEvidenceFile: true), "clause 15.14: expected the evidence tab's moved tab (/tmp/P, \(testPath), isEvidenceFile true), got \(describe(moved))")
-    #expect(moved?.isEvidenceFile == true, "clause 15.14: expected isEvidenceFile true, got \(describe(moved?.isEvidenceFile))")
+    #expect(moved == ViewerMovedTab(url: root, relativePath: testPath, isEvidenceFile: true), "clause 15.17: expected the evidence tab's moved tab (/tmp/P, \(testPath), isEvidenceFile true), got \(describe(moved))")
+    #expect(moved?.isEvidenceFile == true, "clause 15.17: expected isEvidenceFile true, got \(describe(moved?.isEvidenceFile))")
     let listed = h.model.movedTab(h.tabID(0))
-    #expect(listed?.isEvidenceFile == false && listed?.relativePath == "README.md", "clause 15.14: a listed file's moved tab: expected README.md with isEvidenceFile false, got \(describe(listed))")
+    #expect(listed?.isEvidenceFile == false && listed?.relativePath == "README.md", "clause 15.17: a listed file's moved tab: expected README.md with isEvidenceFile false, got \(describe(listed))")
 
     guard let moved else { return }
     let second = FullHarness(evidence: evidence)
     second.stage(folder: root, files: EvidenceSample.files)
     await second.model.open(moved).value
-    #expect(second.tabsText == "[\(testPath)*]", "clause 15.14: expected the new model's tabs [\(testPath)*], got \(second.tabsText)")
-    #expect(second.model.detail == .evidenceFile(EvidenceSample.file()), "clause 15.14: expected the new model to show \(testPath)'s page, got \(describe(second.model.detail))")
-    #expect(!second.model.findBar.isShown, "clause 15.14: expected the new model's find bar hidden, got \(describe(second.model.findBar))")
-    #expect(second.model.selection == testPath, "clause 15.14: expected selection \(testPath), got \(describe(second.model.selection))")
+    #expect(second.tabsText == "[\(testPath)*]", "clause 15.17: expected the new model's tabs [\(testPath)*], got \(second.tabsText)")
+    #expect(second.model.detail == .evidenceFile(EvidenceSample.file()), "clause 15.17: expected the new model to show \(testPath)'s page, got \(describe(second.model.detail))")
+    #expect(!second.model.findBar.isShown, "clause 15.17: expected the new model's find bar hidden, got \(describe(second.model.findBar))")
+    #expect(second.model.selection == testPath, "clause 15.17: expected selection \(testPath), got \(describe(second.model.selection))")
 }
 
-// clear-clause: viewer-window#15.14
-@Test("viewer-window#15.14: moving an evidence tab to a new window opens that file's page there and closes the tab in its own window")
+// clear-clause: viewer-window#15.17
+@Test("viewer-window#15.17: moving an evidence tab to a new window opens that file's page there and closes the tab in its own window")
 func evMoveEvidenceTabToNewWindow() async {
     let evidence = EvidenceSample.reader()
     let w = WindowsHarness()
@@ -337,19 +337,19 @@ func evMoveEvidenceTabToNewWindow() async {
     await m.openEvidenceInNewTab(.test(EvidenceSample.t1)).value
     #expect(h.tabsText == "[README.md, \(testPath)*]", "instrument fault: expected the tabs [README.md, \(testPath)*], got \(h.tabsText)")
     await w.windows.moveTabToNewWindow(h.tabID(1), of: m).value
-    #expect(h.tabsText == "[README.md*]", "clause 15.14: expected the first window's tabs [README.md*], got \(h.tabsText)")
+    #expect(h.tabsText == "[README.md*]", "clause 15.17: expected the first window's tabs [README.md*], got \(h.tabsText)")
     guard w.windows.models.count == 2 else {
-        Issue.record("clause 15.14: expected models to hold 2 models, got \(w.windows.models.count)")
+        Issue.record("clause 15.17: expected models to hold 2 models, got \(w.windows.models.count)")
         return
     }
     let second = w.windows.models[1]
-    #expect(FullHarness.text(of: second) == "[\(testPath)*]", "clause 15.14: expected the second window's tabs [\(testPath)*], got \(FullHarness.text(of: second))")
-    #expect(second.detail == .evidenceFile(EvidenceSample.file()), "clause 15.14: expected the second window to show \(testPath)'s page, got \(describe(second.detail))")
-    #expect(!second.findBar.isShown, "clause 15.14: expected the second window's find bar hidden, got \(describe(second.findBar))")
+    #expect(FullHarness.text(of: second) == "[\(testPath)*]", "clause 15.17: expected the second window's tabs [\(testPath)*], got \(FullHarness.text(of: second))")
+    #expect(second.detail == .evidenceFile(EvidenceSample.file()), "clause 15.17: expected the second window to show \(testPath)'s page, got \(describe(second.detail))")
+    #expect(!second.findBar.isShown, "clause 15.17: expected the second window's find bar hidden, got \(describe(second.findBar))")
 }
 
-// clear-clause: viewer-window#15.14
-@Test("viewer-window#15.14: when the evidence file can no longer be read a new window shows what opening shows")
+// clear-clause: viewer-window#15.17
+@Test("viewer-window#15.17: when the evidence file can no longer be read a new window's tab says so, naming the file, and keeps the file's path")
 func evMovedTabUnreadable() async {
     let evidence = EvidenceSample.reader()
     let h = await FullHarness.evidenceProject(evidence: evidence)
@@ -361,7 +361,37 @@ func evMovedTabUnreadable() async {
     evidence.setFile(testPath, .failure(.unreadable("Gone")))
     let second = FullHarness(evidence: evidence)
     second.stage(folder: root, files: EvidenceSample.files)
+    let readsBefore = evidence.fileReadings(testPath)
     await second.model.open(moved).value
-    #expect(second.tabsText == "[README.md*]", "clause 15.14: expected the new model's tabs [README.md*], as opening /tmp/P shows, got \(second.tabsText)")
-    #expect(second.model.detail == second.document("README.md"), "clause 15.14: expected README.md shown, got \(describe(second.model.detail))")
+    let expected = ViewerDetail.message(ViewerMessage(title: "Can't Read “ATests.swift”", text: "Gone", offersOpenButton: false))
+    #expect(second.tabsText == "[\(testPath)*]", "clause 15.17: expected the new model's tabs [\(testPath)*], keeping the file's path, got \(second.tabsText)")
+    #expect(second.model.detail == expected, "clause 15.17: expected the message Can't Read “ATests.swift” with the text Gone, got \(describe(second.model.detail))")
+    #expect(second.model.detail != second.document("README.md"), "clause 15.17: must not show what opening the folder shows (README.md), got \(describe(second.model.detail))")
+    #expect(evidence.fileReadings(testPath) == readsBefore + 1, "clause 15.17: expected the reader asked once more for \(testPath) (\(readsBefore + 1) readings), got \(evidence.fileReadings(testPath))")
+}
+
+// clear-clause: viewer-window#15.17
+@Test("viewer-window#15.17: moving an evidence tab to a new window when its file can no longer be read shows the Can't Read message there, not README.md")
+func evMoveUnreadableEvidenceTabToNewWindow() async {
+    let evidence = EvidenceSample.reader()
+    let w = WindowsHarness()
+    w.makeHarness = { FullHarness(evidence: evidence) }
+    w.prepare = { $0.stage(folder: root, files: EvidenceSample.files) }
+    w.windows.appDidFinishLaunching()
+    let m = w.windows.modelForNewWindow()
+    guard let h = w.harness(m) else { return }
+    await h.openFolder(root, files: EvidenceSample.files)
+    await m.openEvidenceInNewTab(.test(EvidenceSample.t1)).value
+    #expect(h.tabsText == "[README.md, \(testPath)*]", "instrument fault: expected the tabs [README.md, \(testPath)*], got \(h.tabsText)")
+    evidence.setFile(testPath, .failure(.unreadable("Gone")))
+    await w.windows.moveTabToNewWindow(h.tabID(1), of: m).value
+    #expect(h.tabsText == "[README.md*]", "clause 15.17: expected the first window's tabs [README.md*], got \(h.tabsText)")
+    guard w.windows.models.count == 2 else {
+        Issue.record("clause 15.17: expected models to hold 2 models, got \(w.windows.models.count)")
+        return
+    }
+    let second = w.windows.models[1]
+    let expected = ViewerDetail.message(ViewerMessage(title: "Can't Read “ATests.swift”", text: "Gone", offersOpenButton: false))
+    #expect(FullHarness.text(of: second) == "[\(testPath)*]", "clause 15.17: expected the second window's tabs [\(testPath)*], got \(FullHarness.text(of: second))")
+    #expect(second.detail == expected, "clause 15.17: expected the second window to show the message Can't Read “ATests.swift” with the text Gone, got \(describe(second.detail))")
 }
