@@ -118,6 +118,19 @@ nonisolated public struct ViewerTab: Hashable, Sendable, Identifiable {
     }
 }
 
+/// What a new window opens for a tab moved to it with Move Tab to New Window (viewer-window#10.14).
+nonisolated public struct ViewerMovedTab: Hashable, Sendable {
+    /// The folder or file the tab's window opened.
+    public let url: URL
+    /// The listed file or folder the tab shows, relative to the tree's root, or nil when it shows neither.
+    public let relativePath: String?
+
+    public init(url: URL, relativePath: String?) {
+        self.url = url
+        self.relativePath = relativePath
+    }
+}
+
 /// The sidebar's two sections (viewer-window#12.1).
 nonisolated public enum ViewerSidebarMode: Hashable, Sendable, CaseIterable {
     /// The opened tree (viewer-window, Requirement 5).
@@ -243,6 +256,17 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// Window ▸ Show Next Tab and Show Previous Tab (viewer-window#10.7).
     @discardableResult func showNextTab() -> Task<Void, Never>
     @discardableResult func showPreviousTab() -> Task<Void, Never>
+    /// Dragging a tab along the tab bar, or its Move Left and Move Right actions: moves the tab to `index` in `tabs`,
+    /// or to the nearer end for an index outside them (viewer-window#10.12).
+    func moveTab(_ id: ViewerTab.ID, to index: Int)
+    /// Close Other Tabs in a tab's shortcut menu (viewer-window#10.13).
+    @discardableResult func closeOtherTabs(_ id: ViewerTab.ID) -> Task<Void, Never>
+    /// What a new window opens for the tab, for Move Tab to New Window; nil while the window has fewer than two tabs,
+    /// or no tab has the id (viewer-window#10.14). It changes nothing: the window set closes the tab.
+    func movedTab(_ id: ViewerTab.ID) -> ViewerMovedTab?
+    /// Opens a moved tab's folder or file, as `open` does, showing the tab's file or folder in the window's one tab
+    /// (viewer-window#10.14); the task finishes once it has been opened and the tab's file read.
+    @discardableResult func open(_ movedTab: ViewerMovedTab) -> Task<Void, Never>
 
     // The sidebar and the project search (viewer-window, Requirement 12).
 
@@ -310,6 +334,10 @@ public protocol ViewerWindowsModeling: AnyObject, Observable {
     func activate(_ model: any ViewerModeling)
     /// The window showing `model` has closed (viewer-window#9.1, #9.6).
     func close(_ model: any ViewerModeling)
+    /// Move Tab to New Window in a tab's shortcut menu: a new window, in front, opening what the tab of `model`'s
+    /// window shows, and that window then closes the tab (viewer-window#10.14). The task finishes once the new
+    /// window's model has opened it and read the tab's file.
+    @discardableResult func moveTabToNewWindow(_ id: ViewerTab.ID, of model: any ViewerModeling) -> Task<Void, Never>
 }
 
 /// What a tab's pane asks `app/` to show: a document, the opened folder its images come from, and what the page

@@ -722,6 +722,84 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Example: in the running app, scrolling a tab halfway down, making another tab current and then the first again
     shows it halfway down. (Checked by hand in the running app.)
 
+- [10.12] WHEN the user drags a tab along the tab bar, THE Viewer SHALL move the tab with the pointer, the other tabs
+  moving aside to make room for it, and leave it in the place it is let go, among the other tabs (`moveTab`). Moving
+  a tab SHALL leave which tab is current, and what each tab shows, as they were. For accessibility, each tab's
+  element (10.10) SHALL offer the actions Move Left and Move Right, each while there is a tab on that side, as a tab
+  can't be dragged without a pointer.
+  - Must not: read a file again or make a folder's page again; make the dragged tab current; move a tab out of its
+    window's tab bar.
+  - Example: the tabs [a.md*, b.md, c.md]; `moveTab` of `a.md`'s tab to 2 → the tabs are [b.md, c.md, a.md*], and
+    the reader isn't asked again.
+  - Example: the tabs [a.md, b.md*, c.md]; `moveTab` of `c.md`'s tab to 0 → the tabs are [c.md, a.md, b.md*].
+  - Example: the tabs [a.md*, b.md]; `moveTab` of `a.md`'s tab to 5, past the end → [b.md, a.md*]; then to -1,
+    before the start → [a.md*, b.md].
+  - Example: the tabs [a.md*, b.md]; `moveTab` of an id that is neither tab's → still [a.md*, b.md].
+  - Example: the tabs [a.md*, b.md, c.md]; `moveTab` of `c.md`'s tab to 1 → [a.md*, c.md, b.md]; `showNextTab()`
+    then makes `c.md`'s tab current (10.7).
+  - Example: in the running app, dragging the first of three tabs past the third puts it last, the other two
+    sliding left as it passes them; it stays current, and its page shows scrolled where it was. (Checked by hand in
+    the running app.)
+  - Example: in the running app, with VoiceOver, the first of two tabs offers the action Move Right and not Move
+    Left. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. The owner asked (2026-12-08) for the tabs to be moved by dragging, as Markdown Studio's,
+    which are macOS's own window tabs, can be.
+
+- [10.13] THE Viewer SHALL give each tab a shortcut menu, as macOS gives its own window tabs, offering Close Tab,
+  Close Other Tabs and Move Tab to New Window (10.14), in that order, each dimmed while the window has one tab.
+  Close Tab SHALL close the tab (10.6), and Close Other Tabs every other tab, leaving the tab the window's only one,
+  and current, as in 10.5. Opening the menu SHALL leave the current tab as it was. For accessibility, each tab's
+  element (10.10) SHALL offer Close Other Tabs and Move Tab to New Window as actions while the window has more than
+  one tab, as it offers Close Tab.
+  - Example: the tabs [a.md, b.md*, c.md]; `closeOtherTabs` of `a.md`'s tab → the tabs are [a.md*], and the reader
+    is asked for `a.md`, as making a tab current asks (10.5).
+  - Example: the tabs [a.md, b.md*, c.md]; `closeOtherTabs` of `b.md`'s tab → the tabs are [b.md*], and the reader
+    isn't asked again.
+  - Example: the tabs [a.md*]; `closeOtherTabs` of its tab → still [a.md*]. The tabs [a.md*, b.md];
+    `closeOtherTabs` of an id that is neither tab's → still [a.md*, b.md].
+  - Example: in the running app, Control-clicking a tab that isn't current shows Close Tab, Close Other Tabs and
+    Move Tab to New Window, in that order, and leaves the current tab as it was; with one tab, all three are dimmed.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-08. The owner asked (2026-12-08) for the tabs' shortcut menu that Markdown Studio has, which is
+    macOS's own, and chose (2026-12-08) to leave out its Show All Tabs, macOS's overview of a window's tabs, which
+    CLEARView's own tabs don't have.
+
+- [10.14] WHEN the user chooses Move Tab to New Window from a tab's shortcut menu (10.13), THE Window_Set SHALL open
+  a new viewer window, in front, that opens the folder or file the tab's window opened, with one tab showing what
+  the tab shows: its file, read (5.10), or its folder's page, made (14.1), with the folders that hold it open, as in
+  10.5; or, when the tab shows neither, or its file or folder is no longer listed, what opening shows (3.1, 4.1).
+  The new window SHALL show it as a newly opened window does: its page from the top, with its find bar hidden
+  (13.1). THE Viewer SHALL then close the tab in its own window, as in 10.6.
+  - Must not: open a window for a window's only tab; show the tab in a window that is already open, as 9.3 does
+    for a window that shows nothing.
+  - Example: a set after `appDidFinishLaunching()`, with a model `m` from `modelForNewWindow()` that opened `/tmp/P`,
+    which lists `README.md` and `specs/a/requirements.md`, with the tabs [README.md, specs/a/requirements.md*];
+    `moveTabToNewWindow` of `m`'s second tab → `m`'s tabs are [README.md*], and `models` holds a second model, which
+    opens `/tmp/P` with the tabs [specs/a/requirements.md*] and `expandedFolders` {`specs`, `specs/a`}, the reader
+    asked for `specs/a/requirements.md` and not for `README.md`; `modelForNewWindow()` then returns it, and
+    `frontModel` is it.
+  - Example: the same, moving a tab that shows the folder `specs/a` → the second model's tabs are [specs/a*], its
+    `detail` is `.folder`, and its `expandedFolders` is {`specs`}.
+  - Example: the same, with the tabs [README.md, -*], the second showing nothing after `select(nil)`; `movedTab` of
+    the second → `ViewerMovedTab(url: /tmp/P, relativePath: nil)`; `moveTabToNewWindow` of it → `m`'s tabs are
+    [README.md*], and the second model's tabs are [README.md*], as opening `/tmp/P` shows.
+  - Example: the first example, with the find bar shown in `m`'s second tab (13.2) before the move → the second
+    model's `findBar.isShown` is false.
+  - Example: a model that opened the file `/tmp/P/notes.md` (4.1), with the tabs [notes.md, notes.md*]; moving the
+    first → the second model opens `/tmp/P/notes.md`, with the tabs [notes.md*], and the first's tabs are
+    [notes.md*].
+  - Example: a model with the tabs [a.md*]; `moveTabToNewWindow` of its tab → nothing changes, and `models` holds
+    one model.
+  - Example: with the tabs [README.md, specs/a/requirements.md*], `movedTab` of the second tab →
+    `ViewerMovedTab(url: /tmp/P, relativePath: "specs/a/requirements.md")`; with the tabs [README.md*] → nil.
+  - Example: a new model; `open(ViewerMovedTab(url: /tmp/P, relativePath: "gone.md"))`, where `gone.md` isn't
+    listed → the tabs are [README.md*], as opening `/tmp/P` shows.
+  - Example: in the running app, choosing Move Tab to New Window from the menu of the second of three tabs, scrolled
+    down, opens a new window in front, showing that tab's file from the top, with its row selected in the sidebar,
+    and leaves the first window with the other two tabs. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. As 10.13. A CLEARView tab shares its window's sidebar, so the new window opens the folder
+    or file again, as a window of its own.
+
 ### Requirement 11: Toolbar
 
 - [11.1] THE Viewer's toolbar SHALL hold, at its right-hand end and in this order: the Dark Mode menu and the zoom
