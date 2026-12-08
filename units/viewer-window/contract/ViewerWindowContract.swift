@@ -129,7 +129,7 @@ nonisolated public struct ViewerMovedTab: Hashable, Sendable {
     /// The listed file or folder, or the evidence file, that the tab shows, relative to the tree's root, or nil when
     /// it shows none of them.
     public let relativePath: String?
-    /// Whether `relativePath` is an evidence file, whose page the tab shows (viewer-window#15.14).
+    /// Whether `relativePath` is an evidence file, whose page the tab shows (viewer-window#15.17).
     public let isEvidenceFile: Bool
 
     public init(url: URL, relativePath: String?, isEvidenceFile: Bool = false) {
@@ -170,7 +170,8 @@ nonisolated public enum ViewerEvidenceRow: Hashable, Sendable {
     case test(EvidenceTest)
 }
 
-/// How a row of the Evidence list shows a state: its words, its help tag and its colour (viewer-window#15.2–15.4).
+/// How the Evidence list shows a state, on a row or above its specs: its words, its help tag and its colour
+/// (viewer-window#15.2–15.4, #15.15).
 nonisolated public struct ViewerEvidenceLabel: Hashable, Sendable {
     public let text: String
     public let help: String
@@ -183,7 +184,7 @@ nonisolated public struct ViewerEvidenceLabel: Hashable, Sendable {
     }
 }
 
-/// A label's colour (viewer-window#15.2–15.4).
+/// A label's colour (viewer-window#15.2–15.4, #15.15).
 nonisolated public enum ViewerEvidenceTone: Hashable, Sendable {
     /// Green.
     case good
@@ -533,4 +534,7 @@ public protocol ViewerWindowEntryPoint {
     static func evidenceFlag(_ clause: EvidenceClause) -> ViewerEvidenceLabel?
     /// What a test's row shows under its name of what it needs, or nil when it isn't disabled (viewer-window#15.5).
     static func evidenceTestNote(_ test: EvidenceTest) -> String?
+    /// The line above the Evidence list's specs saying why the index's records weren't read, or nil when they were
+    /// (viewer-window#15.15).
+    static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel?
 }

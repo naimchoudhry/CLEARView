@@ -1400,12 +1400,74 @@ evidence file (evidence#4.1) is shown as (15.8).
   - Decided: 2026-12-08. The owner's rule (2026-12-08): behaviour follows the CLEAR zone, not the file type.
     Evidence is the auditor's, so the app shows it and never changes it, whoever uses it.
 
-- [15.14] WHEN a tab showing an evidence file's page is made again, by New Tab (10.3) or by Move Tab to New Window
-  (10.14), THE Viewer SHALL show that file's page, read again, as those clauses show a listed file; and, when it
-  can no longer be read, what they show for a file that is no longer listed.
+- [15.14] SUPERSEDED by 15.17 on 2026-12-08 (delta CV-13)
+
+- [15.15] WHILE the Evidence list shows an index whose records weren't read (evidence#2.1, #2.2), THE Evidence list
+  SHALL show above its first spec one line saying why: "No git repository" when the opened folder holds no `.git`,
+  "No clear-records branch" when its repository has no such branch, or "Can't read clear-records" in orange when
+  the branch's files can't be read; with a help tag saying that the list shows no reports or approvals, or, for the
+  last, giving the reader's reason. When the records were read, or the index has no specs, it SHALL show no such
+  line.
+  - Must not: be a row of the list: the line can't be selected or opened, and the arrow keys (15.12) pass over it.
+  - Example: `evidenceRecordsNote(.read)` → nil; of `.noRepository` → "No git repository", `.quiet`, help "The
+    opened folder holds no .git, so the list shows no reports or approvals"; of `.noRecordsBranch` → "No
+    clear-records branch", `.quiet`, help "The repository has no clear-records branch, so the list shows no reports
+    or approvals"; of `.unreadable("A git object on clear-records is damaged.")` → "Can't read clear-records",
+    `.warning`, help "A git object on clear-records is damaged.", the reader's reason as it gives it.
+  - Example: in the running app, a copy of a CLEAR project without its `.git` folder shows "No git repository"
+    above its specs, and "No report" on each clause. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. Proposed in CV-13 and taken by the owner (2026-12-08): before it, a project whose records
+    weren't read showed "No report" and "No Gate 2 approval" on every row, with no reason. One line says it once.
+
+- [15.16] WHILE the current tab shows an evidence file, its page or that it can't be read (15.6, 15.17), THE Viewer
+  SHALL watch that file (project-files, Requirement 6), and WHEN the watcher reports that it changed, SHALL read it
+  again (evidence#4.1) and show its page (15.8) as 5.8 shows a listed file: scrolled where it was
+  (markdown-view#1.9), with the tab's find bar, the sidebar and its rows left as they are; or, when it can't be read,
+  say so as 15.6 does.
+  - Must not: watch an evidence file that the current tab doesn't show, or read one again for a report about
+    another file.
+  - Example: in a folder whose tree lists `clear/rules.md`, after `showEvidence(.test(t1))`, the reader having
+    given the text "one" for `units/u/tests/audit/a/ATests.swift` → the model watches
+    `/tmp/P/units/u/tests/audit/a/ATests.swift`; the reader now gives "two", and the watcher reports that file →
+    `detail` is `.evidenceFile` with "two", and the tabs, `sidebarMode` and `expandedEvidence` are as they were.
+  - Example: then the reader throws `.unreadable("Gone")`, and the watcher reports the file → `detail` is the
+    message "Can't Read “ATests.swift”" with the text "Gone"; the reader then gives "back", and the watcher reports
+    the file again → `detail` is `.evidenceFile` with "back".
+  - Example: then selecting `README.md` in the same tab → the model has stopped watching `ATests.swift`, and
+    watches `/tmp/P/README.md`.
+  - Example: in the running app, with a test's file shown, a change saved to that file in Xcode shows within 2
+    seconds, scrolled where it was. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. Proposed in CV-13 and taken by the owner (2026-12-08): before it, a page showed its file as
+    read when it was shown, so a test edited in Xcode showed its old text until its tab was made again.
+
+- [15.17] WHEN a tab showing an evidence file's page is made again, by New Tab (10.3) or by Move Tab to New Window
+  (10.14), THE Viewer SHALL show that file's page, read again, as those clauses show a listed file; and, when it can
+  no longer be read, SHALL say so in that tab, naming the file, as 15.6 does, the tab keeping the file's path.
+  - Must not: show another file in its place, such as the one that opening the folder shows.
   - Example: in a folder whose tree lists `clear/rules.md`, with the tabs [units/u/tests/audit/a/ATests.swift*]
     showing that file's page: `newTab()` → the tabs are [units/u/tests/audit/a/ATests.swift,
     units/u/tests/audit/a/ATests.swift*], the new one's `detail` `.evidenceFile` for it, and the reader asked for it
     again.
   - Example: `movedTab` of one of two such tabs → its `isEvidenceFile` is true; `open` of it in a new model → that
     model's tabs are [units/u/tests/audit/a/ATests.swift*], showing that file's page, with the find bar hidden.
+  - Example: the same, the reader throwing `.unreadable("Gone")` for the file when the new model reads it → that
+    model's tabs are [units/u/tests/audit/a/ATests.swift*], and its `detail` is the message "Can't Read
+    “ATests.swift”" with the text "Gone".
+  - Example: `newTab()` on such a tab, the reader then throwing `.unreadable("Permission denied")` → the tabs are
+    [units/u/tests/audit/a/ATests.swift, units/u/tests/audit/a/ATests.swift*], and the new one's `detail` is the
+    message "Can't Read “ATests.swift”" with the text "Permission denied".
+  - Decided: 2026-12-08. Proposed in CV-13 and taken by the owner (2026-12-08). 15.14 had Move Tab to New Window
+    show what opening the folder shows when the file couldn't be read, where New Tab said so: a new window showing
+    another file hid that the file couldn't be read. The CV-11 auditor asked what such a tab keeps: the file's path,
+    so the tab bar names the file.
+
+- [15.18] WHEN the Viewer says that it can't read an evidence file (15.6, 15.16, 15.17), THE message's text SHALL be
+  the Evidence_Reader's reason: for a file it can't read, the reason it gives; when the opened folder no longer
+  holds `clear/rules.md`, "The folder no longer holds clear/rules.md."; and for a file outside
+  `units/<unit>/tests/audit/`, "It isn't in a units/<unit>/tests/audit folder.".
+  - Example: a reader that throws `.notACLEARProject` for `units/u/tests/audit/a/ATests.swift` → after
+    `showEvidence(.test(t1))`, `detail` is the message "Can't Read “ATests.swift”" with the text "The folder no
+    longer holds clear/rules.md."; one that throws `.notAnEvidenceFile` → the text "It isn't in a
+    units/<unit>/tests/audit folder.".
+  - Decided: 2026-12-08. The CV-11 auditor asked: 15.6 says "with the Evidence_Reader's reason", which only an
+    unreadable file gives in words. These are the texts 1.2.2 shows.

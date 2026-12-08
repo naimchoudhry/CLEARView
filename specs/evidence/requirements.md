@@ -77,6 +77,28 @@ folder. Where a clause says "as `clear/bin/clear`", it means CLEAR 0.3's command
   - Example: a test whose tag comes after a blank line, or just after `// MARK: 1.1` → no comment; with no
     `.disabled(` → not disabled; with no `clear-needs:` line → no needs.
 
+- [1.4] THE Evidence_Reader SHALL read a name, a test's function (1.3) or a name that an oracle or fixture declares
+  or that a file's text holds as a whole word (4.1), as a run of letters, numbers and `_`, a test's function
+  starting after `func ` and any spaces or tabs that follow it; and SHALL order paths (1.2, 4.1) by their UTF-8
+  bytes, as 3.1 orders its lines. A character is one as Unicode groups them, a letter with the marks that combine
+  with it, and is a letter when Unicode calls its first code point alphabetic, or a number when it gives that code
+  point a numeric type.
+  - Must not: take a name in backticks as a test's function.
+  - Example: a test whose `func` line reads `func ünïcödeTest()` → the function `ünïcödeTest`; `func name<T>()` →
+    `name`; `func`, a space and a tab, then `tabbed()` → `tabbed`; ``func `x`()`` → no function.
+  - Example: `func café²Ⅷ()`, its `é` written as `e` then U+0301 → the function `café²Ⅷ`, as U+0301 combines with
+    `e`, `²` has a numeric type and `Ⅷ` (U+2167) is alphabetic; in `a`, a space, U+0301 and `b`, the space and
+    U+0301 are one character, neither a letter nor a number, so the names are `a` and `b`.
+  - Example: `units/u/tests/audit/fixtures/Fixture.swift` declaring `struct FixtureÄ`, and a test file holding
+    `FixtureÄ()` → it uses `Fixture.swift`; one holding only `FixtureÄb` → it doesn't.
+  - Example: spec `a` with units [u], and a test citing `a#1.1` in each of `units/u/tests/audit/a/Z.swift`,
+    `units/u/tests/audit/a-b/Y.swift` and `units/u/tests/audit/a/A.swift` → 1.1's tests from `a-b/Y.swift`, then
+    `a/A.swift`, then `a/Z.swift`, as `-` comes before `/` in UTF-8.
+  - Decided: 2026-12-08. The CV-11 auditor asked what 1.2's path order and the names of 1.3 and 4.1 mean: text
+    order or folder by folder, ASCII or Unicode. This is what the reader of 1.2.2 does; CV-11's answers said the
+    backtick rule, which no clause did. CV-13's backward check asked which of Unicode's letters: Swift's
+    `Character` reads them so, and the clause names them.
+
 ### Requirement 2: Records
 
 "The branch" is the `clear-records` branch of the opened folder's git repository, where `clear/bin/clear report` and
