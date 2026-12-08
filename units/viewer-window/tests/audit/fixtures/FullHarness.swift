@@ -13,14 +13,26 @@ final class FullHarness {
     let watcher = FakeWatcher()
     let editor: FakeEditor
     let searcher = FakeSearcher()
+    /// The evidence reader and the Xcode editor the model was made with (viewer-window, CV-11); a harness made without
+    /// `evidence` has a model made with the shorter `makeModel`, and these are never asked.
+    let evidence: FakeEvidence
+    let xcode: FakeEditor
+    let revealer = FakeRevealer()
     let model: any ViewerModeling
     var pages: [ViewerTab.ID: FakePage] = [:]
     private(set) var tree: ProjectTree?
 
-    init(markdownStudioInstalled: Bool = true) {
+    init(markdownStudioInstalled: Bool = true, evidence: FakeEvidence? = nil, xcodeInstalled: Bool = true) {
         editor = FakeEditor(isAvailable: markdownStudioInstalled)
-        model = ViewerWindowUnit.makeModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor,
-                                           searcher: searcher)
+        xcode = FakeEditor(isAvailable: xcodeInstalled)
+        self.evidence = evidence ?? FakeEvidence()
+        if let evidence {
+            model = ViewerWindowUnit.makeModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor,
+                                               searcher: searcher, revealer: revealer, evidence: evidence, xcode: xcode)
+        } else {
+            model = ViewerWindowUnit.makeModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor,
+                                               searcher: searcher)
+        }
     }
 
     // MARK: Trees

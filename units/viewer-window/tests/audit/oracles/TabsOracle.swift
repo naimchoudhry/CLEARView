@@ -1,7 +1,7 @@
 import Foundation
 
 /// The tab list written from viewer-window Requirement 10 alone: a plain array of files and the index of the current
-/// tab. Each tab has a token so the evidence can follow it through the operations (10.1: ids are never reused).
+/// tab. Each tab has a token so the evidence can follow it through the operations (10.15: ids are never reused).
 nonisolated struct TabListOracle {
     struct Tab: Equatable { var token: Int; var file: String? }
 

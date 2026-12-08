@@ -9,36 +9,36 @@ import MarkdownViewContract
 
 private let abc = ["a.md", "b.md", "c.md"]
 
-// clear-clause: viewer-window#10.1
-@Test("viewer-window#10.1: a new model has no tabs")
+// clear-clause: viewer-window#10.15
+@Test("viewer-window#10.15: a new model has no tabs")
 func tabNewModel() {
     let h = FullHarness()
-    #expect(h.model.tabs.isEmpty, "clause 10.1: expected tabs [], got \(h.tabsText)")
-    #expect(h.model.currentTabID == nil, "clause 10.1: expected currentTabID nil, got \(describe(h.model.currentTabID))")
+    #expect(h.model.tabs.isEmpty, "clause 10.15: expected tabs [], got \(h.tabsText)")
+    #expect(h.model.currentTabID == nil, "clause 10.15: expected currentTabID nil, got \(describe(h.model.currentTabID))")
 }
 
-// clear-clause: viewer-window#10.1
-@Test("viewer-window#10.1: opening a folder gives one tab showing its first file")
+// clear-clause: viewer-window#10.15
+@Test("viewer-window#10.15: opening a folder gives one tab showing its first file")
 func tabOpenFolder() async {
     let h = FullHarness()
     // README.md sorts before x.md, and files come before folders (project-files#2.6), so it is the first file (#2.8).
     let tree = await h.openFolder(files: ["README.md", "x.md", "specs/a/requirements.md"])
-    #expect(tree.firstFile?.relativePath == "README.md", "clause 10.1: instrument fault: expected the staged tree's first file README.md, got \(describe(tree.firstFile?.relativePath))")
-    #expect(h.tabsText == "[README.md*]", "clause 10.1: expected the tabs [README.md*], got \(h.tabsText)")
+    #expect(tree.firstFile?.relativePath == "README.md", "clause 10.15: instrument fault: expected the staged tree's first file README.md, got \(describe(tree.firstFile?.relativePath))")
+    #expect(h.tabsText == "[README.md*]", "clause 10.15: expected the tabs [README.md*], got \(h.tabsText)")
 }
 
-// clear-clause: viewer-window#10.1
-@Test("viewer-window#10.1: opening a single file gives one tab showing it")
+// clear-clause: viewer-window#10.15
+@Test("viewer-window#10.15: opening a single file gives one tab showing it")
 func tabOpenSingleFile() async {
     let h = FullHarness()
     let file = url("/tmp/P/notes.md")
     h.scanner.gate.set(file, .success(TreeOracle.singleFileTree(folder: url("/tmp/P"), fileName: "notes.md")))
     await h.model.open([file]).value
-    #expect(h.tabsText == "[notes.md*]", "clause 10.1: expected the tabs [notes.md*], got \(h.tabsText)")
+    #expect(h.tabsText == "[notes.md*]", "clause 10.15: expected the tabs [notes.md*], got \(h.tabsText)")
 }
 
-// clear-clause: viewer-window#10.1
-@Test("viewer-window#10.1: opening another folder replaces the tabs, and there are none while it loads")
+// clear-clause: viewer-window#10.15
+@Test("viewer-window#10.15: opening another folder replaces the tabs, and there are none while it loads")
 func tabOpenReplaces() async {
     let h = FullHarness()
     await h.openTabs(files: ["a.md", "b.md"], ["a.md", "b.md"], current: 1)
@@ -47,39 +47,39 @@ func tabOpenReplaces() async {
     h.stage(folder: q, files: ["x.md"])
     h.scanner.gate.hold(q)
     let task = h.model.open([q])
-    await h.waitScanned(q, clause: "10.1")
-    #expect(h.model.tabs.isEmpty, "clause 10.1: expected tabs [] while /tmp/Q loads, got \(h.tabsText)")
-    #expect(h.model.currentTabID == nil, "clause 10.1: expected currentTabID nil while loading, got \(describe(h.model.currentTabID))")
+    await h.waitScanned(q, clause: "10.15")
+    #expect(h.model.tabs.isEmpty, "clause 10.15: expected tabs [] while /tmp/Q loads, got \(h.tabsText)")
+    #expect(h.model.currentTabID == nil, "clause 10.15: expected currentTabID nil while loading, got \(describe(h.model.currentTabID))")
     h.scanner.gate.release(q)
     await task.value
-    #expect(h.tabsText == "[x.md*]", "clause 10.1: expected the tabs [x.md*], got \(h.tabsText)")
-    #expect(oldIDs.isDisjoint(with: h.model.tabs.map(\.id)), "clause 10.1: expected the new tab's id not to be one of the old tabs' \(oldIDs.sorted()), got \(h.model.tabs.map(\.id))")
+    #expect(h.tabsText == "[x.md*]", "clause 10.15: expected the tabs [x.md*], got \(h.tabsText)")
+    #expect(oldIDs.isDisjoint(with: h.model.tabs.map(\.id)), "clause 10.15: expected the new tab's id not to be one of the old tabs' \(oldIDs.sorted()), got \(h.model.tabs.map(\.id))")
 }
 
-// clear-clause: viewer-window#10.1
-@Test("viewer-window#10.1: a folder with no Markdown files has one tab showing none")
+// clear-clause: viewer-window#10.15
+@Test("viewer-window#10.15: a folder with no Markdown files has one tab showing none")
 func tabEmptyFolder() async {
     let h = FullHarness()
     await h.openFolder(url("/tmp/Empty"), files: [])
-    #expect(h.tabsText == "[-*]", "clause 10.1: expected the tabs [-*], got \(h.tabsText)")
+    #expect(h.tabsText == "[-*]", "clause 10.15: expected the tabs [-*], got \(h.tabsText)")
     let expected = ViewerDetail.message(ViewerOracle.noMarkdownFiles(folderName: "Empty"))
-    #expect(h.model.detail == expected, "clause 10.1: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.model.detail == expected, "clause 10.15: expected \(describe(expected)), got \(describe(h.model.detail))")
 }
 
-// clear-clause: viewer-window#10.1
-@Test("viewer-window#10.1: while an open failed there are no tabs")
+// clear-clause: viewer-window#10.15
+@Test("viewer-window#10.15: while an open failed there are no tabs")
 func tabFailedOpen() async {
     let h = FullHarness()
     await h.openTabs(files: ["a.md", "b.md"], ["a.md", "b.md"], current: 0)
     let locked = url("/tmp/Locked")
     h.scanner.gate.set(locked, .failure(.unreadable))
     await h.model.open([locked]).value
-    #expect(h.model.tabs.isEmpty, "clause 10.1: expected tabs [] after a failed open, got \(h.tabsText)")
-    #expect(h.model.currentTabID == nil, "clause 10.1: expected currentTabID nil after a failed open, got \(describe(h.model.currentTabID))")
+    #expect(h.model.tabs.isEmpty, "clause 10.15: expected tabs [] after a failed open, got \(h.tabsText)")
+    #expect(h.model.currentTabID == nil, "clause 10.15: expected currentTabID nil after a failed open, got \(describe(h.model.currentTabID))")
 }
 
-// clear-clause: viewer-window#10.1
-@Test("viewer-window#10.1: property: opening any tree gives one tab showing its first file, or none")
+// clear-clause: viewer-window#10.15
+@Test("viewer-window#10.15: property: opening any tree gives one tab showing its first file, or none")
 func tabOpenProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 101)
     for round in 0..<100 {
@@ -87,7 +87,7 @@ func tabOpenProperty() async {
         let files = Bool.random(using: &rng) && round % 10 == 0 ? [] : TreeGenerator.randomFiles(&rng)
         let tree = await h.openFolder(files: files)
         let expected = "[" + (TreeOracle.first(in: tree.items)?.relativePath ?? "-") + "*]"
-        #expect(h.tabsText == expected, "clause 10.1: round \(round): expected the tabs \(expected), got \(h.tabsText) \(seedNote(rng))")
+        #expect(h.tabsText == expected, "clause 10.15: round \(round): expected the tabs \(expected), got \(h.tabsText) \(seedNote(rng))")
     }
 }
 
@@ -543,7 +543,7 @@ private enum TabOp: CustomStringConvertible {
     }
 }
 
-// clear-clause: viewer-window#10.1, viewer-window#10.2, viewer-window#10.3, viewer-window#10.4, viewer-window#10.5, viewer-window#10.6, viewer-window#10.7, viewer-window#10.8
+// clear-clause: viewer-window#10.15, viewer-window#10.2, viewer-window#10.3, viewer-window#10.4, viewer-window#10.5, viewer-window#10.6, viewer-window#10.7, viewer-window#10.8
 @Test("viewer-window#10.6: property: any run of tab operations agrees with the tab list written from Requirement 10")
 func tabModelProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 106)
@@ -566,10 +566,10 @@ func tabModelProperty() async {
             for (tab, expected) in zip(h.model.tabs, oracle.tabs) {
                 live.insert(tab.id)
                 if let known = tokenToID[expected.token] {
-                    #expect(known == tab.id, "clause 10.1: \(note): expected the tab to keep its id \(known), got \(tab.id)")
+                    #expect(known == tab.id, "clause 10.15: \(note): expected the tab to keep its id \(known), got \(tab.id)")
                 } else {
-                    #expect(!retired.contains(tab.id), "clause 10.1: \(note): a new tab got the id \(tab.id) of a closed tab")
-                    #expect(!tokenToID.values.contains(tab.id), "clause 10.1: \(note): a new tab got the id \(tab.id) of another tab")
+                    #expect(!retired.contains(tab.id), "clause 10.15: \(note): a new tab got the id \(tab.id) of a closed tab")
+                    #expect(!tokenToID.values.contains(tab.id), "clause 10.15: \(note): a new tab got the id \(tab.id) of another tab")
                     tokenToID[expected.token] = tab.id
                 }
                 #expect(tab.title == TabListOracle.title(of: expected.file), "clause 10.8: \(note): expected the title \(TabListOracle.title(of: expected.file)), got \(tab.title)")
@@ -654,10 +654,10 @@ func tabFuzz() async {
             }
             let tabs = h.model.tabs
             let note = "round \(round) step \(step): tabs \(h.tabsText) \(seedNote(rng))"
-            #expect(!tabs.isEmpty, "clause 10.1: \(note): expected at least one tab while a folder is open")
-            #expect(Set(tabs.map(\.id)).count == tabs.count, "clause 10.1: \(note): expected distinct ids, got \(tabs.map(\.id))")
+            #expect(!tabs.isEmpty, "clause 10.15: \(note): expected at least one tab while a folder is open")
+            #expect(Set(tabs.map(\.id)).count == tabs.count, "clause 10.15: \(note): expected distinct ids, got \(tabs.map(\.id))")
             #expect(tabs.contains { $0.id == h.model.currentTabID }, "clause 10.2: \(note): expected the current tab among the tabs, got \(describe(h.model.currentTabID))")
-            #expect(tabs.allSatisfy { $0.relativePath == nil || listed.contains($0.relativePath!) }, "clause 10.1: \(note): expected every tab to show a listed file or folder, or none")
+            #expect(tabs.allSatisfy { $0.relativePath == nil || listed.contains($0.relativePath!) }, "clause 10.15: \(note): expected every tab to show a listed file or folder, or none")
             #expect(h.model.selection == tabs.first { $0.id == h.model.currentTabID }?.relativePath, "clause 10.2: \(note): expected the selection to be the current tab's file, got \(describe(h.model.selection))")
             everSeen += tabs.map(\.id)
         }

@@ -13,11 +13,13 @@ final class WindowsHarness {
     private(set) var harnesses: [FullHarness] = []
     /// Runs on each new model's harness before the set gets the model.
     var prepare: (FullHarness) -> Void = { _ in }
+    /// Makes each new model's harness.
+    var makeHarness: () -> FullHarness = { FullHarness() }
     private(set) var windows: (any ViewerWindowsModeling)!
 
     init() {
         windows = ViewerWindowUnit.makeWindows(makeModel: { [unowned self] in
-            let h = FullHarness()
+            let h = self.makeHarness()
             self.prepare(h)
             self.harnesses.append(h)
             return h.model
