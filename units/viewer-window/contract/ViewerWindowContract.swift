@@ -2,6 +2,7 @@
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import EvidenceContract
 import MarkdownViewContract
 import ProjectFilesContract
 
@@ -38,6 +39,8 @@ nonisolated public enum ViewerDetail: Hashable, Sendable {
     case document(MarkdownDocument)
     /// A listed folder's page (viewer-window, Requirement 14).
     case folder(ViewerFolderPage)
+    /// An evidence file's page, in a CLEAR project (viewer-window#15.8).
+    case evidenceFile(EvidenceFile)
 }
 
 /// A folder's page: what it is for, in a CLEAR project, and what it holds (viewer-window#14.1).
@@ -77,13 +80,14 @@ nonisolated public struct ViewerFolderEntry: Hashable, Sendable, Identifiable {
     }
 }
 
-/// The toolbar's Edit in Markdown Studio button (viewer-window#8.1).
+/// The toolbar's Edit in Markdown Studio button (viewer-window#8.8), or its Open in Xcode button (viewer-window#15.9).
 nonisolated public enum ViewerEditButton: Hashable, Sendable {
-    /// Markdown Studio isn't installed (viewer-window#8.4).
+    /// Markdown Studio isn't installed (viewer-window#8.4), or an evidence file's page is shown. For Open in Xcode, no
+    /// evidence file's page is shown.
     case hidden
-    /// Markdown Studio is installed, and no file is shown.
+    /// Markdown Studio is installed, and no listed file is shown. For Open in Xcode, Xcode isn't installed.
     case disabled
-    /// Markdown Studio is installed, and a file is shown.
+    /// Markdown Studio is installed, and a listed file is shown. For Open in Xcode, Xcode is installed.
     case enabled
 }
 
@@ -102,8 +106,8 @@ nonisolated public enum ViewerEditMenuItem: Hashable, Sendable {
 nonisolated public struct ViewerTab: Hashable, Sendable, Identifiable {
     /// Never used for another of the window's tabs while the window is open.
     public let id: Int
-    /// The listed file or folder the tab shows, relative to the tree's root, or nil when it shows neither
-    /// (viewer-window#10.1).
+    /// The listed file or folder, or the evidence file, that the tab shows, relative to the tree's root, or nil when it
+    /// shows none of them (viewer-window#10.15).
     public let relativePath: String?
     /// The tab bar's title for it: its file's or folder's path in the opened folder, or "No File" (viewer-window#10.8).
     public let title: String
@@ -122,21 +126,73 @@ nonisolated public struct ViewerTab: Hashable, Sendable, Identifiable {
 nonisolated public struct ViewerMovedTab: Hashable, Sendable {
     /// The folder or file the tab's window opened.
     public let url: URL
-    /// The listed file or folder the tab shows, relative to the tree's root, or nil when it shows neither.
+    /// The listed file or folder, or the evidence file, that the tab shows, relative to the tree's root, or nil when
+    /// it shows none of them.
     public let relativePath: String?
+    /// Whether `relativePath` is an evidence file, whose page the tab shows (viewer-window#15.14).
+    public let isEvidenceFile: Bool
 
-    public init(url: URL, relativePath: String?) {
+    public init(url: URL, relativePath: String?, isEvidenceFile: Bool = false) {
         self.url = url
         self.relativePath = relativePath
+        self.isEvidenceFile = isEvidenceFile
     }
 }
 
-/// The sidebar's two sections (viewer-window#12.1).
+/// The sidebar's sections, in the order its control shows them (viewer-window#12.11).
 nonisolated public enum ViewerSidebarMode: Hashable, Sendable, CaseIterable {
     /// The opened tree (viewer-window, Requirement 5).
     case files
+    /// The evidence index, only while a CLEAR project is open (viewer-window, Requirement 15).
+    case evidence
     /// The project search (viewer-window, Requirement 12).
     case search
+}
+
+/// What the sidebar's Evidence section shows (viewer-window#15.1).
+nonisolated public enum ViewerEvidence: Hashable, Sendable {
+    /// Not read since the folder was opened.
+    case notRead
+    /// Being read for the first time.
+    case reading
+    /// The index read last, which stays while the index is read again (viewer-window#15.11).
+    case read(EvidenceIndex)
+    /// Why the index couldn't be read.
+    case failed(ViewerMessage)
+}
+
+/// A row of the Evidence list (viewer-window#15.1): a spec, one of its clauses, or one of a clause's tests.
+nonisolated public enum ViewerEvidenceRow: Hashable, Sendable {
+    /// A spec, by name.
+    case spec(String)
+    /// A clause, by its spec's name and its ID.
+    case clause(spec: String, id: String)
+    case test(EvidenceTest)
+}
+
+/// How a row of the Evidence list shows a state: its words, its help tag and its colour (viewer-window#15.2–15.4).
+nonisolated public struct ViewerEvidenceLabel: Hashable, Sendable {
+    public let text: String
+    public let help: String
+    public let tone: ViewerEvidenceTone
+
+    public init(text: String, help: String, tone: ViewerEvidenceTone) {
+        self.text = text
+        self.help = help
+        self.tone = tone
+    }
+}
+
+/// A label's colour (viewer-window#15.2–15.4).
+nonisolated public enum ViewerEvidenceTone: Hashable, Sendable {
+    /// Green.
+    case good
+    /// Red.
+    case bad
+    /// Orange.
+    case warning
+    /// The secondary colour.
+    case quiet
 }
 
 /// A tab's find bar (viewer-window, Requirement 13).
@@ -165,13 +221,14 @@ nonisolated public enum ViewerSearchField: Hashable, Sendable {
     case project
 }
 
-/// Opens files in Markdown Studio to edit them (viewer-window, Requirement 8). `app/` passes the one
-/// `ViewerWindowEntryPoint.makeMarkdownStudioEditor()` makes.
+/// Opens files in another app: Markdown Studio, to edit them (viewer-window, Requirement 8), or Xcode
+/// (viewer-window#15.9). `app/` passes the ones `ViewerWindowEntryPoint.makeMarkdownStudioEditor()` and
+/// `makeXcodeEditor()` make.
 public protocol ViewerFileEditing: AnyObject {
-    /// Whether Markdown Studio is installed now (viewer-window#8.4).
+    /// Whether the app is installed now (viewer-window#8.4, #15.9).
     var isAvailable: Bool { get }
-    /// Asks Markdown Studio to open the files, in this order, in one request. Throws, with a `localizedDescription` to
-    /// show, when it can't (viewer-window#8.2, #8.3, #8.6, #8.7).
+    /// Asks the app to open the files, in this order, in one request. Throws, with a `localizedDescription` to show,
+    /// when it can't (viewer-window#8.2, #8.3, #8.6, #8.7, #15.9).
     func edit(_ urls: [URL]) async throws
 }
 
@@ -196,8 +253,11 @@ public protocol ViewerModeling: AnyObject, Observable {
     var windowSubtitle: String { get }
     /// Whether the open panel is showing; the window sets it back to false when the panel closes.
     var isOpenPanelShown: Bool { get set }
-    /// The toolbar's Edit in Markdown Studio button (viewer-window#8.1).
+    /// The toolbar's Edit in Markdown Studio button (viewer-window#8.8).
     var editButton: ViewerEditButton { get }
+    /// The toolbar's Open in Xcode button, in Edit in Markdown Studio's place while an evidence file's page is shown
+    /// (viewer-window#15.9).
+    var xcodeButton: ViewerEditButton { get }
     /// An alert to show, or nil; the window sets it back to nil when the alert is dismissed (viewer-window#8.3).
     var alert: ViewerMessage? { get set }
 
@@ -270,8 +330,12 @@ public protocol ViewerModeling: AnyObject, Observable {
 
     // The sidebar and the project search (viewer-window, Requirement 12).
 
-    /// Which section the sidebar shows; the sidebar's control sets it (viewer-window#12.1).
+    /// Which section the sidebar shows; the sidebar's control sets it. Choosing Evidence reads the evidence index
+    /// again (viewer-window#12.11, #15.11).
     var sidebarMode: ViewerSidebarMode { get set }
+    /// The sections the sidebar's control offers, in order: Evidence only while the opened folder's tree lists
+    /// `clear/rules.md` (viewer-window#12.11).
+    var sidebarModes: [ViewerSidebarMode] { get }
     /// The project search's text and options (viewer-window#12.3).
     var projectSearch: ProjectSearchQuery { get }
     /// The latest search's results, in the tree's list order (viewer-window#12.4, #12.5).
@@ -288,6 +352,28 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// A click on a result: a file's row (`line` nil) or one of its lines (its number). The task finishes once the
     /// file has been read and the tab's find bar has searched it (viewer-window#12.6).
     @discardableResult func openSearchResult(_ relativePath: String, line: Int?) -> Task<Void, Never>
+
+    // The sidebar's Evidence section, in a CLEAR project (viewer-window, Requirement 15).
+
+    /// What the Evidence section shows (viewer-window#15.1).
+    var evidence: ViewerEvidence { get }
+    /// The open rows of the Evidence list: a spec's name, or `<spec>#<id>` for a clause (viewer-window#15.1).
+    var expandedEvidence: Set<String> { get }
+    /// A row's disclosure triangle, or the Right and Left keys (viewer-window#15.1, #15.12).
+    func setEvidenceRow(_ id: String, expanded: Bool)
+    /// A click on a row of the Evidence list, which shows it in the current tab. The task finishes once its file has
+    /// been read and, for a test or a clause, the tab's find bar has searched it (viewer-window#15.6, #15.7).
+    @discardableResult func showEvidence(_ row: ViewerEvidenceRow) -> Task<Void, Never>
+    /// Command-click on a row of the Evidence list (viewer-window#15.6, #15.7).
+    @discardableResult func openEvidenceInNewTab(_ row: ViewerEvidenceRow) -> Task<Void, Never>
+    /// A double-click on a row of the Evidence list, whose first click showed it in the current tab (`showEvidence`):
+    /// that tab shows again what it showed before, and the row opens in a new tab (viewer-window#10.4, #15.6, #15.7).
+    @discardableResult func openEvidenceInNewTabFromDoubleClick(_ row: ViewerEvidenceRow) -> Task<Void, Never>
+    /// The toolbar's Open in Xcode button (viewer-window#15.9).
+    @discardableResult func openInXcode() -> Task<Void, Never>
+    /// The window became the key window: reads the evidence index again while the sidebar shows Evidence. The task
+    /// finishes once it has been read, or at once when it isn't read (viewer-window#15.11).
+    @discardableResult func windowDidBecomeKey() -> Task<Void, Never>
 
     // The current tab's find bar (viewer-window, Requirement 13). Each returned task finishes once the page has
     // answered.
@@ -380,7 +466,14 @@ public protocol ViewerWindowEntryPoint {
     static var openPanelAllowsMultipleSelection: Bool { get }
     /// A model that watches the current tab's file with `watcher` (viewer-window#5.8), opens files in Markdown Studio
     /// with `editor` (viewer-window, Requirement 8), searches the project with `searcher` (viewer-window,
-    /// Requirement 12) and shows files and folders in Finder with `revealer` (viewer-window#5.13).
+    /// Requirement 12), shows files and folders in Finder with `revealer` (viewer-window#5.13), reads a CLEAR
+    /// project's evidence with `evidence` (viewer-window, Requirement 15) and opens evidence files in Xcode with
+    /// `xcode` (viewer-window#15.9).
+    static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
+                          watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
+                          searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
+                          evidence: any EvidenceReading, xcode: any ViewerFileEditing) -> any ViewerModeling
+    /// As above, with an evidence reader that finds no specs and no records, and an Xcode that isn't installed.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                           searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling
@@ -399,11 +492,13 @@ public protocol ViewerWindowEntryPoint {
     /// Finder, which comes to the front showing the folder that holds a file or folder, with it selected
     /// (viewer-window#5.13).
     static func makeFinderRevealer() -> any ViewerFileRevealing
+    /// Xcode as installed on this Mac, found by its bundle identifier, which opens evidence files (viewer-window#15.9).
+    static func makeXcodeEditor() -> any ViewerFileEditing
     /// The app's set of windows, which makes each window's model with `makeModel` (viewer-window, Requirement 9).
     static func makeWindows(makeModel: @escaping () -> any ViewerModeling) -> any ViewerWindowsModeling
     /// A window's content: sidebar, tab bar, find bar, detail pane, toolbar and open panel, showing the model it gets
     /// from `windows`. `toolbarItems` are placed at the toolbar's right-hand end, before the window's own
-    /// (viewer-window#11.1).
+    /// (viewer-window#11.2).
     static func makeWindowView(windows: any ViewerWindowsModeling, documentView: @escaping ViewerDocumentViewMaker,
                                toolbarItems: AnyView) -> AnyView
     /// File menu: New Window, New Tab, Open…, Close Tab and Close Window, acting on the window in front
@@ -428,4 +523,14 @@ public protocol ViewerWindowEntryPoint {
     static func folderPurpose(_ relativePath: String, in tree: ProjectTree) -> String?
     /// The Markdown document a folder's page is shown as (viewer-window#14.2).
     static func folderPageDocument(_ page: ViewerFolderPage) -> MarkdownDocument
+    /// The Markdown document an evidence file's page is shown as (viewer-window#15.8).
+    static func evidenceFileDocument(_ file: EvidenceFile) -> MarkdownDocument
+    /// What a spec's row shows of its Gate 2 state, or nil for a Tier 3 spec (viewer-window#15.2).
+    static func evidenceGate2Label(_ gate2: EvidenceGate2) -> ViewerEvidenceLabel?
+    /// What a clause's row shows of its result in its spec's report (viewer-window#15.3).
+    static func evidenceResultLabel(_ clause: EvidenceClause) -> ViewerEvidenceLabel
+    /// The No tests flag for a clause that no test is tagged with, or nil (viewer-window#15.4).
+    static func evidenceFlag(_ clause: EvidenceClause) -> ViewerEvidenceLabel?
+    /// What a test's row shows under its name of what it needs, or nil when it isn't disabled (viewer-window#15.5).
+    static func evidenceTestNote(_ test: EvidenceTest) -> String?
 }

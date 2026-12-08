@@ -390,17 +390,7 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 
 ### Requirement 8: Editing in Markdown Studio
 
-- [8.1] WHILE Markdown Studio is installed (8.4), THE Viewer SHALL show an “Edit in Markdown Studio” button at the
-  right-hand end of the window's toolbar, above the detail pane, which can be pressed only while a file is shown in
-  the detail pane.
-  - Must not: show the button while Markdown Studio isn't installed.
-  - Example: with an editor that says Markdown Studio is installed: a new model → `editButton` is `.disabled`;
-    opening a folder whose first file `README.md` is read → `.enabled`; the reader throwing `.notFound` for it
-    instead → `.disabled`; while a folder is loading → `.disabled`.
-  - Example: with an editor that says it isn't installed → `editButton` is `.hidden`, whatever is shown.
-  - Example: in the running app, with Markdown Studio installed, the toolbar shows the button at its right-hand
-    end, with a pencil symbol and the words "Edit in Markdown Studio", dimmed while no file is shown. (Checked by
-    hand in the running app.)
+- [8.1] SUPERSEDED by 8.8 on 2026-12-08 (delta CV-11)
 
 - [8.2] WHEN the user presses the button, THE Viewer SHALL ask Markdown Studio to open the file shown in the detail
   pane, where it can be edited and saved.
@@ -491,6 +481,24 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     hand in the running app.)
   - Decided: 2026-12-08. As 8.5: the files in the folder itself, none from its sub-folders, sent in one request,
     as choosing several files in Finder and opening them with an app sends one.
+
+- [8.8] WHILE Markdown Studio is installed (8.4), THE Viewer SHALL show an “Edit in Markdown Studio” button at the
+  right-hand end of the window's toolbar, above the detail pane, which can be pressed only while a listed file is
+  shown in the detail pane. WHILE the current tab shows an evidence file's page (15.8), the Open in Xcode button
+  (15.9) SHALL take its place.
+  - Must not: show the button while Markdown Studio isn't installed, or while an evidence file's page is shown.
+  - Example: with an editor that says Markdown Studio is installed: a new model → `editButton` is `.disabled`;
+    opening a folder whose first file `README.md` is read → `.enabled`; the reader throwing `.notFound` for it
+    instead → `.disabled`; while a folder is loading → `.disabled`.
+  - Example: with an editor that says it isn't installed → `editButton` is `.hidden`, whatever is shown.
+  - Example: with an editor that says Markdown Studio is installed, in a folder whose tree lists `clear/rules.md`:
+    showing a test's file (15.6) → `editButton` is `.hidden`; then selecting `README.md` → `.enabled`.
+  - Example: in the running app, with Markdown Studio installed, the toolbar shows the button at its right-hand
+    end, with a pencil symbol and the words "Edit in Markdown Studio", dimmed while no file is shown. (Checked by
+    hand in the running app.)
+  - Decided: 2026-12-08 (delta CV-11). 8.1, with Open in Xcode in the button's place while an evidence file's page
+    is shown: Markdown Studio edits Markdown, and evidence is the auditor's alone, so CLEARView offers no way to
+    edit it, and hands it to Xcode, where tests are edited, run and debugged.
 
 ### Requirement 9: Windows
 
@@ -600,18 +608,7 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 
 ### Requirement 10: Tabs
 
-- [10.1] WHILE a folder or file is open, THE Viewer SHALL have at least one tab, each showing one listed file, one
-  listed folder's page (Requirement 14), or neither. WHEN a folder or file is opened, it SHALL replace the window's
-  tabs with one tab showing the first file (3.1, 4.1), or none when there is none (3.3). WHILE nothing is open, or
-  something is loading or failed to open, it SHALL have no tabs.
-  - Example: a new model → `tabs` is [] and `currentTabID` nil.
-  - Example: opening `/tmp/P`, whose first file is `README.md` → the tabs are [README.md*].
-  - Example: with the tabs [a.md, b.md*], opening `/tmp/Q`, whose first file is `x.md` → while it loads, `tabs` is
-    []; then the tabs are [x.md*].
-  - Example: opening `/tmp/Empty` (no Markdown files) → the tabs are [-*], and `detail` is the message "No Markdown
-    Files" (3.3).
-  - Decided: 2026-12-05. The owner asked (2026-12-05) for each window to have several tabs open at once, with the
-    sidebar the same for every tab.
+- [10.1] SUPERSEDED by 10.15 on 2026-12-08 (delta CV-11)
 
 - [10.2] THE Viewer SHALL show the current tab: the sidebar's selection is its file or folder, the detail pane shows
   what it shows, and the window's subtitle (6.3) and Edit in Markdown Studio button (8.1) follow it. Selecting a
@@ -822,36 +819,43 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Decided: 2026-12-08. As 10.13. A CLEARView tab shares its window's sidebar, so the new window opens the folder
     or file again, as a window of its own.
 
+- [10.15] WHILE a folder or file is open, THE Viewer SHALL have at least one tab, each showing one listed file, one
+  listed folder's page (Requirement 14), an evidence file's page (15.8), or neither. WHEN a folder or file is
+  opened, it SHALL replace the window's tabs with one tab showing the first file (3.1, 4.1), or none when there is
+  none (3.3). WHILE nothing is open, or something is loading or failed to open, it SHALL have no tabs.
+  - Example: a new model → `tabs` is [] and `currentTabID` nil.
+  - Example: opening `/tmp/P`, whose first file is `README.md` → the tabs are [README.md*].
+  - Example: with the tabs [a.md, b.md*], opening `/tmp/Q`, whose first file is `x.md` → while it loads, `tabs` is
+    []; then the tabs are [x.md*].
+  - Example: opening `/tmp/Empty` (no Markdown files) → the tabs are [-*], and `detail` is the message "No Markdown
+    Files" (3.3).
+  - Example: in a folder whose tree lists `clear/rules.md`, with the tabs [README.md*], showing the test file
+    `units/u/tests/audit/a/ATests.swift` (15.6) → the tabs are [units/u/tests/audit/a/ATests.swift*], and `detail`
+    is `.evidenceFile`.
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for each window to have several tabs open at once, with the
+    sidebar the same for every tab. 2026-12-08 (delta CV-11): 10.1, with a tab able to show an evidence file's page.
+
 ### Requirement 11: Toolbar
 
-- [11.1] THE Viewer's toolbar SHALL hold, at its right-hand end and in this order: the Dark Mode menu and the zoom
+- [11.1] SUPERSEDED by 11.2 on 2026-12-08 (delta CV-11)
+
+- [11.2] THE Viewer's toolbar SHALL hold, at its right-hand end and in this order: the Dark Mode menu and the zoom
   buttons (view-options#4.4, #2.6); a Find button with a magnifying-glass symbol and the help tag "Show or hide
-  Find (⌘F)", which acts as Find… (13.2); and the Edit in Markdown Studio button (8.1).
+  Find (⌘F)", which acts as Find… (13.2); and the Edit in Markdown Studio button (8.8), or, while the current tab
+  shows an evidence file's page, the Open in Xcode button (15.9).
   - Example: in the running app, the toolbar shows, from left to right at its right-hand end: the Dark Mode menu,
-    Zoom Out and Zoom In, Find, then Edit in Markdown Studio. (Checked by hand in the running app.)
+    Zoom Out and Zoom In, Find, then Edit in Markdown Studio; with a test's file shown, Open in Xcode in Edit in
+    Markdown Studio's place. (Checked by hand in the running app.)
   - Decided: 2026-12-05. The owner asked (2026-12-05) for zoom and Dark Mode buttons on the top bar, as in
-    Markdown Studio, whose toolbar holds them in this order before its Find button.
+    Markdown Studio, whose toolbar holds them in this order before its Find button. 2026-12-08 (delta CV-11): 11.1,
+    with Open in Xcode for an evidence file's page.
 
 ### Requirement 12: Project search
 
 "The project search" searches the text of every file the opened tree lists (project-files, Requirement 8) from the
 sidebar's Search section.
 
-- [12.1] THE Viewer's sidebar SHALL have two sections: Files, the opened tree (Requirement 5), and Search, the project
-  search. A control at the top of the sidebar SHALL choose between them, drawn as Xcode's navigator bar draws its
-  tools: one pill across the sidebar's width, of glass on macOS 26 and later and before that of the window's material
-  with a hairline edge, with no line under it, holding a folder symbol with the help tag "Files" and a magnifying
-  glass with the help tag "Search", each in the middle of its half of the pill, the chosen one in the accent colour on
-  a grey circle and the other in the primary colour. Each SHALL be named by its help tag for accessibility, the chosen
-  one marked selected. Each window SHALL start on Files.
-  - Example: a new model → `sidebarMode` is `.files`; setting it to `.search` → `.search`, and the opened tree,
-    the tabs and `expandedFolders` are unchanged.
-  - Example: in the running app, the sidebar's top shows one pill holding the two symbols, the folder in the
-    accent colour on a grey circle, as Xcode's navigator bar shows its tools; choosing Search moves the circle and
-    the accent colour to the magnifying glass. (Checked by hand in the running app.)
-  - Decided: 2026-12-05. The owner asked (2026-12-05) for the sidebar to have two sections, as Xcode has: the
-    folder view, first, and a search across all files. The owner then asked (2026-12-06) for the two symbols in a
-    pill, as Xcode's navigator bar has its tools, and then for the chosen one in the accent colour.
+- [12.1] SUPERSEDED by 12.11 on 2026-12-08 (delta CV-11)
 
 - [12.2] WHEN the user chooses Edit ▸ Find ▸ Find in Project… (⇧⌘F), THE Viewer SHALL show the sidebar's Search
   section, showing the sidebar if it is hidden, and give its search field keyboard focus.
@@ -946,6 +950,34 @@ sidebar's Search section.
     goes into the field, which keeps focus as the results change. (Checked by hand in the running app.)
   - Decided: 2026-12-08. The owner chose (2026-12-08) to give the results the keys the Files list has (5.14), as
     they had the same fault.
+
+- [12.11] THE Viewer's sidebar SHALL have two sections, Files, the opened tree (Requirement 5), and Search, the
+  project search; and, while the opened folder's tree lists `clear/rules.md`, as for CLEAR's folder symbols (5.9),
+  a third, Evidence (Requirement 15), between them. A control at the top of the sidebar SHALL choose between them,
+  drawn as Xcode's navigator bar draws its tools: one pill across the sidebar's width, of glass on macOS 26 and
+  later and before that of the window's material with a hairline edge, with no line under it, holding, in this
+  order, a folder symbol with the help tag "Files", while there is an Evidence section a checkmark in a diamond
+  with the help tag "Evidence", and a magnifying glass with the help tag "Search", each in the middle of its part
+  of the pill, the chosen one in the accent colour on a grey circle and the others in the primary colour. Each
+  SHALL be named by its help tag for accessibility, the chosen one marked selected. Each window SHALL start on
+  Files, and SHALL go back to Files when, showing Evidence, it opens a folder or file that has no Evidence section.
+  - Must not: offer Evidence while the opened tree doesn't list `clear/rules.md`, as for a single file.
+  - Example: a new model → `sidebarMode` is `.files`, and `sidebarModes` is [.files, .search]; setting it to
+    `.search` → `.search`, and the opened tree, the tabs and `expandedFolders` are unchanged.
+  - Example: opening a folder whose tree lists `clear/rules.md` → `sidebarModes` is [.files, .evidence, .search];
+    setting `sidebarMode` to `.evidence` → `.evidence`; then opening a folder whose tree doesn't list it →
+    `sidebarModes` is [.files, .search], and `sidebarMode` is `.files`.
+  - Example: with a folder open whose tree doesn't list `clear/rules.md`, setting `sidebarMode` to `.evidence` →
+    it stays as it was.
+  - Example: in the running app, the sidebar's top shows one pill holding the two symbols, the folder in the
+    accent colour on a grey circle, as Xcode's navigator bar shows its tools; choosing Search moves the circle and
+    the accent colour to the magnifying glass. With a CLEAR project open, the pill holds three symbols, the
+    checkmark in a diamond between the folder and the magnifying glass. (Checked by hand in the running app.)
+  - Decided: 2026-12-05. The owner asked (2026-12-05) for the sidebar to have two sections, as Xcode has: the
+    folder view, first, and a search across all files. The owner then asked (2026-12-06) for the two symbols in a
+    pill, as Xcode's navigator bar has its tools, and then for the chosen one in the accent colour. 2026-12-08
+    (delta CV-11): 12.1, with the Evidence section, only for a CLEAR project, as the owner asked, and second, before
+    Search, as the owner then asked.
 
 ### Requirement 13: Find bar
 
@@ -1204,3 +1236,176 @@ and text in a code span as it is.
     "***".
   - Decided: 2026-12-07 (delta CV-7). Front matter is read as the page reads it (markdown-view#1.11), so the lines a
     summary passes over as front matter are the ones the file's page shows in its front matter block.
+
+### Requirement 15: Evidence
+
+The Evidence section (12.11) shows a CLEAR project's evidence index (evidence, Requirements 1–3), clause first and
+code second, for the person who checks the evidence at Gate 2 and asks of each clause: does a test really test it?
+It only shows: Xcode stays the place to edit, run and debug the tests. "An evidence file's page" is the page an
+evidence file (evidence#4.1) is shown as (15.8).
+
+- [15.1] WHILE the sidebar shows Evidence, THE Viewer SHALL list the opened project's evidence index (evidence#1.1,
+  #1.2): each spec as a row that opens to show its clauses, and each clause as a row that opens to show its tests,
+  in the index's order. Every row SHALL start closed; which rows are open SHALL be the window's own, kept while it
+  stays open, apart from the Files list's open folders. While the index is read for the first time, the section
+  SHALL show that it is reading, and when it can't be read, why.
+  - Example: with an evidence reader giving the specs `a` (clause 1.1, with the tests t1 and t2) and `b` (clauses
+    2.1 and 2.2, with none), and a folder open whose tree lists `clear/rules.md`: setting `sidebarMode` to
+    `.evidence` → `evidence` is `.read` with that index, and `expandedEvidence` is {}; then
+    `setEvidenceRow("a", expanded: true)` and `setEvidenceRow("a#1.1", expanded: true)` → {"a", "a#1.1"}, and
+    `expandedFolders` is as it was.
+  - Example: a reader that throws `.unreadable("Permission denied")` → `evidence` is `.failed`, with a message
+    holding "Permission denied".
+  - Example: in the running app, with the CLEARView project open, choosing Evidence lists evidence, help,
+    markdown-view, project-files, view-options, viewer-window and web-content-safety; opening viewer-window shows
+    its clauses from 1.1, and opening its 5.14 shows that clause's five tests. (Checked by hand in the running app.)
+
+- [15.2] THE Evidence list SHALL show beside each spec's name its Gate 2 state (evidence#2.4, #3.2): "Gate 2
+  current" with a green checkmark, "Gate 2 lapsed" with an orange exclamation mark, or "No Gate 2 approval" in the
+  secondary colour, with a help tag saying whose approval it is, for which ticket and on what day; and nothing for
+  a Tier 3 spec.
+  - Example: `evidenceGate2Label` of `.current` with the approval of CV-10 by "Sam" at "2026-12-08T11:02:25Z" →
+    "Gate 2 current", `.good`, help "Approved as evidence for CV-10 by Sam on 2026-12-08"; of `.lapsed` with the
+    same approval → "Gate 2 lapsed", `.warning`, help "Approved as evidence for CV-10 by Sam on 2026-12-08. The
+    evidence has changed since."; of `.none` → "No Gate 2 approval", `.quiet`, help "clear-records holds no Gate 2
+    approval for this spec"; of `.notApplicable` → nil.
+  - Example: in the running app, with the CLEARView project open, viewer-window shows its Gate 2 state with its
+    symbol and colour, its help tag naming the ticket, and help, of Tier 3, shows none. (Checked by hand in the
+    running app.)
+
+- [15.3] THE Evidence list SHALL show each clause's ID, then its statement (evidence#1.1) cut to one line, then its
+  result in its spec's report (evidence#2.3): PASS in green, FAIL in red, NOT RUN in orange, BACKLOG and any other
+  result in the secondary colour, or "No report" in the secondary colour when it has none; with the result's notes
+  as its help tag.
+  - Example: `evidenceResultLabel` of a clause whose result is PASS, with the notes "checked by hand by Sam on
+    2026-12-08 (needs app)" → "PASS", `.good`, with those notes as help; FAIL → "FAIL", `.bad`; NOT RUN → "NOT RUN",
+    `.warning`; BACKLOG → "BACKLOG", `.quiet`; another result, "SKIPPED" → "SKIPPED", `.quiet`; no result → "No
+    report", `.quiet`, help "No report on clear-records lists this clause".
+  - Example: in the running app, each clause row shows its ID, the start of its statement and its result in its
+    colour. (Checked by hand in the running app.)
+
+- [15.4] THE Evidence list SHALL flag each clause that no test is tagged with (evidence#1.2): an orange warning
+  triangle and "No tests" in its row, beside its result, with the help tag "No audit test is tagged with this
+  clause".
+  - Example: `evidenceFlag` of a clause with no tests → "No tests", `.warning`, with that help; of one with a test →
+    nil.
+  - Example: in the running app, in a demo CLEAR project with a clause that no test cites, its row shows the
+    triangle and "No tests". (Checked by hand in the running app.)
+
+- [15.5] THE Evidence list SHALL show each test's name and, under it in the secondary colour, its comment
+  (evidence#1.3) when it has one, and, when it is disabled, what it needs: "Needs " and its needs in name order,
+  joined by ", ", or "Not run" when it names none.
+  - Example: `evidenceTestNote` of a disabled test needing {display, app} → "Needs app, display"; of a disabled
+    test needing nothing → "Not run"; of a test that isn't disabled → nil.
+  - Example: in the running app, the tests of viewer-window#5.14 each show "Needs app" under their names. (Checked
+    by hand in the running app.)
+
+- [15.6] WHEN the user clicks a test in the Evidence list, THE Viewer SHALL show its file's page (15.8) in the
+  current tab, with the tab's find bar shown holding the search `func <function>` (evidence#1.3), and that match
+  made current, so that the page shows the test; or its page from the top, with the find bar as it was, when the
+  test has no function. ⌘-click and double-click SHALL show it in a new tab, as for a listed file (10.4). When the
+  file can't be read, the tab SHALL say so, naming the file, with the Evidence_Reader's reason, as for a listed file
+  (5.6).
+  - Example: in a folder whose tree lists `clear/rules.md`, with the tabs [README.md*], and the test t1 of
+    `units/u/tests/audit/a/ATests.swift` with the function `aOneByHand`: `showEvidence(.test(t1))` → the tabs are
+    [units/u/tests/audit/a/ATests.swift*], `detail` is `.evidenceFile` with the reader's file, `selection` and
+    `windowSubtitle` are that path, and the find bar is shown, with the search "func aOneByHand".
+  - Example: `openEvidenceInNewTab(.test(t1))` with the tabs [README.md*] → the tabs are [README.md,
+    units/u/tests/audit/a/ATests.swift*].
+  - Example: a reader that throws `.unreadable("Permission denied")` for `units/u/tests/audit/a/ATests.swift` →
+    after `showEvidence(.test(t1))`, `detail` is `.message`, titled "Can't Read “ATests.swift”", with the text
+    "Permission denied".
+  - Example: in the running app, clicking a test of viewer-window#5.14 shows `ListKeyboardTests.swift` with the
+    test's `func` line highlighted and in view, and "1 of 1" in the find bar. (Checked by hand in the running app.)
+
+- [15.7] WHEN the user clicks a clause in the Evidence list, THE Viewer SHALL show its spec's `requirements.md`
+  (evidence#1.1) in the current tab (5.10), with the tab's find bar shown holding the search `[<id>]`, and that
+  match made current; and WHEN the user clicks a spec, its `requirements.md`, with the find bar as it was. ⌘-click
+  and double-click SHALL show it in a new tab, as for a listed file (10.4).
+  - Example: `showEvidence(.clause(spec: "a", id: "1.1"))` → the current tab shows `specs/a/requirements.md`, as a
+    `.document`, `selection` is that path, and the find bar is shown, with the search "[1.1]".
+  - Example: `showEvidence(.spec("a"))` → the current tab shows `specs/a/requirements.md`, and the find bar is as it
+    was.
+
+- [15.8] THE Viewer SHALL show an evidence file (evidence#4.1) as a page holding, in order: the file's name as a
+  heading; its path; when it uses oracle or fixture files, "Uses:" and a link to each, named by its file's name; and
+  then its whole text as a Swift code block, coloured as the page colours Swift (markdown-view#2.3), each line as it
+  is in the file, in fences longer than any run of backticks in the text. The page is read-only, as every page is
+  (markdown-view, Requirement 5).
+  - Example: `evidenceFileDocument` of `units/u/tests/audit/a/ATests.swift`, holding "import Testing\n" and using
+    `units/u/tests/audit/oracles/AOracle.swift` → the document at that path whose lines are `# ATests.swift`, a
+    blank line, the path between backticks, a blank line, `Uses: [AOracle.swift](../oracles/AOracle.swift)`, a
+    blank line, three backticks and `swift`, `import Testing`, and three backticks.
+  - Example: a file holding a line of four backticks → fences of five; a file using none → no "Uses:" line; an
+    oracle named `A Oracle.swift` → the link `[A Oracle.swift](../oracles/A%20Oracle.swift)`.
+  - Example: in the running app, a test file's page shows the file in Swift's colours, as a Swift code block in a
+    Markdown file is shown, under its "Uses:" links. (Checked by hand in the running app.)
+
+- [15.9] WHILE the current tab shows an evidence file's page, THE Viewer SHALL show an "Open in Xcode" button, with
+  a hammer symbol, in the toolbar in Edit in Markdown Studio's place (11.2), which can be pressed only while Xcode
+  is installed; WHEN the user presses it, THE Viewer SHALL ask Xcode to open the shown file, and WHEN Xcode can't
+  open it, say so in an alert naming the file, with the reason given, as for Markdown Studio (8.3).
+  - Must not: show the button while a listed file or folder, or nothing, is shown; ask Xcode to open anything but
+    the shown file.
+  - Example: with an Xcode editor that says Xcode is installed, and the page of `units/u/tests/audit/a/ATests.swift`
+    shown from `/tmp/P` → `xcodeButton` is `.enabled`, and `openInXcode()` asks it once to open
+    `file:///tmp/P/units/u/tests/audit/a/ATests.swift`.
+  - Example: with one that says Xcode isn't installed → `.disabled`, and `openInXcode()` asks nothing; with
+    `README.md` shown → `.hidden`.
+  - Example: an Xcode editor that throws an error whose `localizedDescription` is "The application can't be
+    opened." → after `openInXcode()`, `alert` is a message titled "Can't Open “ATests.swift” in Xcode", with that
+    text and no Open… button.
+  - Example: in the running app, with a test's file shown, the toolbar's last button reads "Open in Xcode", and
+    pressing it opens the file in Xcode. (Checked by hand in the running app.)
+
+- [15.10] WHEN a link in an evidence file's page leads to a file the page lists under "Uses:", THE Viewer SHALL
+  show that file's page in the current tab, from the top, with the find bar hidden; a link to anything else SHALL
+  change nothing.
+  - Example: the page of `units/u/tests/audit/a/ATests.swift` shown, which uses
+    `units/u/tests/audit/oracles/AOracle.swift`: `openLinkedFile("units/u/tests/audit/oracles/AOracle.swift")` →
+    `detail` is `.evidenceFile` for `AOracle.swift`, and the find bar is hidden; `openLinkedFile("README.md")`
+    instead → nothing changes.
+
+- [15.11] WHEN the sidebar's Evidence section is chosen, and WHEN its window becomes the key window while the
+  sidebar shows Evidence, THE Viewer SHALL read the evidence index again (evidence#1.1), showing what it read last
+  until then.
+  - Example: with a reader that counts its readings: setting `sidebarMode` to `.evidence` → 1 reading;
+    `windowDidBecomeKey()` → 2; setting `sidebarMode` to `.files`, then `windowDidBecomeKey()` → still 2.
+  - Example: in the running app, with Evidence shown for a demo CLEAR project, adding a test that cites a clause
+    to its tests in another app, then coming back to the window, shows the test under that clause. (Checked by hand
+    in the running app.)
+
+- [15.12] WHEN the user clicks in the Evidence list, THE list SHALL take keyboard focus wherever it was, and then
+  the arrow keys SHALL move through it as through the Files list (5.14): Up and Down select the row above or below
+  and show it (15.6, 15.7), Right opens a closed row, and Left closes an open row or, on a row that another holds,
+  selects that row.
+  - Must not: take keyboard focus without a click in the list.
+  - Example: in the running app, after a click in the page and then on a spec, Right opens it, Down selects its
+    first clause and shows its `requirements.md` at that clause, and Left selects the spec again. (Checked by hand
+    in the running app.)
+
+- [15.13] THE Viewer SHALL change no evidence file: no command, button or key of its SHALL edit, rename, move or
+  delete one, and the Evidence list's rows SHALL have no shortcut menu.
+  - Must not: hand an evidence file to Markdown Studio, a Markdown one that the Files list lists included: no Edit
+    in Markdown Studio for one (8.5, 8.8), and no Edit All Files in Markdown Studio (8.5, 8.7) for a folder whose
+    files are evidence; nor offer any command but Open in Xcode (15.9) that hands one to another app to open. (Show
+    in Finder (5.13) only shows where a listed one is.)
+  - Example: with an editor that says Markdown Studio is installed, in a folder whose tree lists `clear/rules.md`,
+    `README.md` and `units/u/tests/audit/fixtures/notes.md`: showing `notes.md` → `editButton` is `.hidden`;
+    `editMenuItem(for:)` of `units/u/tests/audit/fixtures/notes.md` → `.hidden`, and of
+    `units/u/tests/audit/fixtures`, which holds no other file → `.hidden`; of `README.md` → `.editFile`. In a
+    folder whose tree doesn't list `clear/rules.md`, the same `notes.md` → `.editFile`.
+  - Example: in the running app, Control-clicking a row of the Evidence list shows no menu, and with a test's file
+    shown, the toolbar offers Open in Xcode and no Edit in Markdown Studio. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. The owner's rule (2026-12-08): behaviour follows the CLEAR zone, not the file type.
+    Evidence is the auditor's, so the app shows it and never changes it, whoever uses it.
+
+- [15.14] WHEN a tab showing an evidence file's page is made again, by New Tab (10.3) or by Move Tab to New Window
+  (10.14), THE Viewer SHALL show that file's page, read again, as those clauses show a listed file; and, when it
+  can no longer be read, what they show for a file that is no longer listed.
+  - Example: in a folder whose tree lists `clear/rules.md`, with the tabs [units/u/tests/audit/a/ATests.swift*]
+    showing that file's page: `newTab()` → the tabs are [units/u/tests/audit/a/ATests.swift,
+    units/u/tests/audit/a/ATests.swift*], the new one's `detail` `.evidenceFile` for it, and the reader asked for it
+    again.
+  - Example: `movedTab` of one of two such tabs → its `isEvidenceFile` is true; `open` of it in a new model → that
+    model's tabs are [units/u/tests/audit/a/ATests.swift*], showing that file's page, with the find bar hidden.
