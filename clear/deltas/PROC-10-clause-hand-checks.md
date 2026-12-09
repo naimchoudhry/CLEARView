@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-10
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-09
 ---
 Why: a hand check was keyed to its whole spec: the spec, contract and units fingerprints and the app shell, with the
 Xcode project file in it. Any change to any of those lapsed every hand check of the spec, and every release changes

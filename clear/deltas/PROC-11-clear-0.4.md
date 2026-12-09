@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-11
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-09
 ---
 Why: CLEAR 0.4 was published on 9 December 2026, and the owner asked the same day for CLEARView to adopt it. PROC-10
 already keys a hand check to its clause and limits how long one is carried. This delta takes the rest of 0.4: the
