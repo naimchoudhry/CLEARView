@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The clear command for CLEARView (CLEAR 0.3): every CLEAR check is one subcommand.
+"""The clear command for CLEARView (CLEAR 0.4): every CLEAR check is one subcommand.
 
 Needs only git, Python 3.9's standard library and the Swift toolchain. Run from anywhere in the repository.
 
@@ -11,8 +11,9 @@ Needs only git, Python 3.9's standard library and the Swift toolchain. Run from 
   clear evidence [spec] [--seed N]    runs the evidence on a fresh (or given) seed, per clause
   clear report [spec ...]             runs the evidence and writes each named spec's report, or every spec's
   clear ledger <spec>                 the spec's deltas
-  clear approve <ticket> --spec S --as ROLE --gate N
-                                      records a person's approval on clear-records
+  clear approve <ticket> --spec S --as ROLE[,ROLE…] --gate N
+                                      records a person's approval on clear-records; at Tier 2 and 3 one approval
+                                      may name several capacities, such as --as spec,product (PROC-11)
   clear handcheck <spec>#<id> --result pass|fail --note TEXT
                                       records a person's check by hand of a NOT RUN clause on clear-records
   clear worktree auditor <spec>... --export DIR
@@ -33,9 +34,12 @@ import argparse, hashlib, json, os, random, re, shutil, socket, subprocess, sys,
 from datetime import datetime
 from pathlib import Path
 
-COMMAND_VERSION = "0.2.0"
 ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                            check=True).stdout.strip())
+# clear/VERSION pins the CLEAR version this repository follows and this command's version, so every report says
+# which command wrote it. A change that could alter a verdict takes a new command version (CLEAR 0.4, PROC-11).
+VERSIONS = dict(re.findall(r"^(clear|command):\s*(\S+)\s*$", (ROOT / "clear/VERSION").read_text(), re.M))
+CLEAR_VERSION, COMMAND_VERSION = VERSIONS.get("clear", "?"), VERSIONS.get("command", "?")
 UNITS = ROOT / "units"
 SPECS = ROOT / "specs"
 RECORDS = "clear-records"
@@ -308,14 +312,74 @@ def handcheck_baseline():
         return {"specs": {}, "clauses": {}}
 
 
-def releases_since(at):
-    """How many release tags (v*) were made after the time `at`."""
-    dates = git("for-each-ref", "--format=%(creatordate:iso-strict)", "refs/tags/v*", check=False).split()
+def current_build():
+    """The app's version and build as the project file has them, such as "1.4.1 (9)": the build that a hand check
+    made now is made on (PROC-11)."""
+    try:
+        text = (ROOT / PROJECT_FILE).read_text(errors="replace")
+    except OSError:
+        return ""
+    found = dict(re.findall(r"(MARKETING_VERSION|CURRENT_PROJECT_VERSION) = ([^;]*);", text))
+    if "MARKETING_VERSION" not in found:
+        return ""
+    return f"{found['MARKETING_VERSION'].strip()} ({found.get('CURRENT_PROJECT_VERSION', '?').strip()})"
+
+
+def version_of(name):
+    """(1, 4, 1) from "1.4.1 (9)" or "v1.4.1", with trailing zeros dropped, so that 1.4 and 1.4.0 are one version;
+    None for a name with no version."""
+    m = re.match(r"^v?(\d+(?:\.\d+)*)\b", name or "")
+    if not m:
+        return None
+    parts = [int(p) for p in m.group(1).split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def releases_since(build, at):
+    """How many releases a hand check has been carried into since the build it was made on: the release tags (v*)
+    of later versions, so that a tag moved or made again for an earlier release isn't counted (PROC-11). A check
+    that names no build counts the release tags made after it, as PROC-10 did."""
+    tags = [t.split() for t in git("for-each-ref", "--format=%(refname:short) %(creatordate:iso-strict)",
+                                   "refs/tags/v*", check=False).splitlines() if t.strip()]
+    made_on = version_of(build)
+    if made_on:
+        return sum(1 for name, _ in tags if (version_of(name) or ()) > made_on)
     try:
         then = datetime.fromisoformat(at.replace("Z", "+00:00"))
-        return sum(1 for d in dates if datetime.fromisoformat(d.replace("Z", "+00:00")) > then)
+        return sum(1 for _, date in tags if datetime.fromisoformat(date.replace("Z", "+00:00")) > then)
     except ValueError:
         return 0
+
+
+def made_on(check):
+    """What a report says of the build a hand check was made on: that build, or that the check is carried from it,
+    when the project now names a later one (CLEAR 0.4, PROC-11)."""
+    build = check.get("build")
+    if not build:
+        return ""
+    return f" in {build}" if build == current_build() else f", carried from {build}"
+
+
+def hand_check_measure(clauses, checks):
+    """The measure of a spec's hand checks (CLEAR 0.4, PROC-11): how many of its clauses wait on a person, and of the
+    checks that stand, the build each was made on and, for one carried from an earlier build, how many of its
+    CARRY_LIMIT releases have passed."""
+    groups = {}
+    for cid in clauses:
+        check = checks.get(cid)
+        if check and check.get("result") == "pass":
+            key = (check.get("build") or "", check.get("releases", 0))
+            groups[key] = groups.get(key, 0) + 1
+    now_build, parts = current_build(), []
+    for (build, releases), n in sorted(groups.items(), key=lambda kv: (-kv[1], kv[0])):
+        if build == now_build:
+            parts.append(f"{n} made on {build}")
+        else:
+            parts.append(f"{n} carried from {build or 'a build not recorded'}, {releases} of {CARRY_LIMIT} "
+                         f"releases since")
+    return f"hand checks {len(clauses)}" + (f": {'; '.join(parts)}" if parts else "")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -484,8 +548,9 @@ def run_evidence(modules, seed, provides):
 
 def hand_checks(spec):
     """clause -> the latest hand check that still stands (PROC-10): one recorded under the clause's key as it is
-    now, or under the earlier rule's key while the clause's key is still the baseline's, and in either case made
-    fewer than CARRY_LIMIT releases ago."""
+    now, or under the earlier rule's key while the clause's key is still the baseline's, and in either case carried
+    into fewer than CARRY_LIMIT releases since the build it was made on. Each gets its `build`, the baseline's for
+    one recorded under the earlier rule, and `releases`, how many it has been carried into (PROC-11)."""
     keys, base, checks = clause_keys(spec), handcheck_baseline(), {}
     for cid in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/", check=False).split():
         key = keys.get(cid)
@@ -498,7 +563,10 @@ def hand_checks(spec):
         mine = sorted((n[len(pre):], n) for n in names for pre in prefixes if n.startswith(pre))
         if mine:
             check = json.loads(git("show", f"{RECORDS}:{spec}/handchecks/{cid}/{mine[-1][1]}"))
-            if releases_since(check.get("at", "")) < CARRY_LIMIT:
+            if not check.get("build") and not mine[-1][1].startswith(key + "-"):
+                check["build"] = base.get("build", "")  # recorded under the earlier rule, on the baseline's build
+            check["releases"] = releases_since(check.get("build"), check.get("at", ""))
+            if check["releases"] < CARRY_LIMIT:
                 checks[cid] = check
     return checks
 
@@ -552,7 +620,7 @@ def evaluate(spec, run, provides):
             check = checks.get(cid)
             if check and check["result"] == "pass":
                 rows.append((cid, "PASS", len(mine), c["lines"],
-                             f"checked by hand by {check['by']} on {check['at'][:10]} ({reasons})"))
+                             f"checked by hand by {check['by']} on {check['at'][:10]}{made_on(check)} ({reasons})"))
             elif check:
                 rows.append((cid, "FAIL", len(mine), c["lines"], f"hand check failed ({check['by']}): {check['note']}"))
             else:
@@ -661,7 +729,8 @@ def cmd_status(a):
         if not changed and not_run:
             checked = hand_checks(spec)
             waiting = [cid for cid in not_run if checked.get(cid, {}).get("result") != "pass"]
-            line += f"  release: {'ready (hand checks recorded)' if not waiting else 'waits for ' + ', '.join(waiting)}"
+            line += f"  release: {'ready' if not waiting else 'waits for ' + ', '.join(waiting)}"
+            line += f"  {hand_check_measure(not_run, checked)}"
         print(line)
 
 
@@ -741,7 +810,7 @@ def write_report(spec, seed, run, provides):
     rows = evaluate(spec, run, provides)
     folder = s["folder"] / "findings"
     report = {
-        "spec": spec, "tier": s["tier"], "clear": "0.3", "command": COMMAND_VERSION, "written_at": now(),
+        "spec": spec, "tier": s["tier"], "clear": CLEAR_VERSION, "command": COMMAND_VERSION, "written_at": now(),
         "written_by": "clear/bin/clear report (local, unsigned)", "head": git("rev-parse", "HEAD", check=False).strip(),
         "fingerprints": fp, "seed": seed, "provides": sorted(provides),
         "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4]} for r in rows],
@@ -799,16 +868,26 @@ def cmd_approve(a):
     roles = GATE1_ROLES[s["tier"]] if a.gate == 1 else ["evidence"]
     if a.gate == 2 and s["tier"] > 2:
         sys.exit("clear: Gate 2 is for Tiers 0 to 2")
-    if a.role not in roles:
+    asked = {r.strip() for r in a.role.split(",") if r.strip()}
+    if not asked or asked - set(roles):
         sys.exit(f"clear: Gate {a.gate} for a Tier {s['tier']} spec takes the roles {', '.join(roles)}")
+    if len(asked) > 1 and s["tier"] <= 1:
+        sys.exit(f"clear: at Tier {s['tier']}, approve in each capacity on its own")
+    asked = [r for r in roles if r in asked]  # one approval may name several capacities at Tier 2 and 3 (PROC-11)
     fp = fingerprints(a.spec)
-    record = {"ticket": a.ticket, "spec": a.spec, "tier": s["tier"], "gate": a.gate, "role": a.role, "by": by,
+    record = {"ticket": a.ticket, "spec": a.spec, "tier": s["tier"], "gate": a.gate, "role": "+".join(asked),
+              **({"roles": asked} if len(asked) > 1 else {}), "by": by,
               "at": now(), "intent": intent_fingerprint(a.spec), "evidence": fp["evidence"],
               "head": git("rev-parse", "HEAD", check=False).strip(), "note": a.note or ""}
-    path = f"{a.spec}/approvals/{a.ticket}/gate{a.gate}-{a.role}-{record['at'].replace(':', '')}.json"
+    path = f"{a.spec}/approvals/{a.ticket}/gate{a.gate}-{record['role']}-{record['at'].replace(':', '')}.json"
     commit = write_record(path, json.dumps(record, indent=2) + "\n",
-                          f"Approve {a.ticket} ({a.spec}): Gate {a.gate}, {a.role}, by {by}")
+                          f"Approve {a.ticket} ({a.spec}): Gate {a.gate}, {' and '.join(asked)}, by {by}")
     print(f"Written   {RECORDS}:{path} ({commit[:9]})")
+
+
+def capacities(approval):
+    """The capacities an approval was given in: its role, or the roles of one that names several (PROC-11)."""
+    return approval.get("roles") or [approval.get("role")]
 
 
 def approvals_for(spec, ticket):
@@ -827,7 +906,7 @@ def check_approvals(deltas):
         intent, evidence = intent_fingerprint(spec), fingerprints(spec)["evidence"]
         needed = [(1, r) for r in GATE1_ROLES[s["tier"]]] + ([(2, "evidence")] if s["tier"] <= 2 else [])
         for gate, role in needed:
-            mine = [g for g in given if g["gate"] == gate and g["role"] == role]
+            mine = [g for g in given if g["gate"] == gate and role in capacities(g)]
             current = [g for g in mine if (g["intent"] == intent if gate == 1 else g["evidence"] == evidence)]
             if not mine:
                 notes.append(f"{ticket} {spec}: no Gate {gate} approval as {role}")
@@ -849,7 +928,7 @@ def cmd_handcheck(a):
         print("clear: note: the working tree has uncommitted changes; the check is keyed to the files as they are")
     key = clause_keys(spec)[cid]
     record = {"spec": spec, "clause": cid, "result": a.result, "by": by, "at": now(), "note": a.note, "key": key,
-              "files": sorted(implemented_in()[0].get((spec, cid), ())),
+              "build": current_build(), "files": sorted(implemented_in()[0].get((spec, cid), ())),
               "head": git("rev-parse", "HEAD", check=False).strip()}
     path = f"{spec}/handchecks/{cid}/{key}-{record['at'].replace(':', '')}.json"
     commit = write_record(path, json.dumps(record, indent=2) + "\n", f"Hand check {spec}#{cid}: {a.result}, by {by}")
@@ -922,7 +1001,7 @@ def todo_tasks(base):
         given = approvals_for(spec, ticket)
         intent = f"{fp['spec']}-{fp['contract']}"
         for role in GATE1_ROLES[s["tier"]]:
-            mine = [g for g in given if g.get("gate") == 1 and g.get("role") == role]
+            mine = [g for g in given if g.get("gate") == 1 and role in capacities(g)]
             if any(g.get("intent") == intent for g in mine):
                 continue
             why = f"The spec or a contract changed since the Gate 1 approval as {role}" if mine \
@@ -934,7 +1013,7 @@ def todo_tasks(base):
                                    actions=[todo_action("approve", ["approve", ticket, "--spec", spec, "--as", role,
                                                                     "--gate", "1"])]))
         if s["tier"] <= 2 and current:
-            mine = [g for g in given if g.get("gate") == 2 and g.get("role") == "evidence"]
+            mine = [g for g in given if g.get("gate") == 2 and "evidence" in capacities(g)]
             if not any(g.get("evidence") == fp["evidence"] for g in mine):
                 why = "The evidence changed since the Gate 2 approval" if mine else "No Gate 2 approval"
                 gate2.append(todo_task("person", "gate2", f"gate2 {ticket} {spec}", f"Gate 2 for {ticket} ({spec})",
@@ -1286,11 +1365,11 @@ def cmd_check_pr(a):
 
 def main():
     p = argparse.ArgumentParser(prog="clear", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--version", action="version", version=f"clear {COMMAND_VERSION} (CLEAR 0.3)")
+    p.add_argument("--version", action="version", version=f"clear {COMMAND_VERSION} (CLEAR {CLEAR_VERSION})")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("status").add_argument("spec", nargs="?")
     sub.add_parser("fingerprint").add_argument("spec")
-    sub.add_parser("ids").add_argument("--base", default="main")
+    sub.add_parser("ids").add_argument("--base")
     sub.add_parser("tags")
     sub.add_parser("radius").add_argument("spec")
     e = sub.add_parser("evidence")
@@ -1302,7 +1381,7 @@ def main():
     ap = sub.add_parser("approve")
     ap.add_argument("ticket")
     ap.add_argument("--spec", required=True)
-    ap.add_argument("--as", dest="role", required=True)
+    ap.add_argument("--as", dest="role", required=True, metavar="ROLE[,ROLE…]")
     ap.add_argument("--gate", type=int, choices=[1, 2], default=1)
     ap.add_argument("--note")
     hc = sub.add_parser("handcheck")
@@ -1313,10 +1392,14 @@ def main():
     w.add_argument("role")
     w.add_argument("specs", nargs="+")
     w.add_argument("--export", required=True)
-    sub.add_parser("check-pr").add_argument("--base", default="main")
-    sub.add_parser("todo").add_argument("--base", default="main")
+    sub.add_parser("check-pr").add_argument("--base")
+    sub.add_parser("todo").add_argument("--base")
     sub.add_parser("sign").add_argument("delta")
     a = p.parse_args()
+    if getattr(a, "base", None) is not None and not resolves(a.base):
+        sys.exit(f"clear: no commit named {a.base}")  # refused before anything is built or written (PROC-11)
+    if hasattr(a, "base") and a.base is None:
+        a.base = "main"
     handler = {"status": cmd_status, "fingerprint": cmd_fingerprint, "ids": cmd_ids, "tags": cmd_tags,
                "radius": cmd_radius, "evidence": cmd_evidence, "report": cmd_report, "ledger": cmd_ledger,
                "approve": cmd_approve, "handcheck": cmd_handcheck, "worktree": cmd_worktree,

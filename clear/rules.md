@@ -1,6 +1,6 @@
 # CLEAR rules for CLEARView
 
-CLEARView follows CLEAR 0.3 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
+CLEARView follows CLEAR 0.4 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
 independently, Regenerable not repaired). Every agent except the auditor follows this file. The auditor follows
 only its role file in `clear/roles/`, plus the platform facts in `clear/environment.md`, which every role may read.
 
@@ -61,6 +61,10 @@ units/<unit>/
 - Every Tier 0, 1 and 2 clause has at least one Example. Tier 3 clauses should.
 - Cross-spec references carry the spec: `project-files#2.6`.
 - Quote IDs in YAML: `"2.10"`.
+- Split a spec before it grows past about 40 live clauses, along a line a user would recognise, such as one window
+  or one flow: Move deltas carry the clauses across, and each old ID stays as a tombstone that points to the new
+  one. Reports, approvals and staleness are counted for a whole spec, so every change to a large spec is a large
+  change. `viewer-window`, with 119 live clauses on 9 December 2026, is past it (PROC-11).
 
 ## Deltas
 
@@ -90,9 +94,15 @@ docs change with it (`clear/docs`).
   Tier 3 only, and never for Tier 0 or 1).
 - A hand check belongs to one clause (PROC-10). It lapses when the clause's text changes, when a file tagged
   `clear-implements` with that clause changes, when a file with no tag changes in the spec's units or in the app
-  shell, or when the Xcode project's settings change apart from its two version numbers. It is done again after
-  5 releases. So tag every source file, and keep each file to few clauses: a file tagged with many clauses lapses
-  them all.
+  shell, or when the Xcode project's settings change apart from its two version numbers. So tag every source file,
+  and keep each file to few clauses: a file tagged with many clauses lapses them all.
+- A hand check records the build it was made on. One that hasn't lapsed is carried into the next release, and
+  `clear status` and the reports say so, with that build. It is done again once 5 releases of later versions than
+  that build have been tagged (PROC-11). Sign one clause at a time, on the build that will ship: dozens signed in
+  one minute were confirmed, not done, and say that the rules ask for more checks than a person can make.
+- Each hand check is a debt, paid at every change that reaches its clause. `clear status` counts each spec's. Keep
+  each test's `clear-needs` line accurate, move a clause to evidence that runs as soon as a runner can provide what
+  it needs, and say in the test when only an eye can judge a clause, such as how a layout looks.
 - Needs the runner can provide: `display` (a logged-in macOS session with a window server: WebKit and AppKit
   views), `network`, `app` (the built app running). `clear/bin/clear` sets `CLEAR_PROVIDES` to what this runner
   has; tests read it through their fixtures.
@@ -132,7 +142,11 @@ docs change with it (`clear/docs`).
 approvals (report-only for now). It also lists, as a report only, the process deltas in `clear/deltas/` that the
 process owner hasn't signed. There is no CI, so run it before every merge. Only reports written by
 `clear/bin/clear report` to `clear-records` count, and only approvals written there by a person running
-`clear/bin/clear approve`. An approval in a chat is not a gate.
+`clear/bin/clear approve`. An approval in a chat is not a gate. A person holding two roles approves in each
+capacity, and at Tier 2 and 3 one approval may name several (`--as spec,product`); the record lists each. A small
+change may take Gate 1 and Gate 2 in one sitting at the end, with the delta, the evidence and the report side by
+side: five clauses or fewer, no contract change, and a change to no units but those its spec lists, as the deltas
+name no other expected set. Anything larger takes the gates in order (CLEAR 0.4, PROC-11).
 
 `clear/bin/clear todo` lists what remains to be done, worked out as `status` and `check-pr` work it out: the
 person's tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer,
@@ -144,6 +158,22 @@ when the list may be out of date. `clear/bin/clear sign <delta>` signs a process
 CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to
 date, and a task's action once they have confirmed its command. An agent never approves, records a hand check or
 signs a process delta, in Terminal or in CLEARView: those steps are the person's.
+
+## The command
+
+`clear/bin/clear` keeps what CLEAR 0.4 asks of a clear command. It calls no model and needs no network: the same
+files, seed and environment give the same verdict. It works the fingerprints out again from the files in front of
+it at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits
+non-zero and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a
+`--base` that names no commit stops it before anything is built or written. Reports and approvals have a fixed
+shape, each spec is judged on its own units' evidence, and it needs only git, Python's standard library and the
+Swift toolchain. Its version is pinned in `clear/VERSION`.
+
+Where it departs, and why: there is no CI, so `approve` and `handcheck` write a person's records, and `todo` writes
+`clear/todo.json` and `sign` signs a process delta for CLEARView's Tasks section (PROC-9). There is no `selftest`
+yet. Every change to the command is a process delta that says what was compared: the old and new command run on
+the same inputs, in a copy of the repository, so that the trial writes no real record. A change that could alter
+a verdict takes a new command version, which makes every report stale.
 
 ## Auditing without CI
 

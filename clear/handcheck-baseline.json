@@ -1,6 +1,7 @@
 {
- "note": "PROC-10. Each clause's hand-check key when per-clause keys took effect, and each spec's key under the rule before. A hand check recorded under a spec's earlier key stands while its clause's key is the one here.",
+ "note": "PROC-10. Each clause's hand-check key when per-clause keys took effect, and each spec's key under the rule before. A hand check recorded under a spec's earlier key stands while its clause's key is the one here. The hand checks recorded under the earlier keys were made on build 1.4.1 (9), the build the earlier keys' project file names (PROC-11).",
  "head": "56d358a0d236d954127b98db9fbbe944a190617d",
+ "build": "1.4.1 (9)",
  "specs": {
   "evidence": "4b69f5454b23-4343fb57bde6-f6465c4363d5-cd4cb9f64bd7",
   "help": "67993674b6eb-b91a08e724fa-034b02a0d89b-cd4cb9f64bd7",
