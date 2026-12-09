@@ -18,15 +18,28 @@ final class FullHarness {
     let evidence: FakeEvidence
     let xcode: FakeEditor
     let revealer = FakeRevealer()
+    /// The clear runner the model was made with (viewer-window, CV-12), if the harness was given one; otherwise the model
+    /// has the runner that allows no folder, and this one is never asked.
+    let clear: FakeClear
+    /// What the evidence reader and the clear runner did, in order, when the harness was given a clear runner.
+    let events = EventLog()
     let model: any ViewerModeling
     var pages: [ViewerTab.ID: FakePage] = [:]
     private(set) var tree: ProjectTree?
 
-    init(markdownStudioInstalled: Bool = true, evidence: FakeEvidence? = nil, xcodeInstalled: Bool = true) {
+    init(markdownStudioInstalled: Bool = true, evidence: FakeEvidence? = nil, xcodeInstalled: Bool = true,
+         clear: FakeClear? = nil) {
         editor = FakeEditor(isAvailable: markdownStudioInstalled)
         xcode = FakeEditor(isAvailable: xcodeInstalled)
         self.evidence = evidence ?? FakeEvidence()
-        if let evidence {
+        self.clear = clear ?? FakeClear()
+        self.evidence.log(to: events)
+        self.clear.log(to: events)
+        if let evidence, let clear {
+            model = ViewerWindowUnit.makeModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor,
+                                               searcher: searcher, revealer: revealer, evidence: evidence, clear: clear,
+                                               xcode: xcode)
+        } else if let evidence {
             model = ViewerWindowUnit.makeModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor,
                                                searcher: searcher, revealer: revealer, evidence: evidence, xcode: xcode)
         } else {

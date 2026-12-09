@@ -20,6 +20,11 @@ nonisolated final class FakeEvidence: EvidenceReading {
         var holdingFiles = false
         var heldFiles: [CheckedContinuation<Void, Never>?] = []
         var waiters: [CheckedContinuation<Void, Never>] = []
+        var tasks: Result<EvidenceTaskList?, EvidenceError> = .success(nil)
+        var taskFolders: [String] = []
+        var holdingTasks = false
+        var taskWaiters: [CheckedContinuation<Void, Never>] = []
+        var log: EventLog?
     }
 
     private let state: Mutex<State>
@@ -31,6 +36,31 @@ nonisolated final class FakeEvidence: EvidenceReading {
     /// What the next index reading answers (a held one answers with what is set when it is released).
     func setIndex(_ result: Result<EvidenceIndex, EvidenceError>) { state.withLock { $0.index = result } }
     func setIndex(_ index: EvidenceIndex) { setIndex(.success(index)) }
+
+    /// What the next reading of the remaining tasks list answers: a list, no list (nil, the default) or an error (a held
+    /// reading answers with what is set when it is released).
+    func setTasks(_ result: Result<EvidenceTaskList?, EvidenceError>) { state.withLock { $0.tasks = result } }
+    func setTasks(_ list: EvidenceTaskList?) { setTasks(.success(list)) }
+
+    /// Records each reading of the tasks list, as "read", in `log`, once it has been let go.
+    func log(to log: EventLog) { state.withLock { $0.log = log } }
+
+    /// Task-list readings made from now on wait until `releaseTasks()`.
+    func holdTasks() { state.withLock { $0.holdingTasks = true } }
+
+    func releaseTasks() {
+        let resumed: [CheckedContinuation<Void, Never>] = state.withLock { s in
+            s.holdingTasks = false
+            let waiting = s.taskWaiters
+            s.taskWaiters = []
+            return waiting
+        }
+        for continuation in resumed { continuation.resume() }
+    }
+
+    /// How many times the tasks list was read, and the folders' paths it was read for, in order.
+    var taskReadings: Int { state.withLock { $0.taskFolders.count } }
+    var taskFolders: [String] { state.withLock { $0.taskFolders } }
 
     func setFile(_ path: String, _ result: Result<EvidenceFile, EvidenceError>) {
         state.withLock { $0.files[path] = result }
@@ -94,6 +124,23 @@ nonisolated final class FakeEvidence: EvidenceReading {
             if !mustWait { continuation.resume() }
         }
         let result: Result<EvidenceIndex, EvidenceError> = state.withLock { $0.index }
+        return try result.get()
+    }
+
+    func tasks(of folder: URL) async throws(EvidenceError) -> EvidenceTaskList? {
+        state.withLock { $0.taskFolders.append(folder.path) }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let mustWait: Bool = state.withLock { s in
+                if s.holdingTasks {
+                    s.taskWaiters.append(continuation)
+                    return true
+                }
+                return false
+            }
+            if !mustWait { continuation.resume() }
+        }
+        let (result, log): (Result<EvidenceTaskList?, EvidenceError>, EventLog?) = state.withLock { ($0.tasks, $0.log) }
+        log?.add("read")
         return try result.get()
     }
 

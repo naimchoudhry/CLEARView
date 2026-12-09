@@ -6,91 +6,116 @@ import ProjectFilesContract
 import EvidenceContract
 import MarkdownViewContract
 
-// Requirement 12 (12.11: the Evidence section's place in the sidebar) and Requirement 15 (15.1, 15.11: the index the
+// Requirement 12 (12.12: the Evidence and Tasks sections' place in the sidebar) and Requirement 15 (15.1, 15.11: the index the
 // section lists, and when it is read). The evidence reader is `FakeEvidence`.
 
 private let clearFiles = EvidenceSample.files
 private let plainFiles = ["README.md", "docs/a.md"]
 
-// clear-clause: viewer-window#12.11
-@Test("viewer-window#12.11: in a CLEAR project the sidebar offers Files, Evidence, Search in that order, and going to a folder without Evidence goes back to Files")
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: in a CLEAR project the sidebar offers Files, Evidence, Tasks, Search in that order, and going to a folder without Evidence goes back to Files")
 func evSidebarOffersEvidence() async {
     let h = await FullHarness.evidenceProject()
-    #expect(h.model.sidebarModes == [.files, .evidence, .search], "clause 12.11: a folder listing clear/rules.md: expected sidebarModes [.files, .evidence, .search], got \(h.model.sidebarModes)")
-    #expect(h.model.sidebarMode == .files, "clause 12.11: expected the window to stay on Files until Evidence is chosen, got \(h.model.sidebarMode)")
+    #expect(h.model.sidebarModes == [.files, .evidence, .tasks, .search], "clause 12.12: a folder listing clear/rules.md: expected sidebarModes [.files, .evidence, .tasks, .search], got \(h.model.sidebarModes)")
+    #expect(h.model.sidebarMode == .files, "clause 12.12: expected the window to stay on Files until Evidence is chosen, got \(h.model.sidebarMode)")
     h.model.sidebarMode = .evidence
-    #expect(h.model.sidebarMode == .evidence, "clause 12.11: expected .evidence after choosing it, got \(h.model.sidebarMode)")
+    #expect(h.model.sidebarMode == .evidence, "clause 12.12: expected .evidence after choosing it, got \(h.model.sidebarMode)")
     await h.openFolder(url("/tmp/Q"), files: plainFiles)
-    #expect(h.model.sidebarModes == [.files, .search], "clause 12.11: a folder not listing clear/rules.md: expected sidebarModes [.files, .search], got \(h.model.sidebarModes)")
-    #expect(h.model.sidebarMode == .files, "clause 12.11: showing Evidence, opening a folder without it: expected .files, got \(h.model.sidebarMode)")
+    #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: a folder not listing clear/rules.md: expected sidebarModes [.files, .search], got \(h.model.sidebarModes)")
+    #expect(h.model.sidebarMode == .files, "clause 12.12: showing Evidence, opening a folder without it: expected .files, got \(h.model.sidebarMode)")
 }
 
-// clear-clause: viewer-window#12.11
-@Test("viewer-window#12.11: opening a single file while showing Evidence goes back to Files")
-func evSidebarSingleFileGoesBack() async {
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: showing Tasks, opening a folder that has no Tasks section goes back to Files, and opening a CLEAR project stays on Tasks")
+func evSidebarTasksGoesBack() async {
     let h = await FullHarness.evidenceProject()
-    h.model.sidebarMode = .evidence
-    let note = url("/tmp/N/notes.md")
-    h.scanner.gate.set(note, .success(TreeOracle.singleFileTree(folder: url("/tmp/N"), fileName: "notes.md")))
-    await h.model.open([note]).value
-    #expect(h.model.sidebarModes == [.files, .search], "clause 12.11: a single file: expected sidebarModes [.files, .search], got \(h.model.sidebarModes)")
-    #expect(h.model.sidebarMode == .files, "clause 12.11: showing Evidence, opening a single file: expected .files, got \(h.model.sidebarMode)")
+    h.model.sidebarMode = .tasks
+    #expect(h.model.sidebarMode == .tasks, "clause 12.12: expected .tasks after choosing it, got \(h.model.sidebarMode)")
+    await h.openFolder(url("/tmp/R"), files: clearFiles)
+    #expect(h.model.sidebarMode == .tasks, "clause 12.12: showing Tasks, opening another CLEAR project: expected .tasks, got \(h.model.sidebarMode)")
+    await h.openFolder(url("/tmp/Q"), files: plainFiles)
+    #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: a folder not listing clear/rules.md: expected sidebarModes [.files, .search], got \(h.model.sidebarModes)")
+    #expect(h.model.sidebarMode == .files, "clause 12.12: showing Tasks, opening a folder without it: expected .files, got \(h.model.sidebarMode)")
 }
 
-// clear-clause: viewer-window#12.11
-@Test("viewer-window#12.11: choosing Evidence leaves the tree, the tabs and the open folders as they were")
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: opening a single file while showing Evidence or Tasks goes back to Files")
+func evSidebarSingleFileGoesBack() async {
+    for shown in [ViewerSidebarMode.evidence, .tasks] {
+        let h = await FullHarness.evidenceProject()
+        h.model.sidebarMode = shown
+        let note = url("/tmp/N/notes.md")
+        h.scanner.gate.set(note, .success(TreeOracle.singleFileTree(folder: url("/tmp/N"), fileName: "notes.md")))
+        await h.model.open([note]).value
+        #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: a single file: expected sidebarModes [.files, .search], got \(h.model.sidebarModes)")
+        #expect(h.model.sidebarMode == .files, "clause 12.12: showing \(shown), opening a single file: expected .files, got \(h.model.sidebarMode)")
+    }
+}
+
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: choosing Evidence or Tasks leaves the tree, the tabs and the open folders as they were")
 func evSidebarChooseLeavesState() async {
     let h = await FullHarness.evidenceProject()
     await h.model.select("specs/a/requirements.md").value
     h.model.setFolder("specs", expanded: true)
     let state = h.model.state, tabs = h.model.tabs, folders = h.model.expandedFolders
-    h.model.sidebarMode = .evidence
-    #expect(h.model.sidebarMode == .evidence, "clause 12.11: expected .evidence, got \(h.model.sidebarMode)")
-    #expect(h.model.state == state, "clause 12.11: expected the tree unchanged, got \(describe(h.model.state))")
-    #expect(h.model.tabs == tabs, "clause 12.11: expected the tabs unchanged, got \(describe(h.model.tabs))")
-    #expect(h.model.expandedFolders == folders, "clause 12.11: expected folders \(folders.sorted()), got \(h.model.expandedFolders.sorted())")
+    for mode in [ViewerSidebarMode.evidence, .tasks] {
+        h.model.sidebarMode = mode
+        #expect(h.model.sidebarMode == mode, "clause 12.12: expected \(mode), got \(h.model.sidebarMode)")
+        #expect(h.model.state == state, "clause 12.12: choosing \(mode): expected the tree unchanged, got \(describe(h.model.state))")
+        #expect(h.model.tabs == tabs, "clause 12.12: choosing \(mode): expected the tabs unchanged, got \(describe(h.model.tabs))")
+        #expect(h.model.expandedFolders == folders, "clause 12.12: choosing \(mode): expected folders \(folders.sorted()), got \(h.model.expandedFolders.sorted())")
+    }
 }
 
-// clear-clause: viewer-window#12.11
-@Test("viewer-window#12.11: must not offer Evidence while the opened tree doesn't list clear/rules.md, and choosing it changes nothing")
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: must not offer Evidence or Tasks while the opened tree doesn't list clear/rules.md, and choosing either changes nothing")
 func evSidebarMustNotOffer() async {
     // A folder that doesn't list clear/rules.md, whatever else it lists.
     let h = FullHarness(evidence: EvidenceSample.reader())
-    #expect(h.model.sidebarModes == [.files, .search], "clause 12.11: nothing open: expected [.files, .search], got \(h.model.sidebarModes)")
+    #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: nothing open: expected [.files, .search], got \(h.model.sidebarModes)")
     h.model.sidebarMode = .evidence
-    #expect(h.model.sidebarMode == .files, "clause 12.11: nothing open, choosing Evidence: expected .files as it was, got \(h.model.sidebarMode)")
+    #expect(h.model.sidebarMode == .files, "clause 12.12: nothing open, choosing Evidence: expected .files as it was, got \(h.model.sidebarMode)")
+    h.model.sidebarMode = .tasks
+    #expect(h.model.sidebarMode == .files, "clause 12.12: nothing open, choosing Tasks: expected .files as it was, got \(h.model.sidebarMode)")
     await h.openFolder(url("/tmp/P"), files: ["README.md", "clear/rule.md", "docs/clear/rules.md", "rules.md", "specs/clear.md"])
-    #expect(h.model.sidebarModes == [.files, .search], "clause 12.11: a folder not listing clear/rules.md: expected [.files, .search], got \(h.model.sidebarModes)")
+    #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: a folder not listing clear/rules.md: expected [.files, .search], got \(h.model.sidebarModes)")
     h.model.sidebarMode = .evidence
-    #expect(h.model.sidebarMode == .files, "clause 12.11: choosing Evidence: expected .files as it was, got \(h.model.sidebarMode)")
+    #expect(h.model.sidebarMode == .files, "clause 12.12: choosing Evidence: expected .files as it was, got \(h.model.sidebarMode)")
+    h.model.sidebarMode = .tasks
+    #expect(h.model.sidebarMode == .files, "clause 12.12: choosing Tasks: expected .files as it was, got \(h.model.sidebarMode)")
     h.model.sidebarMode = .search
     h.model.sidebarMode = .evidence
-    #expect(h.model.sidebarMode == .search, "clause 12.11: on Search, choosing Evidence: expected .search as it was, got \(h.model.sidebarMode)")
-    #expect(h.evidence.indexReadings == 0, "clause 12.11: expected the evidence not read for a tree without clear/rules.md, read \(h.evidence.indexReadings) time(s)")
+    #expect(h.model.sidebarMode == .search, "clause 12.12: on Search, choosing Evidence: expected .search as it was, got \(h.model.sidebarMode)")
+    h.model.sidebarMode = .tasks
+    #expect(h.model.sidebarMode == .search, "clause 12.12: on Search, choosing Tasks: expected .search as it was, got \(h.model.sidebarMode)")
+    #expect(h.evidence.indexReadings == 0, "clause 12.12: expected the evidence not read for a tree without clear/rules.md, read \(h.evidence.indexReadings) time(s)")
+    #expect(h.evidence.taskReadings == 0, "clause 12.12: expected the tasks list not read for a tree without clear/rules.md, read \(h.evidence.taskReadings) time(s)")
     // A single file.
     let note = url("/tmp/N/notes.md")
     h.scanner.gate.set(note, .success(TreeOracle.singleFileTree(folder: url("/tmp/N"), fileName: "notes.md")))
     await h.model.open([note]).value
     h.model.sidebarMode = .files
     h.model.sidebarMode = .evidence
-    #expect(h.model.sidebarModes == [.files, .search] && h.model.sidebarMode == .files, "clause 12.11: a single file: expected [.files, .search] on .files, got \(h.model.sidebarModes) on \(h.model.sidebarMode)")
+    h.model.sidebarMode = .tasks
+    #expect(h.model.sidebarModes == [.files, .search] && h.model.sidebarMode == .files, "clause 12.12: a single file: expected [.files, .search] on .files, got \(h.model.sidebarModes) on \(h.model.sidebarMode)")
     // Loading, and a failed open.
     let slow = url("/tmp/Slow")
     h.stage(folder: slow, files: clearFiles)
     h.scanner.gate.hold(slow)
     let opening = h.model.open([slow])
-    await h.waitScanned(slow, clause: "12.11")
-    #expect(h.model.sidebarModes == [.files, .search], "clause 12.11: while a folder loads: expected [.files, .search], got \(h.model.sidebarModes)")
+    await h.waitScanned(slow, clause: "12.12")
+    #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: while a folder loads: expected [.files, .search], got \(h.model.sidebarModes)")
     h.scanner.gate.release(slow)
     await opening.value
     let locked = url("/tmp/Locked")
     h.scanner.gate.set(locked, .failure(.unreadable))
     await h.model.open([locked]).value
-    #expect(h.model.sidebarModes == [.files, .search], "clause 12.11: after a failed open: expected [.files, .search], got \(h.model.sidebarModes)")
+    #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: after a failed open: expected [.files, .search], got \(h.model.sidebarModes)")
 }
 
-// clear-clause: viewer-window#12.11
-@Test("viewer-window#12.11: property: Evidence is offered exactly while the opened tree lists clear/rules.md")
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: property: Evidence and Tasks are offered exactly while the opened tree lists clear/rules.md")
 func evSidebarProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 1211)
     for round in 0..<100 {
@@ -99,11 +124,14 @@ func evSidebarProperty() async {
         let listsRules = Bool.random(using: &rng)
         if listsRules { files.append("clear/rules.md") }
         await h.openFolder(files: files)
-        let expected: [ViewerSidebarMode] = listsRules ? [.files, .evidence, .search] : [.files, .search]
-        #expect(h.model.sidebarModes == expected, "clause 12.11: round \(round), files \(files): expected \(expected), got \(h.model.sidebarModes) \(seedNote(rng))")
+        let expected: [ViewerSidebarMode] = listsRules ? [.files, .evidence, .tasks, .search] : [.files, .search]
+        #expect(h.model.sidebarModes == expected, "clause 12.12: round \(round), files \(files): expected \(expected), got \(h.model.sidebarModes) \(seedNote(rng))")
         h.model.sidebarMode = .evidence
         let wanted: ViewerSidebarMode = listsRules ? .evidence : .files
-        #expect(h.model.sidebarMode == wanted, "clause 12.11: round \(round), files \(files): choosing Evidence: expected \(wanted), got \(h.model.sidebarMode) \(seedNote(rng))")
+        #expect(h.model.sidebarMode == wanted, "clause 12.12: round \(round), files \(files): choosing Evidence: expected \(wanted), got \(h.model.sidebarMode) \(seedNote(rng))")
+        h.model.sidebarMode = .tasks
+        let wantedTasks: ViewerSidebarMode = listsRules ? .tasks : .files
+        #expect(h.model.sidebarMode == wantedTasks, "clause 12.12: round \(round), files \(files): choosing Tasks: expected \(wantedTasks), got \(h.model.sidebarMode) \(seedNote(rng))")
     }
 }
 

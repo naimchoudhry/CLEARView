@@ -11,8 +11,10 @@ extension FullHarness {
     /// A harness whose model reads `evidence`, with `/tmp/P` open listing `files`, which include `clear/rules.md`.
     @MainActor
     static func evidenceProject(files: [String] = EvidenceSample.files, evidence: FakeEvidence = EvidenceSample.reader(),
-                                markdownStudioInstalled: Bool = true, xcodeInstalled: Bool = true) async -> FullHarness {
-        let h = FullHarness(markdownStudioInstalled: markdownStudioInstalled, evidence: evidence, xcodeInstalled: xcodeInstalled)
+                                markdownStudioInstalled: Bool = true, xcodeInstalled: Bool = true,
+                                clear: FakeClear? = nil) async -> FullHarness {
+        let h = FullHarness(markdownStudioInstalled: markdownStudioInstalled, evidence: evidence, xcodeInstalled: xcodeInstalled,
+                            clear: clear)
         await h.openFolder(url("/tmp/P"), files: files)
         return h
     }

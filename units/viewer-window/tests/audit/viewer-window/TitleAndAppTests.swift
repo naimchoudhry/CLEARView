@@ -118,12 +118,6 @@ func openMenuItem() {}
       .disabled("NOT RUN: needs app: drop a folder on CLEARView's Dock icon (it opens); Open With ▸ CLEARView on a .md file opens it; double-clicking a .md file still opens it in its default app"))
 func finderHandOff() {}
 
-// clear-clause: viewer-window#2.5
-// clear-needs: app
-@Test("viewer-window#2.5: the opened item stays accessible while open, and the one opened before is given up",
-      .disabled("NOT RUN: needs app: in the running sandboxed app, open a folder from the open panel: its files are listed and shown and its images load; open a second folder, then the first again through the open panel, and the first shows again"))
-func securityScope() {}
-
 // clear-clause: viewer-window#7.4
 // clear-needs: app
 @Test("viewer-window#7.4: the app's look: window size, sidebar width, accent colour, icon, message symbols",
@@ -148,8 +142,8 @@ func openButtonInWindow() {}
       .disabled("NOT RUN: needs app: quit CLEARView, then open a folder with it from Finder (Open With) or `open -a CLEARView <folder>`; the folder opens and the open panel never appears, not even briefly"))
 func launchedToOpenNoPanelInApp() {}
 
-// clear-clause: viewer-window#7.6, viewer-window#8.2
-@Test("viewer-window#7.6: the entitlements are exactly sandbox, user-selected read-write and network client")
+// clear-clause: viewer-window#7.7
+@Test("viewer-window#7.7: the entitlements file the build signs the app with holds no key, so the app isn't sandboxed")
 func entitlements() throws {
     // Walk up from this file to the repository root, which holds Support/CLEARView.entitlements.
     var dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -160,19 +154,15 @@ func entitlements() throws {
         dir = dir.deletingLastPathComponent()
     }
     guard let file else {
-        Issue.record("clause 7.6: Support/CLEARView.entitlements not found above \(#filePath)")
+        Issue.record("clause 7.7: Support/CLEARView.entitlements not found above \(#filePath)")
         return
     }
     let data = try Data(contentsOf: file)
     let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
     guard let dict = plist as? [String: Any] else {
-        Issue.record("clause 7.6: expected the entitlements to be a dictionary, got \(describe(plist))")
+        Issue.record("clause 7.7: expected the entitlements to be a property list holding a dictionary, got \(describe(plist))")
         return
     }
-    let expectedKeys: Set<String> = ["com.apple.security.app-sandbox", "com.apple.security.files.user-selected.read-write",
-                                     "com.apple.security.network.client"]
-    #expect(Set(dict.keys) == expectedKeys, "clause 7.6: expected exactly \(expectedKeys.sorted()), got \(dict.keys.sorted())")
-    for key in expectedKeys {
-        #expect((dict[key] as? Bool) == true, "clause 7.6: expected \(key) true, got \(describe(dict[key] as Any))")
-    }
+    #expect(dict.isEmpty, "clause 7.7: expected a property list holding no key, got the keys \(dict.keys.sorted())")
+    #expect(dict["com.apple.security.app-sandbox"] == nil, "clause 7.7: expected no com.apple.security.app-sandbox key, got \(describe(dict["com.apple.security.app-sandbox"] as Any))")
 }

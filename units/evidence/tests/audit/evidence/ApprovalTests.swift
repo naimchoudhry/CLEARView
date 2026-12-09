@@ -106,14 +106,18 @@ struct ApprovalTests {
             let tier = rng.pick([0, 1, 2, 2, 3])
             tiers[name] = tier
             var times = Set<Int>()
-            for _ in 0..<rng.int(0...5) { times.insert(rng.int(0...30000)) }
+            // Every second spec has an approval of the kind that counts (below), so that at least 55 specs have one whatever the seed.
+            let forced = n % 2 == 0
+            for _ in 0..<rng.int(forced ? 1...5 : 0...5) { times.insert(rng.int(0...30000)) }
+            var forcedPending = forced
             var newest: (Int, EvidenceApproval)?
             for minutes in times {
                 let at = Records.time(minutes: minutes)
                 let ticket = "CV-\(rng.int(1...6))"
                 let by = rng.pick(["@sam", "@alex", "@pat"])
                 let evidence = String(format: "%012x", rng.int(0...0xffffff))
-                let kind = rng.chance(75) ? "gate2-evidence" : rng.pick(["gate1-spec", "gate2-other", "gate3-evidence"])
+                var kind = rng.chance(75) ? "gate2-evidence" : rng.pick(["gate1-spec", "gate2-other", "gate3-evidence"])
+                if forcedPending { kind = "gate2-evidence"; forcedPending = false }
                 let path = Records.approvalPath(spec: name, ticket: ticket, at: at, gate: kind)
                 records[path] = Records.approval(spec: name, ticket: ticket, by: by, at: at, evidence: evidence)
                 if kind == "gate2-evidence", newest == nil || minutes > newest!.0 {

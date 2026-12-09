@@ -134,6 +134,8 @@ struct FingerprintTests {
                 let path = "units/\(unit)/tests/audit/" + parts.joined(separator: "/")
                 files[path] = Data(rng.bytes(rng.pick([0, 1, 5, 40])))
             }
+            // Every second spec has a file that counts, so that at least 55 fingerprints aren't "empty" whatever the seed.
+            if n % 2 == 0 { files["units/\(units[0])/tests/audit/\(spec)/Forced.txt"] = Data([1]) }
             // A path can't be both a file and a folder: drop files that are a prefix folder of another.
             let all = files.keys
             for path in all where all.contains(where: { $0.hasPrefix(path + "/") }) { files[path] = nil }

@@ -108,7 +108,8 @@ struct ReportTests {
             let name = String(format: "r%03d", n)
             let live = (1...5).map { "\($0).1" }
             p.spec(name, body: live.map { "- [\($0)] THE R SHALL \($0)." })
-            let reportCount = rng.int(0...4)
+            // Every second spec has a report, so that at least 55 do whatever the seed.
+            let reportCount = rng.int(n % 2 == 0 ? 1...4 : 0...4)
             var times = Set<Int>()
             while times.count < reportCount { times.insert(rng.int(0...20000)) }
             var newest: (Int, Want)?

@@ -188,6 +188,6 @@ struct ReadOnlyTests {
 
     // clear-clause: evidence#5.1
     // clear-needs: app
-    @Test("evidence#5.1: no program is run in the app", .disabled("NOT RUN: needs app: with CLEARView (App Sandbox) open on a project with a clear-records branch, open the evidence view and every test file, and check in Activity Monitor or `sudo eslogger exec` that CLEARView starts no child process, git included"))
+    @Test("evidence#5.1: no program is run in the app", .disabled("NOT RUN: needs app: with CLEARView open on a project with a clear-records branch that isn't allowed (viewer-window#16.10), open the evidence view and every test file, and check in Activity Monitor or `sudo eslogger exec` that CLEARView starts no program, git included; the reader itself runs no program even in an allowed project"))
     func noProgramInApp() async throws {}
 }

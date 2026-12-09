@@ -151,6 +151,8 @@ struct TagTests {
                     files[path] = TagGenerator.file(&rng, pool: pool, counter: &counter)
                 }
             }
+            // One test of the spec is always tagged, so that at least 110 tagged tests are checked whatever the seed.
+            files["units/\(units[0])/tests/audit/\(spec)/Forced.swift"] = "import Testing\n\n// \(Tag.clause) \(spec)#1.1\n\(Tag.test)forced\")\nfunc forced() {}\n"
             files["units/\(units[0])/tests/unit/UTests.swift"] = TagGenerator.file(&rng, pool: pool, counter: &counter)
             files["units/\(units[0])/tests/audit/\(spec)/notes.md"] = TagGenerator.file(&rng, pool: pool, counter: &counter)
             for (path, text) in files { p.write(path, text) }

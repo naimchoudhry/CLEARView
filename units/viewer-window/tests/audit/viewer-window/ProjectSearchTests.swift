@@ -15,37 +15,37 @@ private let cat = ProjectSearchQuery(text: "cat")
       .disabled("NOT RUN: needs app: the toolbar shows at its right-hand end, left to right: the Dark Mode menu, Zoom Out and Zoom In, Find (magnifying glass, help tag \"Show or hide Find (⌘F)\", acting as Find…), then Edit in Markdown Studio; with a test's file shown (a CLEAR project, Evidence section), Open in Xcode in Edit in Markdown Studio's place; the app's toolbar items come before the window's own"))
 func toolbarItems() {}
 
-// clear-clause: viewer-window#12.11
-@Test("viewer-window#12.11: each window starts on Files, which with Search are all a new model offers")
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: each window starts on Files, which with Search are all a new model offers")
 func psStartsOnFiles() {
     let h = FullHarness()
-    #expect(h.model.sidebarMode == .files, "clause 12.11: expected .files, got \(h.model.sidebarMode)")
-    #expect(h.model.sidebarModes == [.files, .search], "clause 12.11: a new model: expected sidebarModes [.files, .search], got \(h.model.sidebarModes)")
+    #expect(h.model.sidebarMode == .files, "clause 12.12: expected .files, got \(h.model.sidebarMode)")
+    #expect(h.model.sidebarModes == [.files, .search], "clause 12.12: a new model: expected sidebarModes [.files, .search], got \(h.model.sidebarModes)")
     let w = WindowsHarness()
-    #expect(w.windows.modelForNewWindow().sidebarMode == .files, "clause 12.11: expected a new window's model on .files")
+    #expect(w.windows.modelForNewWindow().sidebarMode == .files, "clause 12.12: expected a new window's model on .files")
 }
 
-// clear-clause: viewer-window#12.11
-@Test("viewer-window#12.11: choosing Search leaves the tree, the tabs and the open folders as they were")
+// clear-clause: viewer-window#12.12
+@Test("viewer-window#12.12: choosing Search leaves the tree, the tabs and the open folders as they were")
 func psChooseSearch() async {
     let h = FullHarness()
     await h.openTabs(files: ["a.md", "b.md", "specs/c.md"], ["a.md", "b.md"], current: 0)
     h.model.setFolder("specs", expanded: true)
     let state = h.model.state, tabs = h.model.tabs, folders = h.model.expandedFolders
     h.model.sidebarMode = .search
-    #expect(h.model.sidebarMode == .search, "clause 12.11: expected .search, got \(h.model.sidebarMode)")
-    #expect(h.model.state == state, "clause 12.11: expected the tree unchanged, got \(describe(h.model.state))")
-    #expect(h.model.tabs == tabs, "clause 12.11: expected the tabs unchanged, got \(describe(h.model.tabs))")
-    #expect(h.model.expandedFolders == folders, "clause 12.11: expected folders \(folders), got \(h.model.expandedFolders)")
+    #expect(h.model.sidebarMode == .search, "clause 12.12: expected .search, got \(h.model.sidebarMode)")
+    #expect(h.model.state == state, "clause 12.12: expected the tree unchanged, got \(describe(h.model.state))")
+    #expect(h.model.tabs == tabs, "clause 12.12: expected the tabs unchanged, got \(describe(h.model.tabs))")
+    #expect(h.model.expandedFolders == folders, "clause 12.12: expected folders \(folders), got \(h.model.expandedFolders)")
     h.model.sidebarMode = .files
-    #expect(h.model.sidebarMode == .files, "clause 12.11: expected .files again, got \(h.model.sidebarMode)")
-    #expect(h.model.tabs == tabs && h.model.expandedFolders == folders, "clause 12.11: expected the tabs and folders unchanged after choosing Files")
+    #expect(h.model.sidebarMode == .files, "clause 12.12: expected .files again, got \(h.model.sidebarMode)")
+    #expect(h.model.tabs == tabs && h.model.expandedFolders == folders, "clause 12.12: expected the tabs and folders unchanged after choosing Files")
 }
 
-// clear-clause: viewer-window#12.11
+// clear-clause: viewer-window#12.12
 // clear-needs: app
-@Test("viewer-window#12.11: the sidebar's top is one pill holding a folder symbol (Files), a checkmark in a diamond (Evidence, in a CLEAR project) and a magnifying glass (Search), the chosen one in the accent colour on a grey circle, the others in the primary colour, with help tags",
-      .disabled("NOT RUN: needs app: the sidebar's top shows one pill across the sidebar's width (glass on macOS 26 and later; before macOS 26 the window's material with a hairline edge) with no line under it, holding the folder symbol and the magnifying glass, each in the middle of its half of the pill, as Xcode's navigator bar shows its tools; the folder, chosen at first, is in the accent colour (#D97757, or #E08A6D in dark appearance) on a grey circle, and the magnifying glass is in the primary colour; choose Search: the circle and the accent colour move to the magnifying glass and the folder turns primary; hovering shows the help tags \"Files\" and \"Search\". Then open a CLEAR project (a folder listing clear/rules.md): the pill holds three parts in the order folder, checkmark in a diamond, magnifying glass, each in the middle of its third; choose Evidence: the circle and the accent colour move to the checkmark; hovering it shows the help tag \"Evidence\". Open a folder without clear/rules.md in that window while Evidence is chosen: the pill holds two parts again and Files is chosen"))
+@Test("viewer-window#12.12: the sidebar's top is one pill holding a folder symbol (Files), a checkmark in a diamond (Evidence, in a CLEAR project), a checklist (Tasks, in a CLEAR project) and a magnifying glass (Search), the chosen one in the accent colour on a grey circle, the others in the primary colour, with help tags",
+      .disabled("NOT RUN: needs app: the sidebar's top shows one pill across the sidebar's width (glass on macOS 26 and later; before macOS 26 the window's material with a hairline edge) with no line under it, holding the folder symbol and the magnifying glass, each in the middle of its half of the pill, as Xcode's navigator bar shows its tools; the folder, chosen at first, is in the accent colour (#D97757, or #E08A6D in dark appearance) on a grey circle, and the magnifying glass is in the primary colour; choose Search: the circle and the accent colour move to the magnifying glass and the folder turns primary; hovering shows the help tags \"Files\" and \"Search\". Then open a CLEAR project (a folder listing clear/rules.md): the pill holds four parts in the order folder, checkmark in a diamond, checklist, magnifying glass, each in the middle of its quarter; choose Evidence: the circle and the accent colour move to the checkmark; hovering it shows the help tag \"Evidence\"; choose Tasks: they move to the checklist, whose help tag is \"Tasks\". Open a folder without clear/rules.md in that window while Evidence or Tasks is chosen: the pill holds two parts again and Files is chosen"))
 func psControlLook() {}
 
 // clear-clause: viewer-window#12.2
@@ -454,10 +454,10 @@ func psSummaryProperty() async {
       .disabled("NOT RUN: needs app: a result's file row shows its name, its folder's path and how many matches it holds; under it each line shows its number and its text with each match highlighted; \"Invalid regular expression\" shows in red in place of the summary"))
 func psResultLook() {}
 
-// clear-clause: viewer-window#12.11
+// clear-clause: viewer-window#12.12
 // clear-needs: app
-@Test("viewer-window#12.11: for accessibility the sidebar's section buttons are named Files, Evidence (in a CLEAR project) and Search, and the chosen one is marked selected",
-      .disabled("NOT RUN: needs app: inspect the sidebar's top control with VoiceOver or Accessibility Inspector: the folder button is named \"Files\", the checkmark-in-a-diamond button (in a CLEAR project) \"Evidence\" and the magnifying-glass button \"Search\"; the chosen one is reported selected and the others not; choosing the other with a press moves the selected state to it; each button's help tag is its name"))
+@Test("viewer-window#12.12: for accessibility the sidebar's section buttons are named Files, Evidence and Tasks (in a CLEAR project) and Search, and the chosen one is marked selected",
+      .disabled("NOT RUN: needs app: inspect the sidebar's top control with VoiceOver or Accessibility Inspector: the folder button is named \"Files\", the checkmark-in-a-diamond button (in a CLEAR project) \"Evidence\", the checklist button (in a CLEAR project) \"Tasks\" and the magnifying-glass button \"Search\"; the chosen one is reported selected and the others not; choosing the other with a press moves the selected state to it; each button's help tag is its name"))
 func psSectionControlAccessibility() {}
 
 // clear-clause: viewer-window#12.5

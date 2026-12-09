@@ -166,6 +166,11 @@ struct EvidenceFileTests {
                 let body = (0..<count).map { _ in rng.chance(50) ? rng.pick(names) : rng.pick(junk) }.joined(separator: separator)
                 targets["units/\(unit)/tests/audit/\(specName)/T\(k).swift"] = body
             }
+            // Every fourth spec has a candidate whose name its first target holds, so that at least 27 targets have uses whatever the seed.
+            if n % 4 == 0 {
+                candidates["units/\(unit)/tests/audit/oracles/Forced.swift"] = "struct Forced\(n) {}\n"
+                targets["units/\(unit)/tests/audit/\(specName)/T0.swift"] = (targets["units/\(unit)/tests/audit/\(specName)/T0.swift"] ?? "") + "\nForced\(n)\n"
+            }
             let everything = candidates.merging(decoys) { $1 }.merging(targets) { $1 }
             for (path, text) in everything { p.write(path, text) }
             for (path, text) in targets {
