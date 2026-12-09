@@ -1,0 +1,17 @@
+{
+  "spec": "viewer-window",
+  "clause": "16.5",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-09T15:54:25Z",
+  "note": "Checked by hand in the installed app, 1.4.1 (9)",
+  "key": "clause-b65704f7182e",
+  "build": "1.4.1 (9)",
+  "files": [
+    "units/viewer-window/src/ViewerModel+Evidence.swift",
+    "units/viewer-window/src/ViewerModel+OpenedTree.swift",
+    "units/viewer-window/src/ViewerModel+Tasks.swift",
+    "units/viewer-window/src/ViewerTasksList.swift"
+  ],
+  "head": "66d9678e84aab8051093f01a21c86c7b8b756daa"
+}
