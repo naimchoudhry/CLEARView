@@ -1,0 +1,10 @@
+{
+  "spec": "markdown-view",
+  "clause": "4.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-09T07:49:53Z",
+  "note": "Checked by hand in the running app",
+  "key": "b8e3938d76a1-ca3e0a32f7ba-dc93e61be7c6-36f15c32128f",
+  "head": "b863d03c88e0e5ec4349292b061b5dfc4fa4e458"
+}
