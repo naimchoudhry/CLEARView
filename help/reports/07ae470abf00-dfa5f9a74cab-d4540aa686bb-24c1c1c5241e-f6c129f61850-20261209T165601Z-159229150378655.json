@@ -1,0 +1,159 @@
+{
+  "spec": "help",
+  "tier": 3,
+  "clear": "0.4",
+  "command": "0.4.0",
+  "run": "20261209T165601Z-159229150378655",
+  "written_at": "2026-12-09T16:56:02Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "a6d7fbf057ad795032597fccdcdbfa22a46e9b0f",
+  "fingerprints": {
+    "spec": "07ae470abf00",
+    "contract": "dfa5f9a74cab",
+    "evidence": "d4540aa686bb",
+    "units": "24c1c1c5241e",
+    "environment": "f6c129f61850"
+  },
+  "seed": 159229150378655,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 4,
+      "notes": "needs app"
+    },
+    {
+      "id": "1.2",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 4,
+      "notes": "needs app"
+    },
+    {
+      "id": "1.3",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 3,
+      "notes": "needs app"
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)"
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)"
+    },
+    {
+      "id": "2.3",
+      "result": "NOT RUN",
+      "tests": 5,
+      "lines": 4,
+      "notes": "needs app"
+    },
+    {
+      "id": "2.4",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 2,
+      "notes": "needs app"
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.6",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 2,
+      "notes": "needs app"
+    },
+    {
+      "id": "2.7",
+      "result": "NOT RUN",
+      "tests": 5,
+      "lines": 4,
+      "notes": "needs app"
+    },
+    {
+      "id": "2.9",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)"
+    },
+    {
+      "id": "3.2",
+      "result": "NOT RUN",
+      "tests": 18,
+      "lines": 6,
+      "notes": "needs app"
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)"
+    },
+    {
+      "id": "4.1",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 2,
+      "notes": "needs app"
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.11",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "CV-11.md",
+    "CV-12.md",
+    "CV-13.md",
+    "CV-14.md",
+    "CV-15.md",
+    "CV-5-2.md",
+    "CV-5-4.md",
+    "CV-5.md",
+    "CV-6.md",
+    "CV-7.md",
+    "CV-8.md",
+    "CV-9.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d79",
+  "release": "blocked until 1.1, 1.2, 1.3, 2.3, 2.4, 2.6, 2.7, 3.2, 4.1 pass where their needs are met, or a person checks them by hand"
+}
