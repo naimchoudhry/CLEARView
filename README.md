@@ -14,10 +14,11 @@
 
 ## Demo
 
-https://github.com/user-attachments/assets/1b691da6-d5ca-40a0-af15-f22769963044
+https://github.com/user-attachments/assets/e063a859-73b1-4c07-aab9-50883c558038
 
-A 36-second tour: folder pages, a spec with its front matter panel, find in a tab, a second tab, searching the project,
-zoom and Dark Mode, then a file updating by itself when another app changes it. ([MP4, 2.4 MB](docs/videos/demo.mp4))
+A 52-second tour: folder pages, a spec with its front matter panel, find in a tab, a clause's evidence and its test,
+the Tasks list and a hand check's confirmation sheet, a second tab, searching the project, zoom and Dark Mode, then a
+file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/demo.mp4))
 
 ## What's new
 
