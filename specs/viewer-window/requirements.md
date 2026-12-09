@@ -1484,27 +1484,7 @@ command, to copy and run elsewhere. Examples use the model made by
 `makeModel(scanner:reader:watcher:editor:searcher:revealer:evidence:clear:xcode:)`, its evidence reader and its clear
 runner under the test's control.
 
-- [16.1] WHILE the sidebar shows Tasks, THE Viewer SHALL show the opened project's remaining tasks list (evidence#6.1)
-  in a section for each kind that has tasks, each under its title with its count, in this order: "Gate 1" (gate1),
-  "Gate 2" (gate2), "Hand checks" (handcheck), "To sign" (process), "Reports" (report), "Findings" (findings),
-  "Backlog" (backlog), then "Other", for every kind the Viewer doesn't know; each section's tasks in the list's
-  order. A list with no tasks SHALL show "Nothing is outstanding" in place of the sections. While the list is read
-  for the first time, the sidebar SHALL show "Reading the list…" with a progress indicator; when it can't be read,
-  why, with a Refresh button (16.9); and when there is none, under 16.3's line, "Refresh to list what remains to be
-  done" in the secondary colour.
-  - Example: `taskGroups` of a list holding, in order, the tasks h1 (handcheck), g1 (gate1), r1 (report), h2
-    (handcheck) and l1 (of the kind "lint") → "Gate 1" with [g1], "Hand checks" with [h1, h2], "Reports" with [r1],
-    then "Other" with [l1]; of a list holding no tasks → no sections.
-  - Example: with an evidence reader giving that list, and a folder open whose tree lists `clear/rules.md`: setting
-    `sidebarMode` to `.tasks` → `tasks` is `.read` with that list. A reader giving no list → `tasks` is `.noList`;
-    one that throws `.unreadable("Permission denied")` → `.failed`, with a message holding "Permission denied".
-  - Example: in the running app, with a demo CLEAR project whose list holds two Gate 1 tasks, a process delta to
-    sign and a report, choosing Tasks shows the title Gate 1 with 2 and its two tasks, To sign with 1 and its task,
-    then Reports with 1 and its task; with a list holding no tasks, it shows "Nothing is outstanding". (Checked by
-    hand in the running app.)
-  - Decided: 2026-12-09. The owner asked (2026-12-09) for a section for each kind, in place of the groups "Needs
-    you" and "Needs an agent", so that each row names only what its task is about (16.2). The person's kinds come
-    first, as `clear todo` lists them.
+- [16.1] SUPERSEDED by 16.14 on 2026-12-09 (delta CV-14)
 
 - [16.2] THE Tasks list SHALL show each task as a row holding its kind's symbol, its title, under it its `why` in
   the secondary colour, and, when it has a command, the command on one line in a monospaced font, cut in the middle
@@ -1521,23 +1501,7 @@ runner under the test's control.
     in grey under it, and its command under that, cut in the middle when the sidebar is narrow, with the whole
     command in its help tag. (Checked by hand in the running app.)
 
-- [16.3] THE Tasks list SHALL show above its sections one line saying how current the list is (evidence#6.2), with a
-  Refresh button at its end (16.9), an arrow going round with the help tag "Refresh the list with clear/bin/clear
-  todo": "Up to date" in the secondary colour, with the help tag "Written by clear/bin/clear todo at <written_at>";
-  "Out of date" in orange, with the help tag "Files or branches have changed since clear/bin/clear todo wrote this
-  list at <written_at>. Refresh to bring it up to date."; or, with no list, "No list yet" in the secondary colour,
-  with the help tag "Refresh to write the list with clear/bin/clear todo". While the list is being refreshed (16.9),
-  the line SHALL say "Updating…" in the secondary colour, with the help tag "Bringing the list up to date with
-  clear/bin/clear todo", and a small progress indicator in place of the button.
-  - Must not: be a row of the list: the line can't be selected or shown, and the arrow keys (16.7) pass over it.
-  - Example: `tasksListNote` of a list written at "2026-12-08T21:04:05Z" that isn't out of date → "Up to date",
-    `.quiet`, help "Written by clear/bin/clear todo at 2026-12-08T21:04:05Z"; of the same list out of date → "Out of
-    date", `.warning`, help "Files or branches have changed since clear/bin/clear todo wrote this list at
-    2026-12-08T21:04:05Z. Refresh to bring it up to date."; of nil → "No list yet", `.quiet`, help "Refresh to write
-    the list with clear/bin/clear todo".
-  - Example: in the running app, after a spec of a demo CLEAR project that isn't allowed (16.10) is edited in
-    another app, coming back to the window shows "Out of date" in orange, with the Refresh button. (Checked by hand
-    in the running app.)
+- [16.3] SUPERSEDED by 16.15 on 2026-12-09 (delta CV-14)
 
 - [16.4] WHEN the user clicks a task's copy button, or chooses Copy Command from its shortcut menu, THE Viewer SHALL
   put the task's command on the general pasteboard as plain text, in place of what it held. After a click, the
@@ -1575,27 +1539,7 @@ runner under the test's control.
     task its delta, which names its clauses, and a process delta's task the delta. The fields a task holds say which
     (PROC-9), so that a kind the app doesn't know still shows what it names.
 
-- [16.6] WHEN the sidebar's Tasks section is chosen, WHEN a CLEAR project is opened in a window whose sidebar shows
-  Tasks, and WHEN the window becomes the key window while the sidebar shows Tasks, THE Viewer SHALL read the list
-  (evidence, Requirement 6), showing what it read last until then; and when the list it reads then is out of date,
-  or there is none, and the project is allowed (16.10), it SHALL refresh the list (16.9), unless a refresh already
-  runs or waits (16.13). WHILE the sidebar shows Tasks, THE Viewer SHALL watch the project's `clear/todo.json`
-  (project-files, Requirement 6) and read the list again WHEN the watcher reports that it changed, without
-  refreshing it.
-  - Must not: watch `clear/todo.json`, read the list or refresh it while the sidebar shows another section; refresh
-    the list of a project that isn't allowed but for a click (16.9); refresh it after a reading that follows a
-    refresh (16.9) or a report of the watcher, whatever that reading gives.
-  - Example: with a reader that counts its readings of the list, in the folder `/tmp/P`, whose tree lists
-    `clear/rules.md`: setting `sidebarMode` to `.tasks` → 1 reading, and the model watches `/tmp/P/clear/todo.json`;
-    `windowDidBecomeKey()` → 2; the watcher reports that file → 3; setting `sidebarMode` to `.files` → the model no
-    longer watches it, and `windowDidBecomeKey()` → still 3.
-  - Example: with a reader whose list is out of date, and a clear runner that allows `/tmp/P` and counts its runs:
-    setting `sidebarMode` to `.tasks` → the runner ran ["todo"] in `/tmp/P` once, and the list was read again after
-    it; the watcher then reporting `clear/todo.json` → no other run. With a list that isn't out of date, or a runner
-    that doesn't allow `/tmp/P` → no run.
-  - Example: in the running app, with Tasks shown for an allowed demo CLEAR project, recording in Terminal an
-    approval that the list asks for, then coming back to the window, shows "Updating…" and then the list without
-    that task, within 5 seconds. (Checked by hand in the running app.)
+- [16.6] SUPERSEDED by 16.16 on 2026-12-09 (delta CV-14)
 
 - [16.7] WHEN the user clicks in the Tasks list, THE list SHALL take keyboard focus wherever it was, and then Up and
   Down SHALL select the task above or below, passing over the headings and lines that aren't tasks, without showing
@@ -1756,3 +1700,108 @@ runner under the test's control.
     shows the task "Running…", then the list without it, within 5 seconds. Run… on a report shows it "Running…"
     until the report is written; Stop then ends the run and shows the task as it was. (Checked by hand in the
     running app.)
+
+- [16.14] WHILE the sidebar shows Tasks, THE Viewer SHALL show the opened project's remaining tasks list
+  (evidence#6.1) in a section for each kind that has tasks, each under its title with its count, in this order:
+  "Gate 1" (gate1), "Gate 2" (gate2), "Hand checks" (handcheck), "To sign" (process), "Reports" (report), "Findings"
+  (findings), "Backlog" (backlog), then "Other", for every kind the Viewer doesn't know; each section's tasks in the
+  list's order. A list with no tasks SHALL show "Nothing is outstanding" in place of the sections. While the list is
+  read for the first time, the sidebar SHALL show "Reading the list…" with a progress indicator; when it can't be
+  read, why, with a Refresh button (16.9); when there is none, under 16.15's line, "Refresh to list what remains to
+  be done" in the secondary colour; and when the opened folder holds no git repository (evidence#6.4), under 16.15's
+  line, "Open a git clone of the project to list what remains to be done" in the secondary colour, and no list.
+  - Example: `taskGroups` of a list holding, in order, the tasks h1 (handcheck), g1 (gate1), r1 (report), h2
+    (handcheck) and l1 (of the kind "lint") → "Gate 1" with [g1], "Hand checks" with [h1, h2], "Reports" with [r1],
+    then "Other" with [l1]; of a list holding no tasks → no sections.
+  - Example: with an evidence reader giving that list, and a folder open whose tree lists `clear/rules.md`: setting
+    `sidebarMode` to `.tasks` → `tasks` is `.read` with that list. A reader giving no list → `tasks` is `.noList`;
+    one that throws `.unreadable("Permission denied")` → `.failed`, with a message holding "Permission denied"; one
+    that says the folder holds no git repository → `.noRepository`, whatever list it would give.
+  - Example: in the running app, with a demo CLEAR project whose list holds two Gate 1 tasks, a process delta to
+    sign and a report, choosing Tasks shows the title Gate 1 with 2 and its two tasks, To sign with 1 and its task,
+    then Reports with 1 and its task; with a list holding no tasks, it shows "Nothing is outstanding"; in a copy of
+    the project with no `.git`, it shows "Open a git clone of the project to list what remains to be done" and no
+    list, whatever its `clear/todo.json` holds. (Checked by hand in the running app.)
+  - Decided: 2026-12-09. The owner asked (2026-12-09) for a section for each kind, in place of the groups "Needs
+    you" and "Needs an agent", so that each row names only what its task is about (16.2). The person's kinds come
+    first, as `clear todo` lists them. 2026-12-09 (delta CV-14): in a folder with no `.git`, such as a project
+    downloaded from GitHub as a ZIP, `clear/bin/clear` can neither bring the list up to date nor carry out a task
+    (16.16), so the Viewer shows no list there, and says what would make one.
+
+- [16.15] THE Tasks list SHALL show above its sections one line saying how current the list is (evidence#6.2), with
+  a Refresh button at its end (16.9), an arrow going round with the help tag "Refresh the list with clear/bin/clear
+  todo": "Up to date" in the secondary colour, with the help tag "Written by clear/bin/clear todo at <written_at>";
+  "Out of date" in orange, with the help tag "Files or branches have changed since clear/bin/clear todo wrote this
+  list at <written_at>. Refresh to bring it up to date."; or, with no list, "No list yet" in the secondary colour,
+  with the help tag "Refresh to write the list with clear/bin/clear todo". While the list is being refreshed (16.9),
+  the line SHALL say "Updating…" in the secondary colour, with the help tag "Bringing the list up to date with
+  clear/bin/clear todo", and a small progress indicator in place of the button. WHEN the opened folder holds no git
+  repository (evidence#6.4), the line SHALL say "No git repository" in the secondary colour, with the help tag "The
+  opened folder holds no .git, so clear/bin/clear can't list what remains to be done", and no Refresh button.
+  - Must not: be a row of the list: the line can't be selected or shown, and the arrow keys (16.7) pass over it.
+  - Example: `tasksListNote` of a list written at "2026-12-08T21:04:05Z" that isn't out of date → "Up to date",
+    `.quiet`, help "Written by clear/bin/clear todo at 2026-12-08T21:04:05Z"; of the same list out of date → "Out of
+    date", `.warning`, help "Files or branches have changed since clear/bin/clear todo wrote this list at
+    2026-12-08T21:04:05Z. Refresh to bring it up to date."; of nil → "No list yet", `.quiet`, help "Refresh to write
+    the list with clear/bin/clear todo".
+  - Example: in the running app, after a spec of a demo CLEAR project that isn't allowed (16.10) is edited in
+    another app, coming back to the window shows "Out of date" in orange, with the Refresh button; in a copy of the
+    project with no `.git`, the line says "No git repository" in grey, with that help tag and no Refresh button.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-09 (delta CV-14). With no `.git`, `clear/bin/clear` can't run (16.16), so a Refresh button
+    would only show its error; the line says why instead, in the words of the Evidence list's line (15.15).
+
+- [16.16] WHEN the sidebar's Tasks section is chosen, WHEN a CLEAR project is opened in a window whose sidebar shows
+  Tasks, and WHEN the window becomes the key window while the sidebar shows Tasks, THE Viewer SHALL ask the evidence
+  reader whether the opened folder holds a git repository (evidence#6.4) and, when it does, read the list (evidence,
+  Requirement 6), showing what it read last until then; and when the list it reads then is out of date, or there is
+  none, and the project is allowed (16.10), it SHALL refresh the list (16.9), unless a refresh already runs or waits
+  (16.13), or, since the folder was opened in the window, a refresh has ended with 16.9's alert and none has
+  succeeded after it. WHILE the sidebar shows Tasks, THE Viewer SHALL watch the project's `clear/todo.json`
+  (project-files, Requirement 6) and, WHEN the watcher reports that it changed, ask and read the list again in the
+  same way, without refreshing it. WHEN the reader says that the opened folder holds no git repository, THE Viewer
+  SHALL stop what runs, with no alert, and drop what waits and any question 16.10 asks, as when another folder
+  opens (16.13).
+  - Must not: watch `clear/todo.json`, read the list or refresh it while the sidebar shows another section; refresh
+    the list of a project that isn't allowed but for a click (16.9); refresh it after a reading that follows a
+    refresh (16.9) or a report of the watcher, whatever that reading gives; once a refresh has ended with 16.9's
+    alert, refresh it but for a click (16.9) or an action (16.13), until a refresh succeeds or a folder is opened in
+    the window; in a folder that the evidence reader last said holds no git repository, read the list, run
+    anything, even for a click (16.9) or an action (16.13), or ask 16.10's question.
+  - Example: with a reader that counts its readings of the list, in the folder `/tmp/P`, whose tree lists
+    `clear/rules.md`: setting `sidebarMode` to `.tasks` → 1 reading, and the model watches `/tmp/P/clear/todo.json`;
+    `windowDidBecomeKey()` → 2; the watcher reports that file → 3; setting `sidebarMode` to `.files` → the model no
+    longer watches it, and `windowDidBecomeKey()` → still 3.
+  - Example: with a reader whose list is out of date, and a clear runner that allows `/tmp/P` and counts its runs:
+    setting `sidebarMode` to `.tasks` → the runner ran ["todo"] in `/tmp/P` once, and the list was read again after
+    it; the watcher then reporting `clear/todo.json` → no other run. With a list that isn't out of date, or a runner
+    that doesn't allow `/tmp/P` → no run.
+  - Example: with a reader that gives no list, and a runner that allows `/tmp/P` and whose ["todo"] exits with 1:
+    setting `sidebarMode` to `.tasks` → the runner ran ["todo"] once, and `alert` is titled "Couldn't refresh the
+    Tasks list"; then, three times, setting `alert` to nil and calling `windowDidBecomeKey()` → still once, and no
+    alert; `refreshTasks()` → twice, with the alert again. With ["todo"] then exiting with 0, and the reader giving
+    a list that is out of date: `refreshTasks()` → three times; `windowDidBecomeKey()` → four times.
+  - Example: with a reader that says `/tmp/P` holds no git repository, and a runner that allows `/tmp/P`: setting
+    `sidebarMode` to `.tasks`, then `windowDidBecomeKey()` → `tasks` is `.noRepository`, the list was read 0 times,
+    nothing ran, and `clearPermissionQuestion` is nil; the same with a runner that doesn't allow `/tmp/P`. Then
+    `refreshTasks()`, or `perform` of a task's action → still nothing ran, and `clearPermissionQuestion` is nil.
+  - Example: with a reader that says `/tmp/P` holds a git repository, and a runner that doesn't allow `/tmp/P`:
+    setting `sidebarMode` to `.tasks`, then `refreshTasks()` → `clearPermissionQuestion` is "P"; the reader then
+    saying that it holds none, and `windowDidBecomeKey()` → `clearPermissionQuestion` is nil, and
+    `answerClearPermissionQuestion(allow: true)` → nothing ran. With a runner that allows `/tmp/P` and holds its
+    runs, a `refreshTasks()` that runs and an action that waits after it: the reader saying that `/tmp/P` holds
+    none, and `windowDidBecomeKey()` → the run is stopped, with no alert, and the action never runs.
+  - Example: in the running app, with Tasks shown for an allowed demo CLEAR project, recording in Terminal an
+    approval that the list asks for, then coming back to the window, shows "Updating…" and then the list without
+    that task, within 5 seconds. (Checked by hand in the running app.)
+  - Example: in the running app, in an allowed clone of a demo CLEAR project whose `clear/bin/clear` was made not
+    executable (`chmod -x`), choosing Tasks shows the alert "Couldn't refresh the Tasks list" once: after OK it
+    doesn't come back, coming back to the window runs nothing, and clicking Refresh shows it again. (Checked by hand
+    in the running app.)
+  - Decided: 2026-12-09 (delta CV-14). On another Mac, a project downloaded from GitHub as a ZIP, with no `.git`,
+    showed the alert again each time it was closed: its `clear/bin/clear` stops at once there, as it first asks git
+    for the repository's top folder, and closing the alert made the window key, which refreshed the list again. A
+    refresh that ends with the alert now waits for a click, whatever made it fail, and a folder with no git
+    repository runs nothing (16.14, 16.15). The backward check found (2026-12-09) that a question 16.10 asked before
+    a folder lost its `.git` stayed open, with only an untested check keeping its Allow from running; a folder found
+    to hold none now stops what runs and drops what waits and its question, as another folder does (16.13).

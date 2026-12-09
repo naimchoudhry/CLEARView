@@ -164,21 +164,23 @@ nonisolated public enum ViewerEvidence: Hashable, Sendable {
     case failed(ViewerMessage)
 }
 
-/// What the sidebar's Tasks section shows (viewer-window#16.1).
+/// What the sidebar's Tasks section shows (viewer-window#16.14).
 nonisolated public enum ViewerTasks: Hashable, Sendable {
     /// Not read since the folder was opened.
     case notRead
     /// Being read for the first time.
     case reading
-    /// The project holds no `clear/todo.json` (viewer-window#16.3).
+    /// The project holds no `clear/todo.json` (viewer-window#16.15).
     case noList
-    /// The list read last, which stays while the list is read again (viewer-window#16.6).
+    /// The opened folder holds no git repository, so the list isn't read (viewer-window#16.14, #16.16).
+    case noRepository
+    /// The list read last, which stays while the list is read again (viewer-window#16.16).
     case read(EvidenceTaskList)
     /// Why the list couldn't be read.
     case failed(ViewerMessage)
 }
 
-/// A section of the Tasks list: its kind's title and its tasks, in the list's order (viewer-window#16.1).
+/// A section of the Tasks list: its kind's title and its tasks, in the list's order (viewer-window#16.14).
 nonisolated public struct ViewerTaskGroup: Hashable, Sendable, Identifiable {
     public var id: String { title }
     /// Its kind's title, such as "Gate 1", "Hand checks" or "Other".
@@ -221,7 +223,7 @@ nonisolated public enum ViewerEvidenceRow: Hashable, Sendable {
 }
 
 /// How the Evidence list shows a state, on a row or above its specs, and the Tasks list how current it is: its words,
-/// its help tag and its colour (viewer-window#15.2–15.4, #15.15, #16.3).
+/// its help tag and its colour (viewer-window#15.2–15.4, #15.15, #16.15).
 nonisolated public struct ViewerEvidenceLabel: Hashable, Sendable {
     public let text: String
     public let help: String
@@ -234,7 +236,7 @@ nonisolated public struct ViewerEvidenceLabel: Hashable, Sendable {
     }
 }
 
-/// A label's colour (viewer-window#15.2–15.4, #15.15, #16.3).
+/// A label's colour (viewer-window#15.2–15.4, #15.15, #16.15).
 nonisolated public enum ViewerEvidenceTone: Hashable, Sendable {
     /// Green.
     case good
@@ -385,7 +387,7 @@ public protocol ViewerModeling: AnyObject, Observable {
     // The sidebar and the project search (viewer-window, Requirement 12).
 
     /// Which section the sidebar shows; the sidebar's control sets it. Choosing Evidence reads the evidence index
-    /// again, and choosing Tasks the remaining tasks list (viewer-window#12.12, #15.11, #16.6).
+    /// again, and choosing Tasks the remaining tasks list (viewer-window#12.12, #15.11, #16.16).
     var sidebarMode: ViewerSidebarMode { get set }
     /// The sections the sidebar's control offers, in order: Evidence and Tasks only while the opened folder's tree
     /// lists `clear/rules.md` (viewer-window#12.12).
@@ -428,12 +430,12 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// The window became the key window: reads the evidence index again while the sidebar shows Evidence, and the
     /// remaining tasks list while it shows Tasks, refreshing it when it is out of date and the project is allowed.
     /// The task finishes once it has been read, and refreshed and read again if it was, or at once when nothing is
-    /// read (viewer-window#15.11, #16.6).
+    /// read (viewer-window#15.11, #16.16).
     @discardableResult func windowDidBecomeKey() -> Task<Void, Never>
 
     // The sidebar's Tasks section, in a CLEAR project (viewer-window, Requirement 16).
 
-    /// What the Tasks section shows (viewer-window#16.1).
+    /// What the Tasks section shows (viewer-window#16.14).
     var tasks: ViewerTasks { get }
     /// A click on a task, or Return on the selected one, which shows what it is about in the current tab. The task
     /// finishes once its file has been read and, for a clause, the tab's find bar has searched it
@@ -444,7 +446,7 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// A double-click on a task, whose first click showed it in the current tab (`showTask`): that tab shows again
     /// what it showed before, and the task opens in a new tab (viewer-window#10.4, #16.5).
     @discardableResult func openTaskInNewTabFromDoubleClick(_ task: EvidenceTask) -> Task<Void, Never>
-    /// Whether a refresh of the list runs or waits for its turn (viewer-window#16.3, #16.9, #16.13).
+    /// Whether a refresh of the list runs or waits for its turn (viewer-window#16.9, #16.13, #16.15).
     var isRefreshingTasks: Bool { get }
     /// The id of the task whose action runs, or nil (viewer-window#16.13).
     var runningTask: EvidenceTask.ID? { get }
@@ -570,7 +572,7 @@ public protocol ViewerWindowEntryPoint {
     /// with `editor` (viewer-window, Requirement 8), searches the project with `searcher` (viewer-window,
     /// Requirement 12), shows files and folders in Finder with `revealer` (viewer-window#5.13), reads a CLEAR
     /// project's evidence and remaining tasks list with `evidence` (viewer-window, Requirements 15 and 16), runs its
-    /// `clear/bin/clear` with `clear` (viewer-window#16.6, #16.8–#16.13) and opens evidence files in Xcode with
+    /// `clear/bin/clear` with `clear` (viewer-window#16.8–#16.13, #16.16) and opens evidence files in Xcode with
     /// `xcode` (viewer-window#15.9).
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
@@ -647,7 +649,7 @@ public protocol ViewerWindowEntryPoint {
     /// (viewer-window#15.15).
     static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel?
     /// The Tasks list's sections, one for each kind with tasks, in their order, each holding its tasks in the list's
-    /// order (viewer-window#16.1).
+    /// order (viewer-window#16.14).
     static func taskGroups(_ list: EvidenceTaskList) -> [ViewerTaskGroup]
     /// The symbol a task's row shows for its kind (viewer-window#16.2).
     static func taskSymbol(_ kind: EvidenceTaskKind) -> String
@@ -655,7 +657,7 @@ public protocol ViewerWindowEntryPoint {
     /// (viewer-window#16.2).
     static func taskTitle(_ task: EvidenceTask) -> String
     /// The line above the Tasks list's groups saying how current the list is, or, for nil, that there is no list yet
-    /// (viewer-window#16.3).
+    /// (viewer-window#16.15).
     static func tasksListNote(_ list: EvidenceTaskList?) -> ViewerEvidenceLabel
     /// An action's button and menu item title, such as "Approve…", or nil for an action of a kind the Viewer doesn't
     /// know (viewer-window#16.11).

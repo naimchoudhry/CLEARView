@@ -285,6 +285,16 @@ what it read. The reader only reads the file: it works out no task.
   - Decided: 2026-12-08 (delta CV-12). Each project holds its own copy of `clear`, so the list says how to carry
     out each task, and the app runs what it says (Requirement 7), not a command line of its own.
 
+- [6.4] WHEN asked whether a folder holds a git repository, THE Evidence_Reader SHALL say that it does when the
+  folder holds `.git`, as a folder or as a file (a linked worktree's, 2.1), and that it doesn't when it holds no
+  `.git`.
+  - Must not: look for `.git` anywhere but in the folder itself, such as in a folder around it.
+  - Example: a folder holding a `.git` folder → it holds one; a linked worktree made with `git worktree add`, whose
+    `.git` is a file → it holds one; a folder holding no `.git` → it doesn't, even inside a folder that holds one.
+  - Decided: 2026-12-09 (delta CV-14). A project downloaded from GitHub as a ZIP holds no `.git`, and there
+    `clear/bin/clear` stops at once, as it first asks git for the repository's top folder. The viewer asks before it
+    reads the list or runs anything (viewer-window#16.16), as 2.1 looks for `.git` before reading records.
+
 ### Requirement 7: Running clear
 
 The viewer can bring the list up to date, and carry out a task the person checks off, by running the project's own

@@ -358,6 +358,9 @@ nonisolated public protocol EvidenceReading: Sendable {
     /// The remaining tasks list of the CLEAR project at `folder`, and whether it is out of date, or nil when the
     /// project holds no `clear/todo.json` (evidence, Requirement 6).
     func tasks(of folder: URL) async throws(EvidenceError) -> EvidenceTaskList?
+    /// Whether `folder` holds `.git`, as a folder or as a file: where it doesn't, `clear/bin/clear` can't run
+    /// (evidence#6.4).
+    func holdsRepository(_ folder: URL) async -> Bool
 }
 
 /// Runs a CLEAR project's own `clear/bin/clear`, only in the folders the person allows. It is the only part of
