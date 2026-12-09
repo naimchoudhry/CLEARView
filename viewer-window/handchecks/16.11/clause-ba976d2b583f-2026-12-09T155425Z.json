@@ -1,0 +1,16 @@
+{
+  "spec": "viewer-window",
+  "clause": "16.11",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-09T15:54:25Z",
+  "note": "Checked by hand in the installed app, 1.4.1 (9)",
+  "key": "clause-ba976d2b583f",
+  "build": "1.4.1 (9)",
+  "files": [
+    "units/viewer-window/src/ViewerModel+RunningClear.swift",
+    "units/viewer-window/src/ViewerTasksList.swift",
+    "units/viewer-window/src/ViewerWindowUnit.swift"
+  ],
+  "head": "66d9678e84aab8051093f01a21c86c7b8b756daa"
+}
