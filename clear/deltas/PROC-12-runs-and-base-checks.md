@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-12
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-09
 ---
 Why: Markdown Studio's PROC-9, written on 9 December 2026 to take CLEAR 0.3 and 0.4 there, ported its command from
 CLEARView's. It added three of CLEAR 0.3's rules that CLEARView's command never kept, and fixed two faults that
