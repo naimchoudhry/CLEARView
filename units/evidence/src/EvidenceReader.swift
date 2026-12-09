@@ -7,6 +7,7 @@
 // clear-implements: evidence#4.1
 // clear-implements: evidence#5.1
 // clear-implements: evidence#6.1
+// clear-implements: evidence#6.4
 import EvidenceContract
 import Foundation
 
@@ -26,6 +27,16 @@ nonisolated struct EvidenceReader: EvidenceReading {
 
     @concurrent private static func tasksOffTheMainActor(_ url: URL) async throws(EvidenceError) -> EvidenceTaskList? {
         try TasksList.read(in: ProjectFolder(url: url))
+    }
+
+    func holdsRepository(_ folder: URL) async -> Bool {
+        await Self.holdsRepositoryOffTheMainActor(folder)
+    }
+
+    /// Looks for `.git` in the folder itself only, as `GitRepository.commonDirectory(in:)` does before reading records
+    /// (evidence#2.1, #6.4); what it names isn't read.
+    @concurrent private static func holdsRepositoryOffTheMainActor(_ url: URL) async -> Bool {
+        FileManager.default.fileExists(atPath: url.appending(path: ".git").path(percentEncoded: false))
     }
 
     @concurrent private static func indexOffTheMainActor(_ url: URL) async throws(EvidenceError) -> EvidenceIndex {

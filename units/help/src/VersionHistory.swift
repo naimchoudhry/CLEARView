@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.9
+// clear-implements: help#4.10
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,11 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.4.1 — December 2026
+
+    - **Tasks in a folder with no git repository:** In a folder with no `.git`, such as a project downloaded from GitHub as a ZIP, the Tasks list now says No git repository, and CLEARView runs nothing there, as `clear/bin/clear` needs a git clone of the project. Before, it ran `clear/bin/clear`, which stopped with an error.
+    - **A failed refresh shows its alert once:** When the Tasks list can't be brought up to date, an alert says why, once: the list then waits for a click on Refresh before it tries again. Before, closing the alert brought the list up to date again, so the same alert came back each time.
+
     ## 1.4 — December 2026
 
     - **Tasks, in a CLEAR project:** A new sidebar section, between Evidence and Search, lists what remains to be done, as the project's `clear/bin/clear todo` writes it, grouped by kind: Gate 1, Gate 2, Hand checks and To sign, waiting on you, then Reports, Findings and Backlog, waiting on an agent. Each task names what it's about, says why it's outstanding and shows the command that clears it, with a button to copy it that shows a checkmark once it has, and a click shows the clause or file it's about. A line at the top says whether the list is up to date, with a Refresh button.

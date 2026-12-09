@@ -69,13 +69,13 @@
 // clear-implements: viewer-window#15.16
 // clear-implements: viewer-window#15.17
 // clear-implements: viewer-window#15.18
-// clear-implements: viewer-window#16.1
 // clear-implements: viewer-window#16.5
-// clear-implements: viewer-window#16.6
 // clear-implements: viewer-window#16.8
 // clear-implements: viewer-window#16.9
 // clear-implements: viewer-window#16.10
 // clear-implements: viewer-window#16.13
+// clear-implements: viewer-window#16.14
+// clear-implements: viewer-window#16.16
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -145,7 +145,7 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var evidenceTask: Task<Void, Never>?
     @ObservationIgnored private var tasksTask: Task<Void, Never>?
-    /// The watch of the project's `clear/todo.json`, kept while the sidebar shows Tasks (16.6), and the file it watches.
+    /// The watch of the project's `clear/todo.json`, kept while the sidebar shows Tasks (16.16), and the file it watches.
     @ObservationIgnored private var tasksWatchTask: Task<Void, Never>?
     @ObservationIgnored private var tasksWatchedURL: URL?
     @ObservationIgnored private var slowOpeningTimer: Task<Void, Never>?
@@ -156,8 +156,12 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private var clearJobNumber = 0
     /// Goes up each time what runs is stopped and what waits dropped: a run of an earlier generation changes nothing.
     @ObservationIgnored private var clearGeneration = 0
-    /// The refresh asked for that hasn't finished, which a new one joins (16.6, 16.9).
+    /// The refresh asked for that hasn't finished, which a new one joins (16.9, 16.16).
     @ObservationIgnored private var refreshJob: (number: Int, task: Task<Void, Never>)?
+    /// Whether a refresh has ended with its alert since the folder was opened, and none has succeeded after it: until
+    /// one does, the list is refreshed only for a click or an action, as closing the alert makes the window key, which
+    /// would refresh it again, without end (16.16).
+    @ObservationIgnored private var lastRefreshFailed = false
     /// The run of the task whose action runs, which Stop cancels (16.13).
     @ObservationIgnored private var actionRun: Task<Result<EvidenceClearRun, EvidenceError>, Never>?
     /// What asked to run while the Viewer asks whether the project is allowed (16.10).
@@ -231,7 +235,7 @@ final class ViewerModel: ViewerModeling {
 
     /// Choosing a section the sidebar doesn't offer changes nothing; choosing Evidence reads the index again, and
     /// choosing Tasks reads the list again, refreshing it when it needs it, and watches its file while Tasks shows
-    /// (12.12, 15.11, 16.6).
+    /// (12.12, 15.11, 16.16).
     var sidebarMode: ViewerSidebarMode {
         get {
             sidebarModes.contains(chosenSidebarMode) ? chosenSidebarMode : .files
@@ -1215,7 +1219,8 @@ final class ViewerModel: ViewerModeling {
     }
 
     /// Reads the opened project's remaining tasks list, showing that it is reading only until it has first been read,
-    /// and then what it read last until the newest reading is in (16.1, 16.6).
+    /// and then what it read last until the newest reading is in; in a folder with no git repository, it reads no list,
+    /// and stops what runs and drops what waits (16.14, 16.16).
     @discardableResult private func readTasks() -> Task<Void, Never> {
         guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
         tasksTask?.cancel()
@@ -1226,20 +1231,29 @@ final class ViewerModel: ViewerModeling {
         }
         let task = Task {
             let read: ViewerTasks
-            do throws(EvidenceError) {
-                read = try await evidenceReader.tasks(of: tree.root).map(ViewerTasks.read) ?? .noList
-            } catch {
-                read = .failed(ViewerMessages.cantReadTasks(error))
+            if await evidenceReader.holdsRepository(tree.root) {
+                do throws(EvidenceError) {
+                    read = try await evidenceReader.tasks(of: tree.root).map(ViewerTasks.read) ?? .noList
+                } catch {
+                    read = .failed(ViewerMessages.cantReadTasks(error))
+                }
+            } else {
+                read = .noRepository
             }
             guard number == tasksNumber else { return }
             tasks = read
+            if read == .noRepository {
+                // Nothing may run in it, so what runs stops, and what waits and its question go, as when another
+                // folder opens (16.16).
+                stopClearRuns()
+            }
         }
         tasksTask = task
         return task
     }
 
     /// Watches the project's `clear/todo.json` while the sidebar shows Tasks, and only then, reading the list again
-    /// each time it changes (16.6).
+    /// each time it changes (16.16).
     private func watchTasksWhileShown() {
         var url: URL?
         if !hasClosed, sidebarMode == .tasks, case .open(let tree) = state {
@@ -1259,24 +1273,27 @@ final class ViewerModel: ViewerModeling {
         }
     }
 
-    /// Drops the list read for the tree that was open, any reading still under way, and the watch of its file.
+    /// Drops the list read for the tree that was open, any reading still under way, the watch of its file, and whether
+    /// a refresh there failed (16.16).
     private func forgetTasks() {
         tasksTask?.cancel()
         tasksTask = nil
         tasksNumber += 1
         tasks = .notRead
+        lastRefreshFailed = false
         watchTasksWhileShown()
     }
 
     /// Reads the list, as choosing Tasks, opening a project and making the window key do, and then refreshes it when it
-    /// is out of date or there is none, the project is allowed, and no refresh runs or waits already (16.6). The task
-    /// finishes once the list has been read, and refreshed and read again if it was.
+    /// is out of date or there is none, the project is allowed, no refresh runs or waits already, and none has ended
+    /// with its alert since one last succeeded (16.16). The task finishes once the list has been read, and refreshed
+    /// and read again if it was.
     @discardableResult private func readTasksAndRefreshIfNeeded() -> Task<Void, Never> {
         let reading = readTasks()
         return Task { [weak self] in
             await reading.value
             guard let self, !hasClosed, sidebarMode == .tasks, case .open(let tree) = state, !isRefreshingTasks,
-                  clear.isAllowed(tree.root) else { return }
+                  !lastRefreshFailed, clear.isAllowed(tree.root) else { return }
             switch tasks {
             case .noList: break
             case .read(let list) where list.isOutOfDate: break
@@ -1345,9 +1362,10 @@ final class ViewerModel: ViewerModeling {
     }
 
     /// Runs what was asked for in its turn once the project is allowed; until it is, asks whether to allow it, and
-    /// runs nothing (16.10).
+    /// runs nothing (16.10). In a folder that the reader last said holds no git repository, it neither asks nor runs
+    /// (16.16).
     private func ask(_ request: ClearRequest) -> Task<Void, Never> {
-        guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
+        guard !hasClosed, case .open(let tree) = state, isCLEARProject, tasks != .noRepository else { return Task {} }
         guard clear.isAllowed(tree.root) else {
             askedToRun.append(request)
             clearPermissionQuestion = tree.root.lastPathComponent
@@ -1411,10 +1429,16 @@ final class ViewerModel: ViewerModeling {
         }
         guard !Task.isCancelled, !hasClosed else { return }
         switch ran {
-        case .success(let run) where run.status == 0: break
-        case .failure(.stopped): break
-        case .success(let run): alert = ViewerMessages.cantRefreshTasks(ViewerMessages.lastLines(of: run.output))
-        case .failure(let error): alert = ViewerMessages.cantRefreshTasks(ViewerMessages.whyNotRun(error))
+        case .success(let run) where run.status == 0:
+            lastRefreshFailed = false
+        case .failure(.stopped):
+            break
+        case .success(let run):
+            alert = ViewerMessages.cantRefreshTasks(ViewerMessages.lastLines(of: run.output))
+            lastRefreshFailed = true
+        case .failure(let error):
+            alert = ViewerMessages.cantRefreshTasks(ViewerMessages.whyNotRun(error))
+            lastRefreshFailed = true
         }
         await readTasks().value
     }
@@ -1453,8 +1477,8 @@ final class ViewerModel: ViewerModeling {
     }
 
     /// Stops what runs and drops what waits, and the question asked for it: the window is closing or opening something
-    /// else (16.13), or the project is no longer allowed (16.10). What was stopped is still waited for, so that one runs
-    /// at a time.
+    /// else (16.13), the project is no longer allowed (16.10), or the folder holds no git repository (16.16). What was
+    /// stopped is still waited for, so that one runs at a time.
     private func stopClearRuns() {
         clearGeneration += 1
         actionRun?.cancel()

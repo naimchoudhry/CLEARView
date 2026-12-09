@@ -16,12 +16,12 @@
 // clear-implements: viewer-window#15.8
 // clear-implements: viewer-window#15.9
 // clear-implements: viewer-window#15.15
-// clear-implements: viewer-window#16.1
 // clear-implements: viewer-window#16.2
-// clear-implements: viewer-window#16.3
 // clear-implements: viewer-window#16.4
 // clear-implements: viewer-window#16.11
 // clear-implements: viewer-window#16.12
+// clear-implements: viewer-window#16.14
+// clear-implements: viewer-window#16.15
 import AppKit
 import EvidenceContract
 import Foundation
@@ -228,7 +228,8 @@ final class NothingRevealed: ViewerFileRevealing {
     func reveal(_ url: URL) {}
 }
 
-/// For a model that reads no evidence: it finds no specs and no records, no evidence file and no tasks list.
+/// For a model that reads no evidence: it finds no repository, so no records and no tasks list (16.14), no specs and
+/// no evidence file.
 nonisolated struct NoEvidence: EvidenceReading {
     func index(of folder: URL) async throws(EvidenceError) -> EvidenceIndex {
         EvidenceIndex(specs: [], records: .noRepository)
@@ -240,6 +241,10 @@ nonisolated struct NoEvidence: EvidenceReading {
 
     func tasks(of folder: URL) async throws(EvidenceError) -> EvidenceTaskList? {
         nil
+    }
+
+    func holdsRepository(_ folder: URL) async -> Bool {
+        false
     }
 }
 

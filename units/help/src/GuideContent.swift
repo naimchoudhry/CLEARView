@@ -417,7 +417,7 @@ enum GuideContent {
 
     - The tasks are grouped by kind. What waits on you comes first: **Gate 1** and **Gate 2**, the approvals that are missing or have lapsed; **Hand checks** to record; and **To sign**, the process deltas to sign. Then what waits on an agent: **Reports** to write, **Findings** to answer and **Backlog**, the clauses with no evidence. Each title shows how many tasks it holds, and a kind with none isn't shown.
     - Each task names what it's about, such as `CV-12 (evidence), as spec` under Gate 1 or `markdown-view#4.2` under Hand checks, then why it's outstanding, and the command that clears it. To run the command in Terminal instead, click the copy button beside it, which turns into a green checkmark for a moment once the command is copied, or Control-click the task and choose **Copy Command**. Hold the pointer over a command cut short to see all of it.
-    - A line at the top says whether the list is **Up to date**, or **Out of date** in orange when files or branches have changed since it was written, or that there's **No list yet**. Click the Refresh button at its end to bring the list up to date: it shows **Updating…** while `clear/bin/clear todo` runs.
+    - A line at the top says whether the list is **Up to date**, or **Out of date** in orange when files or branches have changed since it was written, or that there's **No list yet**. Click the Refresh button at its end to bring the list up to date: it shows **Updating…** while `clear/bin/clear todo` runs. In a folder with no `.git`, such as a project downloaded from GitHub as a ZIP, the line says **No git repository** instead, with no Refresh button, as `clear/bin/clear` needs a git clone of the project.
 
     Click a task to show what it's about: a clause at its place in its spec, a delta or another file, or a spec in the Evidence list. The task you clicked is marked with a light tint. ⌘-click or double-click a task to show it in a new tab. After a click in the list, **Up** and **Down** select the task above or below, and **Return** shows it.
 
@@ -433,7 +433,7 @@ enum GuideContent {
 
     `clear/bin/clear` is a script in the project, so CLEARView runs it only in a project you allow. The first time you click Refresh or check a task off in a project, it asks: click **Allow** to let it run there from then on, or **Cancel** to run nothing. Allow only a project you trust. To take it back, Control-click the line at the top of the list and choose **Don't Run This Project's clear**, which also stops a command that runs there and drops those waiting.
 
-    In an allowed project, choosing Tasks or coming back to the window brings a list that's out of date up to date by itself. In any project, the list is read again each time you choose Tasks, each time its window comes to the front, and each time `clear/todo.json` is written. CLEARView runs nothing else, and nothing is recorded without your click: the approvals, hand checks and signatures are yours.
+    In an allowed project, choosing Tasks or coming back to the window brings a list that's out of date up to date by itself. If that fails, an alert says why, once: the list then waits for a click on Refresh before it tries again. In any project, the list is read again each time you choose Tasks, each time its window comes to the front, and each time `clear/todo.json` is written. CLEARView runs nothing else, and nothing is recorded without your click: the approvals, hand checks and signatures are yours.
 
     ## Keeping up with changes
 

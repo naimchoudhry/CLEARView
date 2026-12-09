@@ -1,6 +1,4 @@
-// clear-implements: viewer-window#16.1
 // clear-implements: viewer-window#16.2
-// clear-implements: viewer-window#16.3
 // clear-implements: viewer-window#16.4
 // clear-implements: viewer-window#16.5
 // clear-implements: viewer-window#16.7
@@ -10,6 +8,8 @@
 // clear-implements: viewer-window#16.11
 // clear-implements: viewer-window#16.12
 // clear-implements: viewer-window#16.13
+// clear-implements: viewer-window#16.14
+// clear-implements: viewer-window#16.15
 import AppKit
 import EvidenceContract
 import SwiftUI
@@ -45,6 +45,11 @@ struct ViewerTasksList: View {
                 TasksListNote(list: nil, model: model)
                 TasksListMessage(text: "Refresh to list what remains to be done")
             }
+        case .noRepository:
+            VStack(spacing: 0) {
+                TasksListNote(list: nil, holdsRepository: false, model: model)
+                TasksListMessage(text: "Open a git clone of the project to list what remains to be done")
+            }
         case .read(let list):
             VStack(spacing: 0) {
                 TasksListNote(list: list, model: model)
@@ -59,15 +64,20 @@ struct ViewerTasksList: View {
 }
 
 /// The line above the groups saying how current the list is, with the Refresh button, or "Updating…" while the list
-/// is refreshed (16.3, 16.9): a heading, not a row, so it can't be selected or reached with the arrow keys. Its
+/// is refreshed (16.9, 16.15): a heading, not a row, so it can't be selected or reached with the arrow keys. Its
 /// shortcut menu stops allowing the project's `clear/bin/clear` to run (16.10).
 private struct TasksListNote: View {
     let list: EvidenceTaskList?
+    /// False in a folder with no git repository, where `clear/bin/clear` can't run, so there is no Refresh (16.15).
+    var holdsRepository = true
     let model: any ViewerModeling
 
     var body: some View {
         HStack(spacing: 6) {
-            if model.isRefreshingTasks {
+            if !holdsRepository {
+                EvidenceStateLabel(label: ViewerTaskLabels.noRepositoryNote, symbol: "info.circle")
+                Spacer(minLength: 4)
+            } else if model.isRefreshingTasks {
                 EvidenceStateLabel(label: ViewerEvidenceLabel(text: "Updating…",
                                                               help: "Bringing the list up to date with "
                                                                   + ViewerTaskLabels.listCommand,
@@ -534,11 +544,17 @@ private struct TasksListNoHighlight: NSViewRepresentable {
     }
 }
 
-/// How the Tasks list groups, marks and words the list and its actions, writes a command, and copies one (16.1 to
-/// 16.4, 16.10 to 16.12).
+/// How the Tasks list groups, marks and words the list and its actions, writes a command, and copies one (16.2,
+/// 16.4, 16.10 to 16.12, 16.14, 16.15).
 enum ViewerTaskLabels {
-    /// The command that writes the list (16.3).
+    /// The command that writes the list (16.15).
     static let listCommand = "clear/bin/clear todo"
+
+    /// The line's words in a folder with no git repository, where `clear/bin/clear` can't run (16.15): the Evidence
+    /// list's words for it (15.15), with what they mean here.
+    static let noRepositoryNote = ViewerEvidenceLabel(
+        text: "No git repository",
+        help: "The opened folder holds no .git, so clear/bin/clear can't list what remains to be done", tone: .quiet)
 
     /// Whether a note can go after an action's command: it holds more than white space, on one line (16.12, 16.13).
     static func takesNote(_ note: String) -> Bool {
@@ -546,12 +562,12 @@ enum ViewerTaskLabels {
     }
 
     /// The sections' titles, in their order: the person's kinds, then an agent's, then the kinds the Viewer doesn't
-    /// know (16.1).
+    /// know (16.14).
     private static let sectionTitles = ["Gate 1", "Gate 2", "Hand checks", "To sign", "Reports", "Findings", "Backlog",
                                         "Other"]
 
     /// A section for each kind with tasks, in `sectionTitles`' order, each holding its tasks in the list's order
-    /// (16.1).
+    /// (16.14).
     static func groups(_ list: EvidenceTaskList) -> [ViewerTaskGroup] {
         sectionTitles.compactMap { title in
             let tasks = list.tasks.filter { sectionTitle($0.kind) == title }
@@ -559,7 +575,7 @@ enum ViewerTaskLabels {
         }
     }
 
-    /// The title of the section that lists a task of `kind` (16.1).
+    /// The title of the section that lists a task of `kind` (16.14).
     private static func sectionTitle(_ kind: EvidenceTaskKind) -> String {
         switch kind {
         case .gate1: "Gate 1"
@@ -593,7 +609,7 @@ enum ViewerTaskLabels {
         }
     }
 
-    /// How current the list is, or that there is none yet (16.3).
+    /// How current the list is, or that there is none yet (16.15).
     static func listNote(_ list: EvidenceTaskList?) -> ViewerEvidenceLabel {
         guard let list else {
             return ViewerEvidenceLabel(text: "No list yet", help: "Refresh to write the list with \(listCommand)",

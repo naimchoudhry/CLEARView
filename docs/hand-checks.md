@@ -1,4 +1,4 @@
-# CLEARView 1.4: hand checks
+# CLEARView 1.4.1: hand checks
 
 The release is held until a person records these 110 checks in the installed app, `/Applications/CLEARView.app`.
 They are the clauses the evidence reports as NOT RUN (needs app): 81 in viewer-window, 13 in help, 10 in
@@ -11,9 +11,15 @@ CV-12 (1.4) adds a Tasks section to the sidebar of a CLEAR project, showing what
 list up to date and to carry out a task you confirm. For that it runs outside the App Sandbox (#7.7, in place of
 #7.6), and #2.5, the sandbox's access to what you open, retires. The evidence unit reads the list, says when it may
 be out of date, and runs `clear/bin/clear` (evidence#6.1 to #6.3 and #7.1 to #7.3), and the guide gains the Tasks
-section and its keys (help#2.9) and Version History for 1.4 (help#4.9). It sets the app's version, 1.4 (8), which
-is part of every check's key, so every 1.3 check is stale and comes again here, with CV-12's own under "Tasks".
-`clear/bin/clear todo` lists them too, each with the command that records it.
+section and its keys (help#2.9) and Version History for 1.4 (help#4.9).
+
+CV-14 (1.4.1) fixes the Tasks list in a folder with no git repository, such as a project downloaded from GitHub as
+a ZIP, where the alert "Couldn't refresh the Tasks list" came back each time it was closed. The evidence unit says
+whether a folder holds `.git` (evidence#6.4); the Tasks list says "No git repository" and runs nothing there, and a
+refresh that fails shows its alert once, then waits for a click (viewer-window#16.14 to #16.16, in place of #16.1,
+#16.3 and #16.6); and Version History gains 1.4.1 (help#4.10, in place of #4.9). It sets the app's version, 1.4.1
+(9), which is part of every check's key, so every 1.4 check is stale and comes again here, with CV-14's own under
+"Tasks". `clear/bin/clear todo` lists them too, each with the command that records it.
 
 ## One-time setup
 
@@ -53,8 +59,8 @@ stale.
 ## The checks
 
 "Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0, 1.1.2 (build 3), 1.2
-(build 4), 1.2.1 (build 5), 1.2.2 (build 6), 1.3 (build 7) or 1.4 (build 8) where it says so. It is not a record: only your own
-check counts.
+(build 4), 1.2.1 (build 5), 1.2.2 (build 6), 1.3 (build 7), 1.4 (build 8) or 1.4.1 (build 9) where it says so. It is not
+a record: only your own check counts.
 
 ### Opening
 
@@ -603,10 +609,10 @@ report for demo and an answer to demo's findings. Open it with File ▸ Open… 
 open -a CLEARView ~/Desktop/TasksDemo
 ```
 
-CLEARView runs nothing in a project until you allow it (#16.10), so check #16.1 to #16.8 before you click Refresh
-in the demo.
+CLEARView runs nothing in a project until you allow it (#16.10), so check the clauses below up to #16.8 before you
+click Refresh in the demo.
 
-**viewer-window#16.1: a section for each kind**
+**viewer-window#16.14: a section for each kind**
 - Check: choose Tasks. It shows "Reading the list…" with a spinning indicator, then the title Gate 1 with 2, and
   under it CV-1 (demo), as spec and CV-1 (demo), as product; then To sign with 1 and PROC-1; then Reports with 1
   and demo; then Findings with 1 and demo, CV-1. No other title shows.
@@ -614,7 +620,13 @@ in the demo.
   that list gives the task no subject. Run the second: "Nothing is outstanding" shows in place of the sections. Run
   the third: the sidebar says it can't read the list, and why, with a Refresh button. Run the fourth to write the
   list again.
-- Seen: not tried yet.
+- Check: make a copy of the demo with no `.git`, as a project downloaded from GitHub as a ZIP has none, and open it,
+  with the last two commands below. Choose Tasks: under the line, "Open a git clone of the project to list what
+  remains to be done" shows in grey, and no list, though the copy's `clear/todo.json` lists the demo's tasks. Keep
+  the copy for #16.15 and #16.16, then delete `~/Desktop/TasksDemoNoGit`.
+- Seen: in 1.4.1 (9), in a copy of CLEARView's own folder with no `.git` and with its `clear/todo.json`, the line
+  said "No git repository", and under it "Open a git clone of the project to list what remains to be done", with
+  no list. The rest was not tried.
 
 ```bash
 printf '{"format": 1, "written_at": "2026-12-08T21:04:05Z", "tasks": [{"id": "r", "for": "agent", "kind": "report", "spec": "demo", "what": "A report for demo", "why": "No report yet"}]}\n' > ~/Desktop/TasksDemo/clear/todo.json
@@ -632,6 +644,14 @@ printf '{' > ~/Desktop/TasksDemo/clear/todo.json
 (cd ~/Desktop/TasksDemo && clear/bin/clear todo)
 ```
 
+```bash
+cp -R ~/Desktop/TasksDemo ~/Desktop/TasksDemoNoGit && rm -rf ~/Desktop/TasksDemoNoGit/.git
+```
+
+```bash
+open -a CLEARView ~/Desktop/TasksDemoNoGit
+```
+
 **viewer-window#16.2: a task's row**
 - Check: under Gate 1, CV-1 (demo), as spec, shows a seal, then that title, under it "No Gate 1 approval as spec"
   in grey, and under that its command, `clear/bin/clear approve CV-1 --spec demo --as spec --gate 1`, on one line in a
@@ -642,7 +662,7 @@ printf '{' > ~/Desktop/TasksDemo/clear/todo.json
 - Seen: in 1.4 (8), in a copy of CLEARView's own folder, each Gate 1 task showed a seal, its title, its reason in
   grey and its command cut in the middle, such as "clear/bin/clea…spec --gate 1", with a copy button.
 
-**viewer-window#16.3: how current the list is**
+**viewer-window#16.15: how current the list is**
 - Check: the line above the sections reads "Up to date" in grey, with a Refresh button, a circular arrow, at its end,
   whose help tag reads "Refresh the list with clear/bin/clear todo". The line's help tag reads "Written by
   clear/bin/clear todo at" and the time. Click the line: nothing is selected or
@@ -654,8 +674,12 @@ printf '{' > ~/Desktop/TasksDemo/clear/todo.json
   list yet" in grey, with the Refresh button, and under it "Refresh to list what remains to be done".
 - Check: while the list is refreshed (#16.9), the line reads "Updating…" in grey, with the help tag "Bringing the
   list up to date with clear/bin/clear todo", and a small spinning indicator in place of the button.
+- Check: in `~/Desktop/TasksDemoNoGit` (#16.14), the line reads "No git repository" in grey, after an info symbol,
+  with no Refresh button. Its help tag reads "The opened folder holds no .git, so clear/bin/clear can't list what
+  remains to be done".
 - Seen: in 1.4 (8), in a copy of CLEARView's own folder with no list: "No list yet" with the Refresh button, and
-  under it the message. After Refresh and Allow, "Updating…" with a spinning indicator, then "Up to date".
+  under it the message. After Refresh and Allow, "Updating…" with a spinning indicator, then "Up to date". In 1.4.1
+  (9), in a copy with no `.git`: "No git repository" in grey with that help tag, and no button.
 
 **viewer-window#16.4: copying a command**
 - Check: click the copy button of CV-1 (demo), as spec, under Gate 1: it turns into a green checkmark, whose help
@@ -679,14 +703,25 @@ printf '{' > ~/Desktop/TasksDemo/clear/todo.json
   `specs/view-options/requirements.md` with "[3.3]" found, and a click on the viewer-window report task moved the
   sidebar to Evidence with viewer-window open, showing its `requirements.md`.
 
-**viewer-window#16.6: reading the list again**
+**viewer-window#16.16: reading the list again**
 - Check: with Tasks shown for `~/Desktop/TasksDemo`, run the command below. It answers the demo's findings in its
   delta and writes the list again. Within 2 seconds, with no click in CLEARView, Answer demo's findings for CV-1
   leaves the list.
 - Check: once the demo is allowed (#16.10), add a line to its `specs/demo/requirements.md` in another app and save,
   then click CLEARView's window: the line shows "Updating…", then "Up to date", within 5 seconds, with no click on
   Refresh. Click another app and back again: nothing runs, as the list is up to date.
-- Seen: not tried yet.
+- Check: in `~/Desktop/TasksDemoNoGit` (#16.14), allowed or not, choose Tasks, then click another app and the window
+  again, several times: no alert, no "Updating…" and no sheet asking to run the project's clear command shows.
+- Check: in the allowed demo, run `chmod -x ~/Desktop/TasksDemo/clear/bin/clear`, add a line to its
+  `specs/demo/requirements.md` in another app and save, then click CLEARView's window: the alert "Couldn't refresh
+  the Tasks list" shows once. Click OK: it doesn't come back. Click another app and the window again, several
+  times: nothing runs, and no alert shows. Click Refresh: the alert shows again; click OK. Run
+  `chmod +x ~/Desktop/TasksDemo/clear/bin/clear` and click Refresh: the list shows, Up to date. Add another line to
+  the spec, save, and click the window: "Updating…", then "Up to date", with no click on Refresh.
+- Seen: in 1.4.1 (9), in a clone of CLEARView's own folder whose `clear/bin/clear` wasn't executable, Refresh and
+  then Allow showed the alert once, "clear/bin/clear couldn't be started: Permission denied."; after OK it didn't
+  come back, coming back to the window from another ran nothing, and Refresh showed it again. In a copy with no
+  `.git`, choosing Tasks showed no alert and no sheet. The rest was not tried.
 
 ```bash
 (cd ~/Desktop/TasksDemo && printf 'Answers findings/CV-1.md.\n' >> specs/demo/deltas/CV-1-add.md && clear/bin/clear todo)
@@ -1101,31 +1136,24 @@ printf '{' > ~/Desktop/TasksDemo/clear/todo.json
    clear/bin/clear status
    ```
 
-3. Read the backward check's findings in `specs/evidence/findings/CV-12.md`, `specs/viewer-window/findings/CV-12.md`
-   and `specs/help/findings/CV-12.md`, with the answers at the end of the CV-12 deltas in `specs/evidence/deltas/`,
+3. Read the backward check's findings in `specs/evidence/findings/CV-14.md`, `specs/viewer-window/findings/CV-14.md`
+   and `specs/help/findings/CV-14.md`, with the answers at the end of the CV-14 deltas in `specs/evidence/deltas/`,
    `specs/viewer-window/deltas/` and `specs/help/deltas/`. If an answer changes a spec, approve its Gate 1 again
    first, as `clear/bin/clear todo` will ask.
 
    Then approve Gate 2, the evidence, for each Tier 2 spec:
 
    ```bash
-   clear/bin/clear approve CV-12 --spec evidence --as evidence --gate 2
+   clear/bin/clear approve CV-14 --spec evidence --as evidence --gate 2
    ```
 
    ```bash
-   clear/bin/clear approve CV-12 --spec viewer-window --as evidence --gate 2
-   ```
-
-4. Sign PROC-9, the process change that adds `clear/bin/clear todo` and `clear/bin/clear sign`, if you agree with
-   it. This sets its `approved_by` to your name and today's date:
-
-   ```bash
-   clear/bin/clear sign clear/deltas/PROC-9-todo.md
+   clear/bin/clear approve CV-14 --spec viewer-window --as evidence --gate 2
    ```
 
    Each of these steps is also a task in CLEARView's Tasks section, with its button.
 
-5. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:
+4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:
 
    ```bash
    git push origin clear-records

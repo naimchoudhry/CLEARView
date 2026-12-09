@@ -22,6 +22,15 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 
 ## What's new
 
+### 1.4.1
+
+- **Tasks in a folder with no git repository.** In a folder with no `.git`, such as a project downloaded from GitHub
+  as a ZIP, the Tasks list now says "No git repository", as the Evidence list does, and CLEARView runs nothing there:
+  `clear/bin/clear` needs a git clone of the project. Before, it ran `clear/bin/clear`, which stopped with an error.
+- **A failed refresh shows its alert once.** When the Tasks list can't be brought up to date, an alert says why, once,
+  and the list waits for a click on Refresh before it tries again. Before, closing the alert brought the list up to
+  date again, so the same alert came back each time.
+
 ### 1.4
 
 - **Tasks, in a CLEAR project.** A new sidebar section, between Evidence and Search, lists what remains to be done,
@@ -154,7 +163,8 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
   marked with a light tint. After a click, Up and Down select the task above or below and Return shows it. A line
   above the list says whether it's up to date, worked out from the files and branches the command recorded, with a
   Refresh button that runs the command again; an allowed project's list brings itself up to date when you come back
-  to it.
+  to it. In a folder with no `.git`, such as a download from GitHub, the line says "No git repository" instead,
+  and nothing runs, as `clear/bin/clear` needs a git clone of the project.
 - **Check tasks off.** Under each task are buttons for what can be done about it, also in its shortcut menu:
   Approve… for a Gate 1 or Gate 2 approval and Passed… for a hand check, in green, Failed… for a hand check, in red,
   Sign… for a process delta, in the app's coral, and Run… for a report; the … says that each asks first. Each first
