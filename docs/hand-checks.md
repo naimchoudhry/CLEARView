@@ -1,15 +1,19 @@
-# CLEARView 1.3: hand checks
+# CLEARView 1.4: hand checks
 
-The release is held until a person records these 98 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 69 in viewer-window, 13 in help, 10 in
+The release is held until a person records these 110 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 81 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety, 2 in markdown-view and 1 in evidence. Install the current build first with
 `./install.sh`.
 
-CV-13 (1.3) has the Evidence list say why it shows no reports or approvals, watches a test file shown from it, and
-has Move Tab to New Window say when a test file can't be read (viewer-window#15.15 to #15.18, in place of #15.14);
-it states how the evidence unit reads names and orders paths (evidence#1.4), and the guide's arrow keys
-(help#2.8). It sets the app's version, 1.3 (7), which is part of every check's key, so every 1.2.2 check is stale
-and comes again here, with CV-13's own under "Evidence".
+CV-12 (1.4) adds a Tasks section to the sidebar of a CLEAR project, showing what remains to be done as
+`clear/bin/clear todo` writes it to `clear/todo.json` (viewer-window#12.12, in place of #12.11, and #16.1 to
+#16.13), and lets you check tasks off: once you allow a project, CLEARView runs its `clear/bin/clear` to bring the
+list up to date and to carry out a task you confirm. For that it runs outside the App Sandbox (#7.7, in place of
+#7.6), and #2.5, the sandbox's access to what you open, retires. The evidence unit reads the list, says when it may
+be out of date, and runs `clear/bin/clear` (evidence#6.1 to #6.3 and #7.1 to #7.3), and the guide gains the Tasks
+section and its keys (help#2.9) and Version History for 1.4 (help#4.9). It sets the app's version, 1.4 (8), which
+is part of every check's key, so every 1.3 check is stale and comes again here, with CV-12's own under "Tasks".
+`clear/bin/clear todo` lists them too, each with the command that records it.
 
 ## One-time setup
 
@@ -39,13 +43,17 @@ say what you saw if a check fails:
 clear/bin/clear handcheck viewer-window#9.2 --result pass --note "⌘N opened a window showing the open panel"
 ```
 
+Or record it in CLEARView: open this folder, choose Tasks, and click the check's Passed… or Failed…. The sheet shows
+the command, with your note after it, and runs it when you click Record Pass or Record Failure. The first time, it
+asks whether to let CLEARView run this project's `clear/bin/clear`.
+
 Each check is keyed to the spec, contract and code as they are now. A later change to the unit makes its checks
 stale.
 
 ## The checks
 
 "Seen" is what Claude saw while testing the installed 1.1 (build 2) on 2026-12-05, or 1.0, 1.1.2 (build 3), 1.2
-(build 4), 1.2.1 (build 5), 1.2.2 (build 6) or 1.3 (build 7) where it says so. It is not a record: only your own
+(build 4), 1.2.1 (build 5), 1.2.2 (build 6), 1.3 (build 7) or 1.4 (build 8) where it says so. It is not a record: only your own
 check counts.
 
 ### Opening
@@ -89,11 +97,6 @@ check counts.
   once showed a warning message with an Open… button. A folder of 168,000 folders finished opening after about 15
   seconds, and the note and Cancel went with the progress message. The window sat in the Stage Manager strip, so
   the words were not read.
-
-**viewer-window#2.5: sandbox access**
-- Check: open a folder from the open panel. Its files are listed and shown, and its images load.
-- Check: open a second folder, then the first again through the open panel. The first shows again.
-- Seen: in 1.0, a folder opened from the panel listed and showed its files. Not tried in 1.1.
 
 **viewer-window#7.2: the Open command**
 - Check: File ▸ Open… has the shortcut ⌘O. Choosing it and pressing ⌘O each show the open panel.
@@ -314,16 +317,17 @@ check counts.
   is, a click on a disclosure triangle or below the rows gave the list focus too, and the shortcut menu still
   showed. Before the fix, the clicked row stayed grey and Down scrolled the page.
 
-**viewer-window#12.11: Files, Evidence and Search**
+**viewer-window#12.12: Files, Evidence, Tasks and Search**
 - Check: the top of the sidebar shows one pill across its width, as Xcode's navigator bar, of glass on macOS 26 and
   later (on macOS 15, the window's material with a hairline edge), holding a folder symbol and a magnifying glass,
   each in the middle of its half, the chosen one in the accent colour (#D97757, or #E08A6D in Dark Mode) on a grey
   circle and the other black (white in Dark Mode). Choosing Search moves the circle and the colour to the magnifying
   glass, and there is no line under the pill. Their help tags are "Files" and "Search", and VoiceOver reads them so,
   the chosen one as selected. Each new window starts on Files.
-- Check: open CLEARView's own folder, a CLEAR project. The pill holds three symbols: the folder, a checkmark in a
-  diamond with the help tag "Evidence", then the magnifying glass. Choose Evidence, then open a folder that has no
-  `clear/rules.md`, or a single file: the pill holds two symbols again, and the sidebar shows Files.
+- Check: open CLEARView's own folder, a CLEAR project. The pill holds four symbols: the folder, a checkmark in a
+  diamond with the help tag "Evidence", a checklist with the help tag "Tasks", then the magnifying glass. Choose
+  Tasks, then open a folder that has no `clear/rules.md`, or a single file: the pill holds two symbols again, and
+  the sidebar shows Files.
 - Seen: in a test window given the app's accent colour, in light and Dark Mode, the pill across the sidebar's top,
   the folder in the accent colour on a grey circle and the magnifying glass black (white in Dark Mode), then the
   circle and the colour on the magnifying glass once Search was chosen, and no line under the pill. The window was
@@ -555,13 +559,235 @@ git worktree remove ~/Desktop/CLEARView-worktree
 
 **evidence#5.1: no program run**
 - Check: with CLEARView open on its own folder, open Activity Monitor and choose View ▸ All Processes,
-  Hierarchically. Choose Evidence, open several specs and show several test files. CLEARView has no child process,
-  git included. For every program started, however briefly, run `sudo eslogger exec > /tmp/exec.json` in Terminal
-  (it needs Full Disk Access) while you do this, stop it with Control-C, and check that `grep -c CLEARView.app
-  /tmp/exec.json` prints 0.
+  Hierarchically. Choose Evidence, open several specs and show several test files: CLEARView has no child process,
+  git included, while it reads the evidence. To see every program started, however briefly, run
+  `sudo eslogger exec > /tmp/exec.json` in Terminal (it needs Full Disk Access) while you do this, stop it with
+  Control-C, and check that `grep -c CLEARView.app /tmp/exec.json` prints 0. Leave the Tasks section alone for this
+  check: in an allowed project, its Refresh and its actions run the project's `clear/bin/clear` (evidence#7.2,
+  viewer-window#16.8).
+- Check: open `~/Desktop/TasksDemo` (see "Tasks") before you allow it, or after choosing Don't Run This Project's
+  clear, and choose Tasks: the list is read, CLEARView has no child process, and the demo's files and `.git` are as
+  they were.
 - Seen: not as written, since `eslogger` needs `sudo`. In 1.2.2 (build 6) on 2026-12-08, after the Evidence section
-  and several test files were shown, CLEARView had no child process, and its binary imports none of the calls that
-  start a program (`posix_spawn`, `fork`, the `exec` calls, `NSTask`).
+  and several test files were shown, CLEARView had no child process, and its binary imported none of the calls that
+  start a program (`posix_spawn`, `fork`, the `exec` calls, `NSTask`). Since 1.4 it imports `posix_spawn`, for the
+  Clear_Runner.
+
+### Tasks
+
+These need a CLEAR project with a list and a `clear/bin/clear` of its own. Make a small one with a change in it,
+in your checkout of the repository. It gets a copy of your checkout's `clear/bin/clear`, so its approvals and
+signatures go on its own `clear-records` branch, and the last line writes its list (delete `~/Desktop/TasksDemo`
+afterwards):
+
+```bash
+c="$PWD"; d=~/Desktop/TasksDemo
+mkdir -p "$d/clear/deltas" "$d/clear/bin" "$d/specs/demo/deltas" "$d/specs/demo/findings" "$d/units/demo/src"
+cp "$c/clear/bin/clear" "$d/clear/bin/clear"
+printf '# Rules\n' > "$d/clear/rules.md"; printf '0.3\n' > "$d/clear/VERSION"; printf 'clear/todo.json\n' > "$d/.gitignore"
+printf -- '---\ntier: 2\nunits: [demo]\n---\n\n# Demo\n\n- [1.1] THE Demo SHALL show a task.\n' > "$d/specs/demo/requirements.md"
+printf '// swift-tools-version: 6.0\nimport PackageDescription\nlet package = Package(name: "Demo", targets: [.target(name: "Demo", dependencies: [], path: "demo/src")])\n' > "$d/units/Package.swift"
+printf 'let demo = 1\n' > "$d/units/demo/src/Demo.swift"
+git -C "$d" init -q -b main && git -C "$d" add -A && git -C "$d" commit -q -m main && git -C "$d" switch -q -c change
+git -C "$d" config clear.role person
+printf '# CV-1: add a task\n' > "$d/specs/demo/deltas/CV-1-add.md"
+printf '# Findings for CV-1\n' > "$d/specs/demo/findings/CV-1.md"
+printf -- '---\nkind: process\nticket: PROC-1\napproved_by: process owner (pending)\n---\n' > "$d/clear/deltas/PROC-1-demo.md"
+(cd "$d" && clear/bin/clear todo)
+```
+
+It prints three tasks for you, Gate 1 for CV-1 as spec and as product and Sign PROC-1, and two for an agent, a
+report for demo and an answer to demo's findings. Open it with File ▸ Open… or:
+
+```bash
+open -a CLEARView ~/Desktop/TasksDemo
+```
+
+CLEARView runs nothing in a project until you allow it (#16.10), so check #16.1 to #16.8 before you click Refresh
+in the demo.
+
+**viewer-window#16.1: a section for each kind**
+- Check: choose Tasks. It shows "Reading the list…" with a spinning indicator, then the title Gate 1 with 2, and
+  under it CV-1 (demo), as spec and CV-1 (demo), as product; then To sign with 1 and PROC-1; then Reports with 1
+  and demo; then Findings with 1 and demo, CV-1. No other title shows.
+- Check: run the first command below: within 2 seconds only Reports shows, with A report for demo under it, as
+  that list gives the task no subject. Run the second: "Nothing is outstanding" shows in place of the sections. Run
+  the third: the sidebar says it can't read the list, and why, with a Refresh button. Run the fourth to write the
+  list again.
+- Seen: not tried yet.
+
+```bash
+printf '{"format": 1, "written_at": "2026-12-08T21:04:05Z", "tasks": [{"id": "r", "for": "agent", "kind": "report", "spec": "demo", "what": "A report for demo", "why": "No report yet"}]}\n' > ~/Desktop/TasksDemo/clear/todo.json
+```
+
+```bash
+printf '{"format": 1, "written_at": "2026-12-08T21:04:05Z", "tasks": []}\n' > ~/Desktop/TasksDemo/clear/todo.json
+```
+
+```bash
+printf '{' > ~/Desktop/TasksDemo/clear/todo.json
+```
+
+```bash
+(cd ~/Desktop/TasksDemo && clear/bin/clear todo)
+```
+
+**viewer-window#16.2: a task's row**
+- Check: under Gate 1, CV-1 (demo), as spec, shows a seal, then that title, under it "No Gate 1 approval as spec"
+  in grey, and under that its command, `clear/bin/clear approve CV-1 --spec demo --as spec --gate 1`, on one line in a
+  monospaced font, with a copy button. Hold the pointer over the command: its help tag is the whole command.
+- Check: drag the sidebar narrower: the command is cut in the middle, with "…" between its start and its end.
+- Check: PROC-1 shows a signature, the report a page with a magnifying glass, and the findings a speech bubble
+  with an exclamation mark. The findings task, which has no command, shows no command line and no copy button.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder, each Gate 1 task showed a seal, its title, its reason in
+  grey and its command cut in the middle, such as "clear/bin/clea…spec --gate 1", with a copy button.
+
+**viewer-window#16.3: how current the list is**
+- Check: the line above the sections reads "Up to date" in grey, with a Refresh button, a circular arrow, at its end,
+  whose help tag reads "Refresh the list with clear/bin/clear todo". The line's help tag reads "Written by
+  clear/bin/clear todo at" and the time. Click the line: nothing is selected or
+  shown. Click the first task and press Up: the selection stays on the first task.
+- Check: add a line to `~/Desktop/TasksDemo/specs/demo/requirements.md` in another app and save, then click
+  CLEARView's window: the line reads "Out of date" in orange, with the Refresh button, and its help tag says that
+  files or branches have changed since the list was written. Run the last command above to write the list again.
+- Check: open `~/Desktop/EvidenceDemo` (see "Evidence"), which has no list, and choose Tasks: the line reads "No
+  list yet" in grey, with the Refresh button, and under it "Refresh to list what remains to be done".
+- Check: while the list is refreshed (#16.9), the line reads "Updating…" in grey, with the help tag "Bringing the
+  list up to date with clear/bin/clear todo", and a small spinning indicator in place of the button.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder with no list: "No list yet" with the Refresh button, and
+  under it the message. After Refresh and Allow, "Updating…" with a spinning indicator, then "Up to date".
+
+**viewer-window#16.4: copying a command**
+- Check: click the copy button of CV-1 (demo), as spec, under Gate 1: it turns into a green checkmark, whose help
+  tag is "Copied", for about a second and a half, then back into the copy symbol, and the command beside it doesn't
+  move. Paste in Terminal: its whole command.
+- Check: Control-click the task and choose Copy Command, then paste: the same command, and the button shows no
+  checkmark. The menu also holds Approve….
+  Control-click the findings task, which has no command and nothing to carry out: no menu shows.
+- Seen: not tried yet.
+
+**viewer-window#16.5: showing a task**
+- Check: click Gate 1 for CV-1 (demo), as spec: the current tab shows `specs/demo/deltas/CV-1-add.md`, and the
+  sidebar stays on Tasks. Click Sign PROC-1: `clear/deltas/PROC-1-demo.md`; and the findings task:
+  `specs/demo/findings/CV-1.md`. Click the report task: the sidebar shows Evidence with demo open, and the tab shows
+  `specs/demo/requirements.md`.
+- Check: in CLEARView's own folder, choose Tasks. Click a hand check task: its spec's `requirements.md` shows, with
+  the clause's `[id]` found in the find bar.
+- Check: ⌘-click one task, then double-click another: each opens in a new tab, and the first tab shows what it
+  showed before.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder, a click on a hand check of view-options#3.3 showed
+  `specs/view-options/requirements.md` with "[3.3]" found, and a click on the viewer-window report task moved the
+  sidebar to Evidence with viewer-window open, showing its `requirements.md`.
+
+**viewer-window#16.6: reading the list again**
+- Check: with Tasks shown for `~/Desktop/TasksDemo`, run the command below. It answers the demo's findings in its
+  delta and writes the list again. Within 2 seconds, with no click in CLEARView, Answer demo's findings for CV-1
+  leaves the list.
+- Check: once the demo is allowed (#16.10), add a line to its `specs/demo/requirements.md` in another app and save,
+  then click CLEARView's window: the line shows "Updating…", then "Up to date", within 5 seconds, with no click on
+  Refresh. Click another app and back again: nothing runs, as the list is up to date.
+- Seen: not tried yet.
+
+```bash
+(cd ~/Desktop/TasksDemo && printf 'Answers findings/CV-1.md.\n' >> specs/demo/deltas/CV-1-add.md && clear/bin/clear todo)
+```
+
+**viewer-window#16.7: the arrow keys and Return**
+- Check: click in the page, then on the first task, which is shown as a click shows it. Press Down: the next task
+  is selected, and the tab is as it was. Press Down until the last task of Gate 1, then once more: the task under
+  To sign is selected, the title passed over. Press Return: the selected task is shown.
+- Check: the selected task is marked by a light tint of the accent colour behind its row; its title, reason and
+  command keep their colours, and its buttons theirs, none of them white. Click in the page: the tint turns grey.
+  Click the task again: it's tinted again.
+- Check: press Right and Left: nothing changes. Up on the first task, and Down on the last, stay where they are.
+- Check: click in the page, then choose Tasks: Up and Down scroll the page and select no task.
+- Seen: not tried yet.
+
+**viewer-window#16.8: what runs**
+- Check: note the time `ls -l ~/Desktop/TasksDemo/clear/todo.json` shows. With Activity Monitor showing all
+  processes hierarchically, use the Tasks section's other controls: the copy buttons, Copy Command, clicks,
+  ⌘-clicks, Return, the arrow keys, and Cancel in a task's sheet. CLEARView starts no program, and `ls -l` shows the
+  same time.
+- Check: Refresh, once the project is allowed, and a confirmed action start only the project's `clear/bin/clear`,
+  shown as Python under CLEARView, and what it runs in turn, such as git or swift.
+- Seen: in 1.4 (8), a confirmed Run… started the project's `clear/bin/clear`, as Python under CLEARView in a
+  process group of its own, and it ran `swift build` and `swift test`.
+
+**viewer-window#16.9: Refresh**
+- Check: in the demo, once allowed, click Refresh: the line shows "Updating…", then "Up to date", with the list.
+- Check: run `chmod -x ~/Desktop/TasksDemo/clear/bin/clear`, then click Refresh: an alert titled "Couldn't refresh
+  the Tasks list" says that clear/bin/clear couldn't be started: Permission denied. Run
+  `chmod +x ~/Desktop/TasksDemo/clear/bin/clear` to put it back.
+- Check: open `~/Desktop/EvidenceDemo`, which has no `clear/bin/clear`, choose Tasks, click Refresh, then Allow: the
+  alert says that the project has no clear/bin/clear to run. Then Control-click the line and choose Don't Run This
+  Project's clear.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder, Refresh and then Allow showed "Updating…", then "Up to
+  date" with 18 tasks under Needs you, within about 5 seconds. The alerts were not tried.
+
+**viewer-window#16.10: allowing a project**
+- Check: in the demo, before allowing it, click Refresh. A sheet titled "Run this project's clear command?" says
+  "CLEARView runs clear/bin/clear in TasksDemo to bring the Tasks list up to date and to carry out the tasks you
+  check off. It's a script in the project, so allow it only for a project you trust.", with Allow and Cancel, Cancel
+  the default. Press Escape: the sheet closes, and nothing runs. Click Refresh again, then Allow: the list is
+  brought up to date.
+- Check: quit CLEARView, open the demo again, choose Tasks and click Refresh: it doesn't ask. Control-click the line
+  above the sections: its menu holds "Don't Run This Project's clear". Choose it, then click Refresh: it asks again.
+  Click Allow.
+- Check: click Run… under A report for demo, then Run, and while it runs, Control-click the line and choose Don't
+  Run This Project's clear: the run stops, with no alert, and the task shows Run… again. Click Refresh, then
+  Allow.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder, the sheet showed that text, naming the folder, with Cancel
+  in the accent colour. Escape closed it, and nothing ran; Allow ran the refresh. Don't Run This Project's clear
+  emptied the list of allowed folders in CLEARView's settings, and Refresh then asked again. Quitting and opening
+  again was not tried.
+
+**viewer-window#16.11: a task's buttons**
+- Check: in the demo, CV-1 (demo), as spec, shows Approve… under its command, filled in green; PROC-1 shows Sign…,
+  filled in coral, the accent colour; the report Run…, plain; and the findings task none. In CLEARView's own folder,
+  a hand check shows Passed… in green and Failed… in red. Control-click a task: its menu holds Copy Command, then
+  the same items.
+- Check: while a task's action runs or waits (#16.13), its row and its menu show none of them.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder: Approve… under each Gate 1 task, Passed… and Failed…
+  under each hand check, Sign… under Sign PROC-9 and Run… under each report; while one ran or waited, its task
+  showed "Running…" or "Waiting…" in their place.
+
+**viewer-window#16.12: the confirmation sheet**
+- Check: click Approve… under Gate 1 for CV-1 (demo), as spec. A sheet shows the task's title, "CLEARView will run
+  this in TasksDemo. It records your approval.", the command `clear/bin/clear approve CV-1 --spec demo --as spec
+  --gate 1` in a monospaced font, and Cancel and Approve, Approve the default, in green. Click Cancel: the sheet
+  closes, and the task is as it was.
+- Check: in CLEARView's own folder, click Failed… under a hand check: the sheet says that it records that the hand
+  check failed, its note field is empty, and Record Failure, in red, is dimmed until you type in it; spaces alone
+  leave it dimmed. Press Escape. Passed… shows the note "Checked by hand in the running app", which you can change,
+  and Record Pass, in green.
+- Check: Sign… and Run… show what each does, with Sign and Run, each the default, in the accent colour.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder: Approve… showed the title, "CLEARView will run this in
+  cv12-demo. It records your approval.", the command and Cancel and Approve, and Cancel closed it. Failed… showed an
+  empty note and Record Failure dimmed until a note was typed, and Escape closed it with nothing run. Run… showed
+  "It runs the evidence and records the report, which can take a few minutes."
+
+**viewer-window#16.13: carrying a task out**
+- Check: in the allowed demo, click Approve… under Gate 1 for CV-1 (demo), as spec, then Approve: the task shows
+  "Running…" in grey with a small spinning indicator and Stop, then the list without it, within 5 seconds.
+- Check: click Run… under A report for demo, then Run: "Running…", then the report task again, with "Its report
+  says BLOCKED: Tier 2 clauses without evidence: 1.1", and a new task, Evidence for demo#1.1.
+- Check: Control-click the line and choose Don't Run This Project's clear. In Terminal, sign the demo's delta with
+  `(cd ~/Desktop/TasksDemo && clear/bin/clear sign clear/deltas/PROC-1-demo.md)`. Back in CLEARView, the line reads
+  Out of date and Sign PROC-1 is still listed: click Sign…, then Sign, then Allow. An alert titled "Couldn't carry
+  out the task" says that `clear/deltas/PROC-1-demo.md` isn't waiting to be signed, and then the list shows without
+  Sign PROC-1.
+- Check: in CLEARView's own folder, click Run… under the viewer-window report, then Run. While it runs, click Run…
+  under another report, then Run: that task shows "Waiting…". Click Stop: no alert shows, the first task shows Run…
+  again, and the second runs. Stop it too. In Activity Monitor, none of their processes is left a few seconds later.
+- Check: start a report again and close the window while it runs: its processes go within a few seconds. Open
+  CLEARView's own folder again, start a report, and open the demo in the same window with File ▸ Open…: the report's
+  processes go within a few seconds, and no alert shows.
+- Seen: in 1.4 (8), in a copy of CLEARView's own folder: Run… under the evidence report showed "Running…" with a
+  spinning indicator and Stop, and Run… under the help report then showed "Waiting…". Stop ended the first run
+  with no alert, its task showed Run… again, and the help report ran. It finished by itself: its report was
+  recorded, and the list was written again without it in the same second. Stop on a viewer-window report that was
+  running its tests ended `clear`, `swift test` and the test helper within 3 seconds. The failure alert and closing
+  the window during a run were not tried.
 
 ### Folder pages
 
@@ -875,33 +1101,31 @@ git worktree remove ~/Desktop/CLEARView-worktree
    clear/bin/clear status
    ```
 
-3. Read the backward check's findings in `specs/evidence/findings/CV-13.md`, `specs/viewer-window/findings/CV-13.md`
-   and `specs/help/findings/CV-13.md`, with the answers at the end of the CV-13 deltas in `specs/evidence/deltas/`,
-   `specs/viewer-window/deltas/` and `specs/help/deltas/`. The answers change evidence's 1.4 and viewer-window's
-   15.15.
-
-   CV-13's Gate 1 approvals of 18:41 are stale: the build then changed viewer-window's 15.16 and a contract comment,
-   and evidence's 1.4, and the answers changed all three deltas. If you agree, approve Gate 1 again, as spec and as
-   product for evidence and viewer-window, which are Tier 2, and as spec for help, which is Tier 3:
-
-   ```bash
-   clear/bin/clear approve CV-13 --spec evidence --as spec --gate 1
-   ```
-
-   Run it again with `--as product`, then both again with `--spec viewer-window`, and once more with `--spec help`
-   and `--as spec`.
+3. Read the backward check's findings in `specs/evidence/findings/CV-12.md`, `specs/viewer-window/findings/CV-12.md`
+   and `specs/help/findings/CV-12.md`, with the answers at the end of the CV-12 deltas in `specs/evidence/deltas/`,
+   `specs/viewer-window/deltas/` and `specs/help/deltas/`. If an answer changes a spec, approve its Gate 1 again
+   first, as `clear/bin/clear todo` will ask.
 
    Then approve Gate 2, the evidence, for each Tier 2 spec:
 
    ```bash
-   clear/bin/clear approve CV-13 --spec evidence --as evidence --gate 2
+   clear/bin/clear approve CV-12 --spec evidence --as evidence --gate 2
    ```
 
    ```bash
-   clear/bin/clear approve CV-13 --spec viewer-window --as evidence --gate 2
+   clear/bin/clear approve CV-12 --spec viewer-window --as evidence --gate 2
    ```
 
-4. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:
+4. Sign PROC-9, the process change that adds `clear/bin/clear todo` and `clear/bin/clear sign`, if you agree with
+   it. This sets its `approved_by` to your name and today's date:
+
+   ```bash
+   clear/bin/clear sign clear/deltas/PROC-9-todo.md
+   ```
+
+   Each of these steps is also a task in CLEARView's Tasks section, with its button.
+
+5. Put the records on GitHub. The hand checks, reports and approvals are all on the `clear-records` branch:
 
    ```bash
    git push origin clear-records

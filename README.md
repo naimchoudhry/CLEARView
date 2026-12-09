@@ -21,6 +21,24 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 
 ## What's new
 
+### 1.4
+
+- **Tasks, in a CLEAR project.** A new sidebar section, between Evidence and Search, lists what remains to be done,
+  as the project's `clear/bin/clear todo` writes it to `clear/todo.json`, grouped by kind: Gate 1, Gate 2, Hand
+  checks and To sign, waiting on you, then Reports, Findings and Backlog, waiting on an agent. Each task names what
+  it's about, such as `CV-12 (evidence), as spec`, says why it's outstanding and shows the command that clears it,
+  with a button to copy it that shows a checkmark once it has, and a click shows the clause, delta or spec it's
+  about. A line at the top says whether the list is up to date, or out of date since files or branches changed, with
+  a Refresh button.
+- **Check tasks off.** Approve… and Passed… in green, Failed… in red, Sign… and Run… under a task carry it out: a
+  sheet first shows the exact command and where it will run, with a note field for a hand check, and nothing runs
+  until you confirm. CLEARView runs the project's own `clear/bin/clear`, one command at a time and only in a project
+  you've allowed, then brings the list up to date. A task shows Running… with a Stop button while its command runs.
+- **No App Sandbox.** CLEARView now runs outside the App Sandbox, as `clear/bin/clear` runs git and Python, which
+  can't start inside it. It changes no file itself, and runs no program but an allowed project's `clear/bin/clear`.
+  Its settings move out of the sandbox's folder with it, so the zoom and Dark Mode start from their defaults once,
+  after the update. `install.sh` installs into `~/Applications` for an account that isn't an administrator's.
+
 ### 1.3
 
 - **Why there are no reports.** When the Evidence list can't read a project's records, a line above its specs says
@@ -125,6 +143,27 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
   clause to show its spec at that clause. When the records can't be read, a line above the specs says why: no git
   repository, no `clear-records` branch, or that it can't be read. The list is read again when you come back to the
   window. Evidence is the auditor's, so CLEARView never changes it, and offers no Edit in Markdown Studio for it.
+- **What remains to be done.** In a CLEAR project the sidebar's Tasks section shows the list that `clear/bin/clear
+  todo` writes, in a section for each kind: Gate 1 and Gate 2, the approvals that are missing or have lapsed; Hand
+  checks to record; To sign, the process deltas to sign; then Reports to write, Findings to answer and Backlog, the
+  clauses with no evidence. Each task names what it's about, such as `markdown-view#4.2` under Hand checks, and
+  shows why it's outstanding and the command that clears it, cut in the middle when it doesn't fit, with a button
+  (and a Copy Command menu item) that copies it for Terminal; the button shows a checkmark for a moment once it has.
+  Click a task to show its clause in its spec, its delta or file, or its spec in the Evidence list; the task is
+  marked with a light tint. After a click, Up and Down select the task above or below and Return shows it. A line
+  above the list says whether it's up to date, worked out from the files and branches the command recorded, with a
+  Refresh button that runs the command again; an allowed project's list brings itself up to date when you come back
+  to it.
+- **Check tasks off.** Under each task are buttons for what can be done about it, also in its shortcut menu:
+  Approve… for a Gate 1 or Gate 2 approval and Passed… for a hand check, in green, Failed… for a hand check, in red,
+  Sign… for a process delta, in the app's coral, and Run… for a report; the … says that each asks first. Each first
+  shows the exact command and where it will run, with a note field for a hand check, so you still look before you
+  approve; Record Failure waits for your note. While the command runs, the task shows Running… with Stop, and one
+  waiting its turn Waiting…, as one command runs at a time; then the list is brought up to date, and an alert shows
+  the end of the output of a command that failed. CLEARView runs a project's `clear/bin/clear` only once you've
+  allowed that project, which it asks the first time; Don't Run This Project's clear, in the shortcut menu of the
+  line above the list, takes it back, and stops a command that runs there. Closing the window, or opening another
+  folder in it, stops its command too.
 - **Folder pages.** Click a folder in the sidebar to show its page in the current tab: its files, each with the
   opening sentences of its first paragraph (up to about 200 characters), then the folders inside it, each with a
   line from its README, or else what it holds. Every name is a link to the file or folder. In a CLEAR project, the
@@ -141,11 +180,11 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
   path, as much of it as fits, so two `requirements.md` tabs can be told apart. Drag a tab along the tab bar to put
   it in another place, and Control-click it for Close Tab, Close Other Tabs and Move Tab to New Window, as with
   macOS's own window tabs.
-- **Search the project.** The sidebar has two sections, as in Xcode, Files and Search, with Evidence between them
-  in a CLEAR project, chosen with the symbols in the pill at its top, the chosen one in the accent colour on a grey
-  circle, as in Xcode's navigator bar. Type in the Search section to find text in every Markdown file in the
-  project, as you type: each file that matches is listed with its matching lines and the matches highlighted. Click
-  a line to show the file in the current tab with that match picked out, then press Up and Down to step through the
+- **Search the project.** The sidebar has two sections, as in Xcode, Files and Search, with Evidence and Tasks between
+  them in a CLEAR project, chosen with the symbols in the pill at its top, the chosen one in the accent colour on a
+  grey circle, as in Xcode's navigator bar. Type in the Search section to find text in every Markdown file in the
+  project, as you type: each file that matches is listed with its matching lines and the matches highlighted. Click a
+  line to show the file in the current tab with that match picked out, then press Up and Down to step through the
   results.
 - **Find in a tab.** ⌘F shows a find bar above the document. Every match is highlighted, the result shows as "2 of
   5", and ⌘G and ⇧⌘G (or Return and ⇧Return) move between matches. The find bar keeps its search when the file
@@ -172,8 +211,9 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
   the current tab and select it in the sidebar. Web and email links open in your browser or mail app. Images load
   from the project folder, with relative addresses resolved against the document's own folder, from the web over
   HTTPS, or inline as `data:` addresses.
-- **Read-only and safe.** CLEARView never changes a file. Scripts in documents never run, a page can't navigate
-  away or open windows, and it can load only the files inside the opened folder.
+- **Read-only and safe.** CLEARView changes no file itself: in a CLEAR project you allow, only the project's own
+  `clear/bin/clear` writes, for a task you check off. Scripts in documents never run, a page can't navigate away or
+  open windows, and it can load only the files inside the opened folder.
 - **Edit in Markdown Studio.** When Markdown Studio is installed, the Edit in Markdown Studio button at the right of
   the toolbar opens the shown file in it. In the sidebar, Control-click a file and choose Edit in Markdown Studio, or
   a folder and choose Edit All Files in Markdown Studio to open the files in it (not those in its subfolders). Your
@@ -203,6 +243,8 @@ zoom and Dark Mode, then a file updating by itself when another app changes it. 
 ## Requirements
 
 - macOS 15 or later
+- To check tasks off in a CLEAR project: Python 3 and git, as the Xcode Command Line Tools install them, which the
+  project's `clear/bin/clear` runs
 - To build: Xcode 26 or later (Swift 6)
 
 ## Building and installing
@@ -219,9 +261,11 @@ The script builds into `build/`, quits the app if it's running, and moves the ne
 of the old one, so no second copy is left in `build/` for Spotlight to list. It registers it with macOS so Finder,
 Spotlight and the Dock pick up the new copy and its icon. Run it again after making changes.
 
-> If your account can't write to `/Applications` (for example a standard, non-admin user, or an existing copy owned
-> by another user), the script uses `sudo` for the move into `/Applications` and asks for an administrator password.
-> Run the script itself without `sudo`, so the `build/` folder stays owned by you.
+> If your account can't write to `/Applications` (for example an existing copy owned by another user), the script
+> uses `sudo` for the move into `/Applications` and asks for your password. An account that isn't an administrator's
+> can't use `sudo`, so for one the script installs into `~/Applications` instead, which needs no password; Launchpad
+> and Spotlight list the app from there too. Run the script itself without `sudo`, so the `build/` folder stays owned
+> by you.
 
 > The app is signed to run locally ("Sign to Run Locally"). To share a build with others without macOS security
 > warnings, sign it with a Developer ID certificate and notarize it.
@@ -243,6 +287,8 @@ Spotlight and the Dock pick up the new copy and its icon. Run it again after mak
 | Show the search result above or below | ↑ or ↓, after a click in the results |
 | Show the evidence row above or below | ↑ or ↓, after a click in the Evidence list |
 | Open or close a spec or clause in the Evidence list | → or ← |
+| Select the task above or below in the Tasks list | ↑ or ↓, after a click in the Tasks list |
+| Show the selected task | Return, in the Tasks list |
 | Show or hide the find bar | ⌘F |
 | Find the next match | ⌘G, or Return in the find bar |
 | Find the previous match | ⇧⌘G, or ⇧Return in the find bar |
@@ -281,17 +327,33 @@ The shown file, a Markdown file or a test file, is watched by a Swift task that 
 inode, size and modification time) twice a second, so a save, an editor's atomic replace, a delete or a move is seen
 within a second. The page then swaps in the new text and keeps its scroll offset. The Edit in Markdown Studio button
 and the sidebar's menu items find Markdown Studio by its bundle identifier with `NSWorkspace` and ask it to open the
-files, a folder's files in one request, as Finder's Open With does. Markdown Studio is sandboxed too, and macOS gives
-it the same access to the file that CLEARView has. So CLEARView's sandbox gives it read-write access to what you open,
-though it never writes, and Markdown Studio can save the file.
+files, a folder's files in one request, as Finder's Open With does. Markdown Studio is sandboxed, and macOS gives it
+access to the files it's asked to open, as it does for Open With, so it can save them; CLEARView itself never writes
+a file.
 
 The Evidence section is read off the main actor by the evidence unit, which only reads files. It finds the clauses
 and the tagged audit tests as `clear/bin/clear` does, and reads the reports and Gate 2 approvals from the
-`clear-records` branch in the repository's own object files, loose and packed, inflating them with zlib, as the
-sandbox runs no `git`. A spec's Gate 2 approval is current while it matches the evidence's fingerprint, which the
+`clear-records` branch in the repository's own object files, loose and packed, inflating them with zlib, so reading
+them runs no `git`. A spec's Gate 2 approval is current while it matches the evidence's fingerprint, which the
 unit works out as `clear/bin/clear fingerprint` does, with CryptoKit's SHA-1. A test file's page is a Markdown
 document the window writes, a heading, its path, its links and its text as a Swift code block, so the page colours
 it as it colours Swift in any file; Open in Xcode finds Xcode by its bundle identifier, as for Markdown Studio.
+
+The Tasks section shows what `clear/bin/clear todo` works out, with the functions `clear status` and `clear check-pr`
+use, so the app and the checks can't disagree. The command writes the list to `clear/todo.json` with what it read:
+the paths it worked from, their fingerprint, and the commits `main` and `clear-records` named. The evidence unit
+reads the file as it is and says it's out of date when that fingerprint, worked out again over the same files, or a
+branch, read from `refs/heads` or `packed-refs`, has changed. The section watches `clear/todo.json` while it shows,
+so the list comes back as soon as the command has run again.
+
+Refresh and a task's actions run the project's own `clear/bin/clear` through the evidence unit's runner, which runs
+only in a folder the person has allowed, kept by its real path in the app's defaults. It starts the script with
+`posix_spawn` in the project's folder, in a process group of its own, with no input, none of the app's open files
+and every signal at its default, reading its output and errors together as they come, off the main actor; it won't
+run a `clear/bin/clear` that is, or sits in, a link. Stop sends the group SIGTERM, then SIGKILL after 5 seconds, so
+whatever the script started ends too. Each window's model runs one command at a time, in the order they were asked
+for, and refreshes the list after an action. The app runs outside the App Sandbox for this: a sandboxed app's child
+processes inherit its sandbox, in which `git`, `python3` and `swift` refuse to start.
 
 ### Built under CLEAR
 
@@ -299,7 +361,7 @@ CLEARView follows CLEAR 0.3 (`clear/rules.md`). Each feature has a spec of numbe
 (`specs/<feature>/requirements.md`, changed only through deltas in `specs/<feature>/deltas/`) and a unit in the
 `units/` Swift package with a narrow contract, an implementation, and audit tests written by an independent auditor
 from the spec and contract alone. `app/` only wires the units together. `clear/bin/clear` runs the checks and the
-evidence and reports each spec's verdict.
+evidence, reports each spec's verdict, and lists what remains to be done (`clear/bin/clear todo`).
 
 ```
 app/                         App entry, window, menus and wiring (no feature logic)
@@ -309,7 +371,7 @@ specs/                       One spec per feature: requirements.md (clauses), de
 ├── viewer-window/           The windows: opening, the sidebar, tabs, the title, both searches, live updates and editing
 ├── view-options/            The app-wide zoom, pinch to zoom and Dark Mode
 ├── help/                    The Help menu, the CLEARView Guide and the Version History
-├── evidence/                Reading a CLEAR project's evidence: clauses, audit tests, reports, Gate 2 approvals
+├── evidence/                Reading a CLEAR project's evidence: clauses, audit tests, reports, Gate 2 approvals, tasks
 └── policies/
     └── web-content-safety/  What the rendered page may never do
 units/                       Swift package: one folder per unit, each with contract/, src/ and tests/audit/

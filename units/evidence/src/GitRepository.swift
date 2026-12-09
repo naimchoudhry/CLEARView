@@ -1,6 +1,7 @@
 // clear-implements: evidence#2.1
 // clear-implements: evidence#2.2
 // clear-implements: evidence#5.1
+// clear-implements: evidence#6.2
 import Foundation
 
 /// Why the records couldn't be read, as the index says it (evidence#2.2).
@@ -85,6 +86,17 @@ nonisolated final class GitRepository {
     /// The repository whose `.git`, a folder or a file reading `gitdir: <path>`, is in `folder`; nil when `folder`
     /// holds no `.git` (evidence#2.1).
     static func open(in folder: URL) throws -> GitRepository? {
+        guard let commonDirectory = try commonDirectory(in: folder) else { return nil }
+        if let config = try? String(contentsOf: commonDirectory.appending(path: "config"), encoding: .utf8),
+           config.split(whereSeparator: \.isNewline).contains(where: isSHA256Line) {
+            throw GitReadError.sha256
+        }
+        return GitRepository(commonDirectory: commonDirectory)
+    }
+
+    /// Where the repository whose `.git` is in `folder` keeps its branches and objects: its `.git` folder, or a linked
+    /// worktree's `commondir`; nil when `folder` holds no `.git` (evidence#2.1).
+    static func commonDirectory(in folder: URL) throws -> URL? {
         let dotGit = folder.appending(path: ".git")
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: dotGit.path(percentEncoded: false), isDirectory: &isFolder) else {
@@ -113,11 +125,57 @@ nonisolated final class GitRepository {
             throw GitReadError(reason: "CLEARView can't open the repository that .git names, "
                 + commonDirectory.path(percentEncoded: false) + ".")
         }
-        if let config = try? String(contentsOf: commonDirectory.appending(path: "config"), encoding: .utf8),
-           config.split(whereSeparator: \.isNewline).contains(where: isSHA256Line) {
-            throw GitReadError.sha256
+        return commonDirectory
+    }
+
+    /// The name of the commit that the branch `name` names, as git writes it in the branch's file in `refs/heads/`, or
+    /// else in its line in `packed-refs`: the hex digits of a SHA-1 or a SHA-256 name, as only the name is compared.
+    /// Nil when neither has the branch, when its file can't be read or doesn't hold a name, or when git wouldn't take
+    /// `name` as a branch's name, so that a name such as `../../ORIG_HEAD` doesn't lead out of `refs/heads/`
+    /// (evidence#6.2).
+    static func commitName(ofBranch name: String, in commonDirectory: URL) -> String? {
+        guard isBranchName(name) else { return nil }
+        let reference = "refs/heads/" + name
+        let file = commonDirectory.appending(path: reference)
+        var isFolder: ObjCBool = false
+        if FileManager.default.fileExists(atPath: file.path(percentEncoded: false), isDirectory: &isFolder),
+           !isFolder.boolValue {
+            guard let data = try? Data(contentsOf: file) else { return nil }
+            let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            return isCommitName(text) ? text.lowercased() : nil
         }
-        return GitRepository(commonDirectory: commonDirectory)
+        guard let text = try? String(contentsOf: commonDirectory.appending(path: "packed-refs"), encoding: .utf8) else {
+            return nil
+        }
+        for line in text.split(whereSeparator: \.isNewline) where !line.hasPrefix("#") && !line.hasPrefix("^") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1].trimmingCharacters(in: .whitespaces) == reference {
+                return isCommitName(parts[0]) ? parts[0].lowercased() : nil
+            }
+        }
+        return nil
+    }
+
+    /// Whether git would take `name` as a branch's name, by the rules of `git check-ref-format`.
+    private static func isBranchName(_ name: String) -> Bool {
+        guard !name.isEmpty, name != "@", !name.hasPrefix("/"), !name.hasSuffix("/"), !name.hasSuffix("."),
+              !name.contains(".."), !name.contains("//"), !name.contains("@{") else { return false }
+        let refused: Set<Unicode.Scalar> = [" ", "~", "^", ":", "?", "*", "[", "\\"]
+        guard !name.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F || refused.contains($0) }) else {
+            return false
+        }
+        return name.split(separator: "/").allSatisfy { !$0.hasPrefix(".") && !$0.hasSuffix(".lock") }
+    }
+
+    /// Whether `text` is a commit's name: 40 hex digits for SHA-1, or 64 for SHA-256.
+    private static func isCommitName(_ text: some StringProtocol) -> Bool {
+        (text.utf8.count == 40 || text.utf8.count == 64) && text.utf8.allSatisfy { unit in
+            switch unit {
+            case UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "a")...UInt8(ascii: "f"),
+                 UInt8(ascii: "A")...UInt8(ascii: "F"): true
+            default: false
+            }
+        }
     }
 
     private static func location(_ path: String, from base: URL) -> URL {

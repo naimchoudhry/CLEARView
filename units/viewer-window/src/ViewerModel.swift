@@ -4,7 +4,6 @@
 // clear-implements: viewer-window#2.2
 // clear-implements: viewer-window#2.3
 // clear-implements: viewer-window#2.4
-// clear-implements: viewer-window#2.5
 // clear-implements: viewer-window#3.1
 // clear-implements: viewer-window#3.2
 // clear-implements: viewer-window#3.3
@@ -50,7 +49,7 @@
 // clear-implements: viewer-window#12.6
 // clear-implements: viewer-window#12.7
 // clear-implements: viewer-window#12.8
-// clear-implements: viewer-window#12.11
+// clear-implements: viewer-window#12.12
 // clear-implements: viewer-window#13.1
 // clear-implements: viewer-window#13.2
 // clear-implements: viewer-window#13.3
@@ -70,6 +69,13 @@
 // clear-implements: viewer-window#15.16
 // clear-implements: viewer-window#15.17
 // clear-implements: viewer-window#15.18
+// clear-implements: viewer-window#16.1
+// clear-implements: viewer-window#16.5
+// clear-implements: viewer-window#16.6
+// clear-implements: viewer-window#16.8
+// clear-implements: viewer-window#16.9
+// clear-implements: viewer-window#16.10
+// clear-implements: viewer-window#16.13
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -78,7 +84,8 @@ import ProjectFilesContract
 import ViewerWindowContract
 
 /// One window's state: what is open, the window's tabs and the file, folder or evidence file each shows, which folders
-/// are open, the project search, a CLEAR project's evidence, and each tab's find bar.
+/// are open, the project search, a CLEAR project's evidence and remaining tasks list, the runs of its `clear` that
+/// bring the list up to date and carry tasks out, and each tab's find bar.
 @Observable
 final class ViewerModel: ViewerModeling {
     private(set) var state: ViewerState = .nothingOpen
@@ -88,6 +95,14 @@ final class ViewerModel: ViewerModeling {
     var focusedField: ViewerSearchField?
     private(set) var evidence: ViewerEvidence = .notRead
     private(set) var expandedEvidence: Set<String> = []
+    private(set) var tasks: ViewerTasks = .notRead
+    private(set) var runningTask: EvidenceTask.ID?
+    private(set) var waitingTasks: [EvidenceTask.ID] = []
+    private(set) var clearPermissionQuestion: String?
+    /// The refreshes of the list that run or wait for their turn, the one after an action's run included (16.9).
+    private var refreshesUnderWay = 0
+    /// Counts the changes to which projects are allowed, so that what shows `isClearAllowed` shows it anew (16.10).
+    private var allowedChanges = 0
     private(set) var currentTabID: ViewerTab.ID?
     private(set) var projectSearch = ProjectSearchQuery(text: "")
     private(set) var projectSearchResults: [ProjectSearchFileResult] = []
@@ -102,8 +117,8 @@ final class ViewerModel: ViewerModeling {
     private var markdownStudioIsInstalled: Bool
     /// Whether Xcode was installed when last checked: when the model was made, and each time an evidence file was shown.
     private var xcodeIsInstalled: Bool
-    /// The section the sidebar's control last chose; while it is Evidence and the tree has no Evidence section, the
-    /// sidebar shows Files.
+    /// The section the sidebar's control last chose; while it is Evidence or Tasks and the tree has no such section,
+    /// the sidebar shows Files.
     private var chosenSidebarMode: ViewerSidebarMode = .files
 
     @ObservationIgnored private let scanner: any ProjectScanning
@@ -113,6 +128,7 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private let searcher: any ProjectSearching
     @ObservationIgnored private let revealer: any ViewerFileRevealing
     @ObservationIgnored private let evidenceReader: any EvidenceReading
+    @ObservationIgnored private let clear: any EvidenceClearRunning
     @ObservationIgnored private let xcode: any ViewerFileEditing
     @ObservationIgnored private var hasBeenAskedToOpen = false
     /// Set once the window has closed: nothing is shown after that.
@@ -122,14 +138,31 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored private var readNumber = 0
     @ObservationIgnored private var searchNumber = 0
     @ObservationIgnored private var evidenceNumber = 0
+    @ObservationIgnored private var tasksNumber = 0
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var readTask: Task<Void, Never>?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var evidenceTask: Task<Void, Never>?
+    @ObservationIgnored private var tasksTask: Task<Void, Never>?
+    /// The watch of the project's `clear/todo.json`, kept while the sidebar shows Tasks (16.6), and the file it watches.
+    @ObservationIgnored private var tasksWatchTask: Task<Void, Never>?
+    @ObservationIgnored private var tasksWatchedURL: URL?
     @ObservationIgnored private var slowOpeningTimer: Task<Void, Never>?
+    /// The runs of the project's `clear/bin/clear`, by number: each waits for the one asked for before it, the last
+    /// of which is `lastClearJob` (16.13).
+    @ObservationIgnored private var clearJobs: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var lastClearJob: Task<Void, Never>?
+    @ObservationIgnored private var clearJobNumber = 0
+    /// Goes up each time what runs is stopped and what waits dropped: a run of an earlier generation changes nothing.
+    @ObservationIgnored private var clearGeneration = 0
+    /// The refresh asked for that hasn't finished, which a new one joins (16.6, 16.9).
+    @ObservationIgnored private var refreshJob: (number: Int, task: Task<Void, Never>)?
+    /// The run of the task whose action runs, which Stop cancels (16.13).
+    @ObservationIgnored private var actionRun: Task<Result<EvidenceClearRun, EvidenceError>, Never>?
+    /// What asked to run while the Viewer asks whether the project is allowed (16.10).
+    @ObservationIgnored private var askedToRun: [ClearRequest] = []
     @ObservationIgnored private var openedURL: URL?
-    @ObservationIgnored private var accessedURL: URL?
     @ObservationIgnored private var listedFiles: [String: ProjectFile] = [:]
     @ObservationIgnored private var listedFolders: [String: ProjectFolder] = [:]
     /// The listed files as the sidebar lists them with every folder open: the order the project search goes in.
@@ -144,7 +177,7 @@ final class ViewerModel: ViewerModeling {
 
     init(scanner: any ProjectScanning, reader: any ProjectFileReading, watcher: any ProjectFileWatching,
          editor: any ViewerFileEditing, searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
-         evidence: any EvidenceReading, xcode: any ViewerFileEditing) {
+         evidence: any EvidenceReading, clear: any EvidenceClearRunning, xcode: any ViewerFileEditing) {
         self.scanner = scanner
         self.reader = reader
         self.watcher = watcher
@@ -152,6 +185,7 @@ final class ViewerModel: ViewerModeling {
         self.searcher = searcher
         self.revealer = revealer
         evidenceReader = evidence
+        self.clear = clear
         self.xcode = xcode
         markdownStudioIsInstalled = editor.isAvailable
         xcodeIsInstalled = xcode.isAvailable
@@ -190,13 +224,14 @@ final class ViewerModel: ViewerModeling {
         return xcodeIsInstalled ? .enabled : .disabled
     }
 
-    /// Evidence is offered only while the opened tree lists `clear/rules.md` (12.11).
+    /// Evidence and Tasks are offered only while the opened tree lists `clear/rules.md` (12.12).
     var sidebarModes: [ViewerSidebarMode] {
-        isCLEARProject ? [.files, .evidence, .search] : [.files, .search]
+        isCLEARProject ? [.files, .evidence, .tasks, .search] : [.files, .search]
     }
 
-    /// Choosing a section the sidebar doesn't offer changes nothing; choosing Evidence reads the index again (12.11,
-    /// 15.11).
+    /// Choosing a section the sidebar doesn't offer changes nothing; choosing Evidence reads the index again, and
+    /// choosing Tasks reads the list again, refreshing it when it needs it, and watches its file while Tasks shows
+    /// (12.12, 15.11, 16.6).
     var sidebarMode: ViewerSidebarMode {
         get {
             sidebarModes.contains(chosenSidebarMode) ? chosenSidebarMode : .files
@@ -204,9 +239,12 @@ final class ViewerModel: ViewerModeling {
         set {
             guard sidebarModes.contains(newValue) else { return }
             chosenSidebarMode = newValue
-            if newValue == .evidence {
-                readEvidence()
+            switch newValue {
+            case .evidence: readEvidence()
+            case .tasks: readTasksAndRefreshIfNeeded()
+            case .files, .search: break
             }
+            watchTasksWhileShown()
         }
     }
 
@@ -310,7 +348,8 @@ final class ViewerModel: ViewerModeling {
         cancelRead()
         openNumber += 1
         let number = openNumber
-        beginAccessing(url)
+        // What ran or waited to run in the project that was open stops: its tasks are no longer shown.
+        stopClearRuns()
         openedURL = url
         state = .loading(url)
         watch(nil)
@@ -323,9 +362,10 @@ final class ViewerModel: ViewerModeling {
         listedFiles = [:]
         listedFolders = [:]
         filesInListOrder = []
-        // The earlier tree's results and evidence go at once; the new tree is searched once it's open.
+        // The earlier tree's results, evidence and tasks go at once; the new tree is searched once it's open.
         searchProject()
         forgetEvidence()
+        forgetTasks()
         let task = Task {
             do throws(ProjectFilesError) {
                 let tree = try await scanner.scan(url)
@@ -339,7 +379,7 @@ final class ViewerModel: ViewerModeling {
             } catch {
                 guard number == openNumber else { return }
                 state = .failed(url, error)
-                leaveEvidenceIfNotOffered()
+                leaveSectionsIfNotOffered()
             }
         }
         scanTask = task
@@ -367,7 +407,7 @@ final class ViewerModel: ViewerModeling {
         // The scan may not stop at once; its result is no longer the latest, so it never shows.
         openNumber += 1
         state = .failed(url, .cancelled)
-        leaveEvidenceIfNotOffered()
+        leaveSectionsIfNotOffered()
     }
 
     /// Reads the evidence file at `relativePath` for a tab moved to this window: none can be read once the folder is
@@ -388,10 +428,14 @@ final class ViewerModel: ViewerModeling {
                          evidenceFile: Result<EvidenceFile, EvidenceError>?) async {
         state = .open(tree)
         list(tree.items)
-        leaveEvidenceIfNotOffered()
+        leaveSectionsIfNotOffered()
         if sidebarMode == .evidence {
             readEvidence()
         }
+        if sidebarMode == .tasks {
+            readTasksAndRefreshIfNeeded()
+        }
+        watchTasksWhileShown()
         if let evidenceFile, let relativePath {
             let detail: ViewerDetail
             switch evidenceFile {
@@ -546,7 +590,8 @@ final class ViewerModel: ViewerModeling {
 
     func windowDidClose() {
         hasClosed = true
-        for task in [scanTask, readTask, watchTask, searchTask, evidenceTask, slowOpeningTimer] {
+        for task in [scanTask, readTask, watchTask, searchTask, evidenceTask, tasksTask, tasksWatchTask,
+                     slowOpeningTimer] {
             task?.cancel()
         }
         scanTask = nil
@@ -554,15 +599,18 @@ final class ViewerModel: ViewerModeling {
         watchTask = nil
         searchTask = nil
         evidenceTask = nil
+        tasksTask = nil
+        tasksWatchTask = nil
+        tasksWatchedURL = nil
         slowOpeningTimer = nil
         openNumber += 1
         readNumber += 1
         searchNumber += 1
         evidenceNumber += 1
+        tasksNumber += 1
         pages = [:]
         pendingResults = [:]
-        accessedURL?.stopAccessingSecurityScopedResource()
-        accessedURL = nil
+        stopClearRuns()
     }
 
     /// Shows a listed file or folder, an evidence file's page, or none of them, in the current tab: a file is read now
@@ -944,9 +992,24 @@ final class ViewerModel: ViewerModeling {
     }
 
     @discardableResult func showEvidence(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
-        guard case .open(let tree) = state, let current = currentIndex, let target = evidenceTarget(row) else {
-            return Task {}
-        }
+        guard let target = evidenceTarget(row) else { return Task {} }
+        return showInCurrentTab(target)
+    }
+
+    @discardableResult func openEvidenceInNewTab(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
+        guard let target = evidenceTarget(row) else { return Task {} }
+        return openInNewTab(target)
+    }
+
+    @discardableResult func openEvidenceInNewTabFromDoubleClick(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
+        guard let target = evidenceTarget(row) else { return Task {} }
+        return openInNewTabFromDoubleClick(target)
+    }
+
+    /// Shows an Evidence row or a task in the current tab, its find bar holding the target's search, if it has one
+    /// (15.6, 15.7, 16.5).
+    private func showInCurrentTab(_ target: EvidenceTarget) -> Task<Void, Never> {
+        guard case .open(let tree) = state, let current = currentIndex else { return Task {} }
         let before = TabContent(tab: openTabs[current])
         let id = openTabs[current].id
         if let search = target.search {
@@ -959,13 +1022,16 @@ final class ViewerModel: ViewerModeling {
         return find(search, matchIndex: nil, after: loading, showing: target.item, inTab: id)
     }
 
-    @discardableResult func openEvidenceInNewTab(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
-        guard case .open = state, let current = currentIndex, let target = evidenceTarget(row) else { return Task {} }
+    /// Opens an Evidence row or a task in a new tab after the current one (10.4, 15.6, 15.7, 16.5).
+    private func openInNewTab(_ target: EvidenceTarget) -> Task<Void, Never> {
+        guard case .open = state, let current = currentIndex else { return Task {} }
         return openInNewTab(target, after: current, detail: placeholder(for: target.item, shownIn: openTabs[current]))
     }
 
-    @discardableResult func openEvidenceInNewTabFromDoubleClick(_ row: ViewerEvidenceRow) -> Task<Void, Never> {
-        guard case .open = state, let current = currentIndex, let target = evidenceTarget(row) else { return Task {} }
+    /// A double-click on an Evidence row or a task, whose first click showed it in the current tab: that tab shows
+    /// again what it showed before, and the target opens in a new tab (10.4).
+    private func openInNewTabFromDoubleClick(_ target: EvidenceTarget) -> Task<Void, Never> {
+        guard case .open = state, let current = currentIndex else { return Task {} }
         let tab = openTabs[current]
         let detail = placeholder(for: target.item, shownIn: tab)
         // The double-click's first click showed the row in this tab: it shows again what it showed before, its find
@@ -997,8 +1063,12 @@ final class ViewerModel: ViewerModeling {
     }
 
     @discardableResult func windowDidBecomeKey() -> Task<Void, Never> {
-        guard !hasClosed, sidebarMode == .evidence else { return Task {} }
-        return readEvidence()
+        guard !hasClosed else { return Task {} }
+        switch sidebarMode {
+        case .evidence: return readEvidence()
+        case .tasks: return readTasksAndRefreshIfNeeded()
+        case .files, .search: return Task {}
+        }
     }
 
     /// Reads the opened project's evidence index, showing that it is reading only until it has first been read, and
@@ -1033,9 +1103,9 @@ final class ViewerModel: ViewerModeling {
         evidence = .notRead
     }
 
-    /// Back to Files when Evidence was chosen and the tree now open has no Evidence section (12.11).
-    private func leaveEvidenceIfNotOffered() {
-        if chosenSidebarMode == .evidence, !sidebarModes.contains(.evidence) {
+    /// Back to Files when Evidence or Tasks was chosen and the tree now open has no such section (12.12).
+    private func leaveSectionsIfNotOffered() {
+        if !sidebarModes.contains(chosenSidebarMode) {
             chosenSidebarMode = .files
         }
     }
@@ -1073,6 +1143,332 @@ final class ViewerModel: ViewerModeling {
         let loading = makeCurrent(id)
         guard let search = target.search else { return loading }
         return find(search, matchIndex: nil, after: loading, showing: target.item, inTab: id)
+    }
+
+    // MARK: Tasks
+
+    @discardableResult func showTask(_ task: EvidenceTask) -> Task<Void, Never> {
+        guard currentIndex != nil, let target = taskTarget(task) else { return Task {} }
+        reveal(target)
+        return showInCurrentTab(target.shown)
+    }
+
+    @discardableResult func openTaskInNewTab(_ task: EvidenceTask) -> Task<Void, Never> {
+        guard currentIndex != nil, let target = taskTarget(task) else { return Task {} }
+        reveal(target)
+        return openInNewTab(target.shown)
+    }
+
+    @discardableResult func openTaskInNewTabFromDoubleClick(_ task: EvidenceTask) -> Task<Void, Never> {
+        guard currentIndex != nil, let target = taskTarget(task) else { return Task {} }
+        reveal(target)
+        return openInNewTabFromDoubleClick(target.shown)
+    }
+
+    /// What a task shows: for a clause, its spec's `requirements.md` with `[<id>]` found, as a clause of the Evidence
+    /// list shows it; else the listed file or folder at its path, as a link to it shows it; else its spec's
+    /// `requirements.md`, with the sidebar on the Evidence list and the spec's row open (16.5). Nil when it names
+    /// nothing the tree lists.
+    private func taskTarget(_ task: EvidenceTask) -> TaskTarget? {
+        guard isCLEARProject else { return nil }
+        if let spec = task.spec, let clause = task.clause, let file = specRequirementsFile(spec) {
+            return TaskTarget(shown: EvidenceTarget(item: .file(file), search: MarkdownFindSearch(query: "[\(clause)]")))
+        }
+        if let path = task.path, let item = listedItem(path) {
+            return TaskTarget(shown: EvidenceTarget(item: item, search: nil), linkedPath: path)
+        }
+        if let spec = task.spec, let file = specRequirementsFile(spec) {
+            return TaskTarget(shown: EvidenceTarget(item: .file(file), search: nil), evidenceSpec: spec)
+        }
+        return nil
+    }
+
+    /// Opens the folders that hold a task's file or folder, as a link does (5.11), or moves the sidebar to the
+    /// Evidence list with the task's spec open (15.1).
+    private func reveal(_ target: TaskTarget) {
+        if let path = target.linkedPath {
+            expandedFolders.formUnion(Self.folders(holding: path))
+        }
+        if let spec = target.evidenceSpec {
+            sidebarMode = .evidence
+            expandedEvidence.insert(spec)
+        }
+    }
+
+    /// A spec's `requirements.md`: from the evidence index read last, or else the listed one in a folder of `specs`
+    /// named after the spec, the last in path order where two are, as the evidence reader finds specs (evidence#1.1).
+    private func specRequirementsFile(_ spec: String) -> ProjectFile? {
+        if let file = requirementsFile(of: spec) {
+            return file
+        }
+        return listedFiles.values
+            .filter { file in
+                let names = file.relativePath.split(separator: "/")
+                return names.count >= 3 && names.first == "specs" && names.last == "requirements.md"
+                    && names[names.count - 2] == spec
+            }
+            .max { lhs, rhs in
+                lhs.relativePath.split(separator: "/").lexicographicallyPrecedes(rhs.relativePath.split(separator: "/")) {
+                    $0.utf8.lexicographicallyPrecedes($1.utf8)
+                }
+            }
+    }
+
+    /// Reads the opened project's remaining tasks list, showing that it is reading only until it has first been read,
+    /// and then what it read last until the newest reading is in (16.1, 16.6).
+    @discardableResult private func readTasks() -> Task<Void, Never> {
+        guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
+        tasksTask?.cancel()
+        tasksNumber += 1
+        let number = tasksNumber
+        if tasks == .notRead {
+            tasks = .reading
+        }
+        let task = Task {
+            let read: ViewerTasks
+            do throws(EvidenceError) {
+                read = try await evidenceReader.tasks(of: tree.root).map(ViewerTasks.read) ?? .noList
+            } catch {
+                read = .failed(ViewerMessages.cantReadTasks(error))
+            }
+            guard number == tasksNumber else { return }
+            tasks = read
+        }
+        tasksTask = task
+        return task
+    }
+
+    /// Watches the project's `clear/todo.json` while the sidebar shows Tasks, and only then, reading the list again
+    /// each time it changes (16.6).
+    private func watchTasksWhileShown() {
+        var url: URL?
+        if !hasClosed, sidebarMode == .tasks, case .open(let tree) = state {
+            url = tree.root.appending(path: "clear/todo.json", directoryHint: .notDirectory)
+        }
+        guard url != tasksWatchedURL else { return }
+        tasksWatchTask?.cancel()
+        tasksWatchTask = nil
+        tasksWatchedURL = url
+        guard let url else { return }
+        let changes = watcher.changes(of: url)
+        tasksWatchTask = Task { [weak self] in
+            for await _ in changes {
+                guard let self, !Task.isCancelled, sidebarMode == .tasks else { return }
+                await readTasks().value
+            }
+        }
+    }
+
+    /// Drops the list read for the tree that was open, any reading still under way, and the watch of its file.
+    private func forgetTasks() {
+        tasksTask?.cancel()
+        tasksTask = nil
+        tasksNumber += 1
+        tasks = .notRead
+        watchTasksWhileShown()
+    }
+
+    /// Reads the list, as choosing Tasks, opening a project and making the window key do, and then refreshes it when it
+    /// is out of date or there is none, the project is allowed, and no refresh runs or waits already (16.6). The task
+    /// finishes once the list has been read, and refreshed and read again if it was.
+    @discardableResult private func readTasksAndRefreshIfNeeded() -> Task<Void, Never> {
+        let reading = readTasks()
+        return Task { [weak self] in
+            await reading.value
+            guard let self, !hasClosed, sidebarMode == .tasks, case .open(let tree) = state, !isRefreshingTasks,
+                  clear.isAllowed(tree.root) else { return }
+            switch tasks {
+            case .noList: break
+            case .read(let list) where list.isOutOfDate: break
+            default: return
+            }
+            await enqueue(.refresh, in: tree.root).value
+        }
+    }
+
+    // MARK: Running clear
+
+    var isRefreshingTasks: Bool {
+        refreshesUnderWay > 0
+    }
+
+    var isClearAllowed: Bool {
+        _ = allowedChanges
+        guard case .open(let tree) = state else { return false }
+        return clear.isAllowed(tree.root)
+    }
+
+    func setClearAllowed(_ allowed: Bool) {
+        guard !hasClosed, case .open(let tree) = state else { return }
+        clear.setAllowed(allowed, for: tree.root)
+        allowedChanges += 1
+        if !allowed {
+            // Don't Run This Project's clear: what runs stops and what waits goes, as when another folder opens (16.10).
+            stopClearRuns()
+        }
+    }
+
+    @discardableResult func refreshTasks() -> Task<Void, Never> {
+        ask(.refresh)
+    }
+
+    @discardableResult func perform(_ action: EvidenceTaskAction, of task: EvidenceTask, note: String?)
+        -> Task<Void, Never> {
+        // An action of a kind the Viewer doesn't know is never offered, so it is never confirmed (16.8, 16.11).
+        guard ViewerTaskLabels.actionTitle(action.kind) != nil else { return Task {} }
+        var arguments = action.arguments
+        if action.note != nil {
+            // The note field's text goes last, and only one that the sheet's confirming button takes (16.12, 16.13).
+            guard let note, ViewerTaskLabels.takesNote(note) else { return Task {} }
+            arguments.append(note)
+        }
+        return ask(.action(task.id, arguments))
+    }
+
+    func stopRunningTask() {
+        actionRun?.cancel()
+    }
+
+    @discardableResult func answerClearPermissionQuestion(allow: Bool) -> Task<Void, Never> {
+        guard clearPermissionQuestion != nil else { return Task {} }
+        clearPermissionQuestion = nil
+        let asked = askedToRun
+        askedToRun = []
+        guard allow, !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
+        setClearAllowed(true)
+        let runs = asked.map { enqueue($0, in: tree.root) }
+        return Task {
+            for run in runs {
+                await run.value
+            }
+        }
+    }
+
+    /// Runs what was asked for in its turn once the project is allowed; until it is, asks whether to allow it, and
+    /// runs nothing (16.10).
+    private func ask(_ request: ClearRequest) -> Task<Void, Never> {
+        guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
+        guard clear.isAllowed(tree.root) else {
+            askedToRun.append(request)
+            clearPermissionQuestion = tree.root.lastPathComponent
+            return Task {}
+        }
+        return enqueue(request, in: tree.root)
+    }
+
+    /// Puts a run of the project's `clear/bin/clear` after those asked for before it, so that one runs at a time, in
+    /// the order they were asked for (16.13). A refresh joins the one that hasn't finished, if there is one.
+    private func enqueue(_ request: ClearRequest, in root: URL) -> Task<Void, Never> {
+        if case .refresh = request, let refreshJob {
+            return refreshJob.task
+        }
+        clearJobNumber += 1
+        let number = clearJobNumber
+        let generation = clearGeneration
+        let previous = lastClearJob
+        switch request {
+        case .refresh: refreshesUnderWay += 1
+        case .action(let id, _): waitingTasks.append(id)
+        }
+        let job = Task { [weak self] in
+            await previous?.value
+            guard let self, generation == clearGeneration, !Task.isCancelled else { return }
+            switch request {
+            case .refresh:
+                await refresh(in: root)
+                guard generation == clearGeneration else { return }
+                refreshesUnderWay -= 1
+                if refreshJob?.number == number {
+                    refreshJob = nil
+                }
+            case .action(let id, let arguments):
+                // The task waits once for each of its actions still to run.
+                if let waiting = waitingTasks.firstIndex(of: id) {
+                    waitingTasks.remove(at: waiting)
+                }
+                runningTask = id
+                await carryOut(arguments, in: root, generation: generation)
+                guard generation == clearGeneration else { return }
+                runningTask = nil
+            }
+            clearJobs[number] = nil
+        }
+        clearJobs[number] = job
+        lastClearJob = job
+        if case .refresh = request {
+            refreshJob = (number, job)
+        }
+        return job
+    }
+
+    /// Runs `clear/bin/clear todo`, then reads the list again; an alert says why when the run doesn't succeed (16.9).
+    private func refresh(in root: URL) async {
+        let ran: Result<EvidenceClearRun, EvidenceError>
+        do throws(EvidenceError) {
+            ran = .success(try await clear.run(["todo"], in: root))
+        } catch {
+            ran = .failure(error)
+        }
+        guard !Task.isCancelled, !hasClosed else { return }
+        switch ran {
+        case .success(let run) where run.status == 0: break
+        case .failure(.stopped): break
+        case .success(let run): alert = ViewerMessages.cantRefreshTasks(ViewerMessages.lastLines(of: run.output))
+        case .failure(let error): alert = ViewerMessages.cantRefreshTasks(ViewerMessages.whyNotRun(error))
+        }
+        await readTasks().value
+    }
+
+    /// Runs a task's action, which Stop can stop, and once it has run, refreshes the list; an alert says why when the
+    /// run didn't succeed or couldn't start, but not when it was stopped (16.13).
+    private func carryOut(_ arguments: [String], in root: URL, generation: Int) async {
+        let clear = clear
+        let run = Task { () -> Result<EvidenceClearRun, EvidenceError> in
+            do throws(EvidenceError) {
+                return .success(try await clear.run(arguments, in: root))
+            } catch {
+                return .failure(error)
+            }
+        }
+        actionRun = run
+        let ran = await run.value
+        guard generation == clearGeneration, !Task.isCancelled, !hasClosed else { return }
+        actionRun = nil
+        switch ran {
+        case .success(let run) where run.status == 0:
+            break
+        case .failure(.stopped):
+            break
+        case .success(let run):
+            alert = ViewerMessages.cantCarryOutTask(ViewerMessages.lastLines(of: run.output))
+        case .failure(let error):
+            // It never ran, so the list hasn't changed.
+            alert = ViewerMessages.cantCarryOutTask(ViewerMessages.whyNotRun(error))
+            return
+        }
+        refreshesUnderWay += 1
+        await refresh(in: root)
+        guard generation == clearGeneration else { return }
+        refreshesUnderWay -= 1
+    }
+
+    /// Stops what runs and drops what waits, and the question asked for it: the window is closing or opening something
+    /// else (16.13), or the project is no longer allowed (16.10). What was stopped is still waited for, so that one runs
+    /// at a time.
+    private func stopClearRuns() {
+        clearGeneration += 1
+        actionRun?.cancel()
+        actionRun = nil
+        for job in clearJobs.values {
+            job.cancel()
+        }
+        clearJobs = [:]
+        refreshJob = nil
+        runningTask = nil
+        waitingTasks = []
+        refreshesUnderWay = 0
+        askedToRun = []
+        clearPermissionQuestion = nil
     }
 
     // MARK: Find bar
@@ -1204,12 +1600,6 @@ final class ViewerModel: ViewerModeling {
         let names = relativePath.split(separator: "/").dropLast()
         return Set(names.indices.map { names[...$0].joined(separator: "/") })
     }
-
-    /// A URL from the open panel is security-scoped: the app may read it only while it says it is using it.
-    private func beginAccessing(_ url: URL) {
-        accessedURL?.stopAccessingSecurityScopedResource()
-        accessedURL = url.startAccessingSecurityScopedResource() ? url : nil
-    }
 }
 
 /// A tab: the file or folder it shows, what its pane shows, and its find bar.
@@ -1258,6 +1648,21 @@ private struct TabContent {
 private struct EvidenceTarget {
     let item: ShownItem
     let search: MarkdownFindSearch?
+}
+
+/// A run of the project's `clear/bin/clear` that was asked for: a refresh of the list, or a task's action, by the
+/// task's id, with the arguments it runs with (16.9, 16.13).
+private enum ClearRequest {
+    case refresh
+    case action(EvidenceTask.ID, [String])
+}
+
+/// What a task shows, and where the sidebar shows it: the listed path whose folders open, or the spec whose row of
+/// the Evidence list opens (16.5).
+private struct TaskTarget {
+    let shown: EvidenceTarget
+    var linkedPath: String?
+    var evidenceSpec: String?
 }
 
 /// A clicked search result to find in its tab's page: the document, the search, and the match to make current, or
@@ -1336,6 +1741,34 @@ enum ViewerMessages {
         ViewerMessage(title: "Can't Read the Evidence", text: reason(error), offersOpenButton: false)
     }
 
+    static func cantReadTasks(_ error: EvidenceError) -> ViewerMessage {
+        ViewerMessage(title: "Can't Read the List", text: reason(error), offersOpenButton: false)
+    }
+
+    /// `clear/bin/clear todo` didn't succeed: the last 20 lines of what it wrote, or why it didn't run (16.9).
+    static func cantRefreshTasks(_ text: String) -> ViewerMessage {
+        ViewerMessage(title: "Couldn't refresh the Tasks list", text: text, offersOpenButton: false)
+    }
+
+    /// An action's run didn't succeed: the last 20 lines of what it wrote, or why it couldn't start (16.13).
+    static func cantCarryOutTask(_ text: String) -> ViewerMessage {
+        ViewerMessage(title: "Couldn't carry out the task", text: text, offersOpenButton: false)
+    }
+
+    /// The last 20 lines of what a run wrote. The line break that ends what it wrote starts no line.
+    static func lastLines(of output: String) -> String {
+        var lines = output.split(omittingEmptySubsequences: false) { $0 == "\n" || $0 == "\r\n" }
+        if lines.count > 1, lines.last?.isEmpty == true {
+            lines.removeLast()
+        }
+        return lines.suffix(20).joined(separator: "\n")
+    }
+
+    /// Why the project's `clear/bin/clear` didn't run (16.9, 16.13).
+    static func whyNotRun(_ error: EvidenceError) -> String {
+        reason(error)
+    }
+
     static func cantReadEvidenceFile(_ relativePath: String, _ error: EvidenceError) -> ViewerMessage {
         ViewerMessage(title: "Can't Read “\(ViewerModel.name(of: relativePath))”", text: reason(error),
                       offersOpenButton: false)
@@ -1351,6 +1784,10 @@ enum ViewerMessages {
         case .notACLEARProject: "The folder no longer holds clear/rules.md."
         case .notAnEvidenceFile: "It isn't in a units/<unit>/tests/audit folder."
         case .unreadable(let reason): reason
+        case .notAllowed: "CLEARView isn't allowed to run this project's clear/bin/clear."
+        case .noClearCommand: "This project has no clear/bin/clear to run."
+        case .couldNotRun(let reason): "clear/bin/clear couldn't be started: \(reason)."
+        case .stopped: "It was stopped."
         }
     }
 

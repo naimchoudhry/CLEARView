@@ -30,6 +30,7 @@
 // clear-implements: viewer-window#15.9
 // clear-implements: viewer-window#15.10
 // clear-implements: viewer-window#15.11
+// clear-implements: viewer-window#16.10
 import AppKit
 import MarkdownViewContract
 import ProjectFilesContract
@@ -108,6 +109,15 @@ private struct ViewerWindowContent: View {
             Button("OK") {}
         } message: { alert in
             Text(alert.text)
+        }
+        // Asked before the project's clear/bin/clear first runs for a click (16.10).
+        .sheet(isPresented: Binding(get: { model.clearPermissionQuestion != nil },
+                                    set: { if !$0, model.clearPermissionQuestion != nil {
+                                        model.answerClearPermissionQuestion(allow: false)
+                                    } })) {
+            ClearPermissionSheet(folderName: model.clearPermissionQuestion ?? "") { allow in
+                model.answerClearPermissionQuestion(allow: allow)
+            }
         }
         // Find in Project… shows the sidebar if it's hidden.
         .onChange(of: model.focusedField == .project, initial: true) { _, wantsProjectSearch in

@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.8
+// clear-implements: help#4.9
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,12 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.4 — December 2026
+
+    - **Tasks, in a CLEAR project:** A new sidebar section, between Evidence and Search, lists what remains to be done, as the project's `clear/bin/clear todo` writes it, grouped by kind: Gate 1, Gate 2, Hand checks and To sign, waiting on you, then Reports, Findings and Backlog, waiting on an agent. Each task names what it's about, says why it's outstanding and shows the command that clears it, with a button to copy it that shows a checkmark once it has, and a click shows the clause or file it's about. A line at the top says whether the list is up to date, with a Refresh button.
+    - **Check tasks off:** Approve… and Passed… in green, Failed… in red, Sign… and Run… under a task carry it out, after showing the exact command and where it runs. CLEARView runs the project's own `clear/bin/clear`, one command at a time, and only in a project you allow; then the list brings itself up to date.
+    - **No longer sandboxed:** CLEARView now runs outside the App Sandbox, so that it can run a project's `clear/bin/clear`, which needs git and Python. It changes no file itself, and runs no program but that, in a project you allow. Its settings move out of the sandbox's folder with it, so the zoom and Dark Mode start from their defaults once, after the update.
+
     ## 1.3 — December 2026
 
     - **Why there are no reports:** When the Evidence list can't read a project's records, a line above its specs says why: No git repository, No clear-records branch, or Can't read clear-records, with the reason in its help tag. Before, every clause just showed No report.

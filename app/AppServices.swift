@@ -1,7 +1,7 @@
 // clear-implements: help#2.3
 // clear-implements: help#2.4
 // clear-implements: help#4.3
-// clear-implements: help#4.8
+// clear-implements: help#4.9
 // clear-implements: markdown-view#2.4
 // clear-implements: view-options#1.1
 // clear-implements: view-options#4.1
@@ -13,6 +13,7 @@
 // clear-implements: viewer-window#15.1
 // clear-implements: viewer-window#15.9
 // clear-implements: viewer-window#15.16
+// clear-implements: viewer-window#16.8
 import AppKit
 import Evidence
 import EvidenceContract
@@ -50,14 +51,16 @@ final class AppServices {
             }
         }
         // Each window's model watches the shown file, opens files in Markdown Studio, searches the project, shows
-        // files in Finder, reads a CLEAR project's evidence and opens evidence files in Xcode.
+        // files in Finder, reads a CLEAR project's evidence, runs its clear/bin/clear in a project the person allows,
+        // and opens evidence files in Xcode. The allowed projects are kept in the app's defaults.
+        let clear = EvidenceUnit.makeClearRunner(defaults: defaults)
         windows = ViewerWindowUnit.makeWindows {
             ViewerWindowUnit.makeModel(scanner: ProjectFilesUnit.makeScanner(), reader: ProjectFilesUnit.makeReader(),
                                        watcher: ProjectFilesUnit.makeWatcher(),
                                        editor: ViewerWindowUnit.makeMarkdownStudioEditor(),
                                        searcher: ProjectFilesUnit.makeSearcher(),
                                        revealer: ViewerWindowUnit.makeFinderRevealer(),
-                                       evidence: EvidenceUnit.makeReader(),
+                                       evidence: EvidenceUnit.makeReader(), clear: clear,
                                        xcode: ViewerWindowUnit.makeXcodeEditor())
         }
         guideNavigation = HelpUnit.makeGuideNavigation()

@@ -2,7 +2,7 @@
 // clear-implements: help#2.5
 // clear-implements: help#2.6
 // clear-implements: help#2.7
-// clear-implements: help#2.8
+// clear-implements: help#2.9
 import Foundation
 import HelpContract
 
@@ -41,7 +41,7 @@ enum GuideContent {
     2. Click a file in the sidebar to read it. The first file is shown straight away.
     3. ⌘-click a file to open it in a new tab, and ⌘F to find text in it.
 
-    CLEARView only reads your files: it never changes one. To edit a file, open it in Markdown Studio with the button at the right of the toolbar, or from its shortcut menu in the sidebar.
+    CLEARView changes none of your files itself. To edit a file, open it in Markdown Studio with the button at the right of the toolbar, or from its shortcut menu in the sidebar.
 
     ## Where to go next
 
@@ -91,10 +91,11 @@ enum GuideContent {
     static let sidebar = GuideSection(id: "sidebar", title: "The Sidebar", symbol: "sidebar.left", markdown: #"""
     # The Sidebar
 
-    The sidebar has two sections, or three in a CLEAR project. Choose between them with the symbols in the pill at its top, as in Xcode's navigator bar. The chosen one is in the accent colour, on a grey circle.
+    The sidebar has two sections, or four in a CLEAR project. Choose between them with the symbols in the pill at its top, as in Xcode's navigator bar. The chosen one is in the accent colour, on a grey circle.
 
     - **Files** (the folder symbol) lists the project's Markdown files. Each window starts here.
     - **Evidence** (the checkmark in a diamond), only in a CLEAR project, lists each spec's clauses and the audit tests that check them. See **CLEAR Projects**.
+    - **Tasks** (the checklist), only in a CLEAR project, lists what remains to be done in it. See **CLEAR Projects**.
     - **Search** (the magnifying glass) searches the text of every file. See **Searching the Project**.
 
     ## Moving around the files
@@ -318,7 +319,7 @@ enum GuideContent {
     static let editing = GuideSection(id: "editing", title: "Editing in Markdown Studio", symbol: "square.and.pencil", markdown: #"""
     # Editing in Markdown Studio
 
-    CLEARView only reads files: it never changes one. When Markdown Studio is installed, the **Edit in Markdown Studio** button at the right of the toolbar opens the file in the current tab in it, ready to edit.
+    CLEARView changes no file itself: in a CLEAR project you allow, only the project's own `clear/bin/clear` writes, for a task you check off (see **Checking tasks off**). When Markdown Studio is installed, the **Edit in Markdown Studio** button at the right of the toolbar opens the file in the current tab in it, ready to edit.
 
     Each time you save in Markdown Studio, the new version shows in CLEARView (see **Live Updates**).
 
@@ -410,6 +411,30 @@ enum GuideContent {
 
     Evidence is the auditor's, so CLEARView only shows it: nothing here changes a test, and the list's rows have no shortcut menu. The list is read again each time you choose Evidence and each time its window comes to the front, so a test added in another app shows when you come back.
 
+    ## What remains to be done
+
+    Choose **Tasks** in the sidebar, the checklist, to see what remains to be done in the project, and to check tasks off. The list is the one the project's `clear/bin/clear todo` last wrote to `clear/todo.json`.
+
+    - The tasks are grouped by kind. What waits on you comes first: **Gate 1** and **Gate 2**, the approvals that are missing or have lapsed; **Hand checks** to record; and **To sign**, the process deltas to sign. Then what waits on an agent: **Reports** to write, **Findings** to answer and **Backlog**, the clauses with no evidence. Each title shows how many tasks it holds, and a kind with none isn't shown.
+    - Each task names what it's about, such as `CV-12 (evidence), as spec` under Gate 1 or `markdown-view#4.2` under Hand checks, then why it's outstanding, and the command that clears it. To run the command in Terminal instead, click the copy button beside it, which turns into a green checkmark for a moment once the command is copied, or Control-click the task and choose **Copy Command**. Hold the pointer over a command cut short to see all of it.
+    - A line at the top says whether the list is **Up to date**, or **Out of date** in orange when files or branches have changed since it was written, or that there's **No list yet**. Click the Refresh button at its end to bring the list up to date: it shows **Updating…** while `clear/bin/clear todo` runs.
+
+    Click a task to show what it's about: a clause at its place in its spec, a delta or another file, or a spec in the Evidence list. The task you clicked is marked with a light tint. ⌘-click or double-click a task to show it in a new tab. After a click in the list, **Up** and **Down** select the task above or below, and **Return** shows it.
+
+    ## Checking tasks off
+
+    Under each task are buttons for what CLEARView can do about it: **Approve…** for a Gate 1 or Gate 2 approval and **Passed…** for a hand check, in green, **Failed…** for a hand check, in red, **Sign…** for a process delta, and **Run…** for a report. The … says that each asks before it does anything. The task's shortcut menu has them too. Findings and backlog tasks have none, and neither has any task in a project whose `clear/bin/clear todo` doesn't list what can be done about it.
+
+    Each button first shows the exact command it will run, and where, so you still look before you approve. For a hand check, type your note in the field: it goes after the command, and **Record Failure** waits for you to say what you saw. Click the button at the bottom right to run the command, or **Cancel** to leave the task as it was.
+
+    While the command runs, the task shows **Running…** with a **Stop** button, and a task waiting its turn shows **Waiting…**, as CLEARView runs one command at a time. When it ends, the list is brought up to date, and a task that's done goes. If the command fails, an alert shows the end of its output. Closing the window, or opening another folder in it, stops the command and drops those waiting.
+
+    ## Letting CLEARView run the project's clear
+
+    `clear/bin/clear` is a script in the project, so CLEARView runs it only in a project you allow. The first time you click Refresh or check a task off in a project, it asks: click **Allow** to let it run there from then on, or **Cancel** to run nothing. Allow only a project you trust. To take it back, Control-click the line at the top of the list and choose **Don't Run This Project's clear**, which also stops a command that runs there and drops those waiting.
+
+    In an allowed project, choosing Tasks or coming back to the window brings a list that's out of date up to date by itself. In any project, the list is read again each time you choose Tasks, each time its window comes to the front, and each time `clear/todo.json` is written. CLEARView runs nothing else, and nothing is recorded without your click: the approvals, hand checks and signatures are yours.
+
     ## Keeping up with changes
 
     The file in the current tab updates as it's saved, so you can read a spec while it's being written.
@@ -440,6 +465,8 @@ enum GuideContent {
     | Show the search result above or below | ↑ or ↓, after a click in the results |
     | Show the evidence row above or below | ↑ or ↓, after a click in the Evidence list |
     | Open or close a spec or clause | → or ← |
+    | Select the task above or below | ↑ or ↓, after a click in the Tasks list |
+    | Show the selected task | Return, in the Tasks list |
 
     ## Finding
 

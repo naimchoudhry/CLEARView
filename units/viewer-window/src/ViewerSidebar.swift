@@ -15,14 +15,14 @@
 // clear-implements: viewer-window#12.6
 // clear-implements: viewer-window#12.9
 // clear-implements: viewer-window#12.10
-// clear-implements: viewer-window#12.11
+// clear-implements: viewer-window#12.12
 import AppKit
 import ProjectFilesContract
 import SwiftUI
 import ViewerWindowContract
 
-/// The sidebar: a control choosing between its sections, Files, Evidence in a CLEAR project, and Search, and the
-/// section chosen.
+/// The sidebar: a control choosing between its sections, Files, Evidence and Tasks in a CLEAR project, and Search,
+/// and the section chosen.
 struct ViewerSidebar: View {
     let model: any ViewerModeling
 
@@ -35,6 +35,8 @@ struct ViewerSidebar: View {
                 ViewerFileList(model: model)
             case .evidence:
                 ViewerEvidenceList(model: model)
+            case .tasks:
+                ViewerTasksList(model: model)
             case .search:
                 ProjectSearchSection(model: model)
             }
@@ -60,6 +62,7 @@ private struct SidebarSectionPicker: View {
                 switch section {
                 case .files: button(.files, symbol: "folder", help: "Files")
                 case .evidence: button(.evidence, symbol: "checkmark.diamond", help: "Evidence")
+                case .tasks: button(.tasks, symbol: "checklist", help: "Tasks")
                 case .search: button(.search, symbol: "magnifyingglass", help: "Search")
                 }
             }

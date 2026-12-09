@@ -240,7 +240,7 @@ private struct CentredIconLabelStyle: LabelStyle {
 
 /// An icon coloured as the sidebar colours its labels' icons, which a label style of its own doesn't get: the accent
 /// colour in the active window, white on a selected row of the focused list, and grey in a window that isn't active.
-private struct SidebarLabelIcon: View {
+struct SidebarLabelIcon: View {
     let icon: LabelStyleConfiguration.Icon
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.backgroundProminence) private var prominence
@@ -252,7 +252,7 @@ private struct SidebarLabelIcon: View {
 }
 
 /// A state's words in its colour, after its symbol, if it has one, with its help tag.
-private struct EvidenceStateLabel: View {
+struct EvidenceStateLabel: View {
     let label: ViewerEvidenceLabel
     let symbol: String?
 

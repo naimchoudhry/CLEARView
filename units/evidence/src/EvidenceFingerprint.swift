@@ -1,4 +1,5 @@
 // clear-implements: evidence#3.1
+// clear-implements: evidence#6.2
 import CryptoKit
 import EvidenceContract
 import Foundation
@@ -15,6 +16,13 @@ nonisolated enum EvidenceFingerprint {
                 .map { "\(audit)/\($0)/" }
             files += folder.files(under: audit, excluding: others)
         }
+        return try of(files: files, in: folder)
+    }
+
+    /// The fingerprint of `files`, relative paths in `folder`, as `clear/bin/clear`'s `fingerprint_of` works one out:
+    /// each file's blob name and path on a line, in the order of the paths' UTF-8 bytes, the lines' SHA-1 cut to 12
+    /// digits, or "empty" with no file (evidence#3.1, #6.2).
+    static func of(files: [String], in folder: ProjectFolder) throws(EvidenceError) -> String {
         guard !files.isEmpty else { return "empty" }
         var lines: [String] = []
         for path in files.sorted(by: Paths.byBytes) {

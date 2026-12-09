@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Builds a Release copy of CLEARView and installs it in /Applications.
-# Run again after making changes to update the installed app.
+# Builds a Release copy of CLEARView and installs it in /Applications, or in ~/Applications for an account that
+# isn't an administrator's. Run again after making changes to update the installed app.
 set -euo pipefail
 
 # Building as root would leave build/ owned by root; the script asks for sudo itself only when it's needed.
@@ -23,11 +23,19 @@ if pgrep -xq CLEARView; then
   sleep 1
 fi
 
-# Only the move into /Applications uses sudo, and only when this account can't replace the app itself.
+# Only the move into /Applications uses sudo, and only when this account can't replace the app itself. An account
+# that isn't an administrator's can't use sudo, so it gets its own copy in ~/Applications instead, which macOS lists
+# in Launchpad and Spotlight too.
 SUDO=()
 if [[ ! -w /Applications || ( -e "$DESTINATION" && ! -O "$DESTINATION" ) ]]; then
-  echo "Administrator access is needed to update $DESTINATION."
-  SUDO=(sudo)
+  if [[ " $(id -Gn) " == *" admin "* ]]; then
+    echo "Administrator access is needed to update $DESTINATION."
+    SUDO=(sudo)
+  else
+    DESTINATION="$HOME/Applications/$APP_NAME"
+    echo "This account isn't an administrator's, so the app goes in ~/Applications."
+    mkdir -p "$HOME/Applications"
+  fi
 fi
 
 BUILT="build/Build/Products/Release/$APP_NAME"
@@ -52,4 +60,4 @@ $SUDO touch "$DESTINATION"
 # Make Finder and Launch Services pick up the new copy and its icon.
 "$LSREGISTER" -f "$DESTINATION"
 
-echo "Done. Open CLEARView from Applications, Launchpad or Spotlight."
+echo "Done. Open CLEARView from ${DESTINATION:h}, Launchpad or Spotlight."

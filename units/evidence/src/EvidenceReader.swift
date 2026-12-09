@@ -6,6 +6,7 @@
 // clear-implements: evidence#3.2
 // clear-implements: evidence#4.1
 // clear-implements: evidence#5.1
+// clear-implements: evidence#6.1
 import EvidenceContract
 import Foundation
 
@@ -17,6 +18,14 @@ nonisolated struct EvidenceReader: EvidenceReading {
 
     func file(_ relativePath: String, in folder: URL) async throws(EvidenceError) -> EvidenceFile {
         try await Self.fileOffTheMainActor(relativePath, folder)
+    }
+
+    func tasks(of folder: URL) async throws(EvidenceError) -> EvidenceTaskList? {
+        try await Self.tasksOffTheMainActor(folder)
+    }
+
+    @concurrent private static func tasksOffTheMainActor(_ url: URL) async throws(EvidenceError) -> EvidenceTaskList? {
+        try TasksList.read(in: ProjectFolder(url: url))
     }
 
     @concurrent private static func indexOffTheMainActor(_ url: URL) async throws(EvidenceError) -> EvidenceIndex {

@@ -16,6 +16,13 @@
 // clear-implements: viewer-window#15.8
 // clear-implements: viewer-window#15.9
 // clear-implements: viewer-window#15.15
+// clear-implements: viewer-window#16.1
+// clear-implements: viewer-window#16.2
+// clear-implements: viewer-window#16.3
+// clear-implements: viewer-window#16.4
+// clear-implements: viewer-window#16.11
+// clear-implements: viewer-window#16.12
+import AppKit
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -39,10 +46,20 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                                  watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                                  searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
+                                 evidence: any EvidenceReading, clear: any EvidenceClearRunning,
+                                 xcode: any ViewerFileEditing) -> any ViewerModeling
+    {
+        ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: searcher,
+                    revealer: revealer, evidence: evidence, clear: clear, xcode: xcode)
+    }
+
+    public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
+                                 watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
+                                 searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
                                  evidence: any EvidenceReading, xcode: any ViewerFileEditing) -> any ViewerModeling
     {
         ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: searcher,
-                    revealer: revealer, evidence: evidence, xcode: xcode)
+                    revealer: revealer, evidence: evidence, clear: NoClear(), xcode: xcode)
     }
 
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
@@ -50,7 +67,7 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
                                  searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling
     {
         ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: searcher,
-                    revealer: revealer, evidence: NoEvidence(), xcode: NoXcode())
+                    revealer: revealer, evidence: NoEvidence(), clear: NoClear(), xcode: NoXcode())
     }
 
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
@@ -58,19 +75,20 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
                                  searcher: any ProjectSearching) -> any ViewerModeling
     {
         ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: searcher,
-                    revealer: NothingRevealed(), evidence: NoEvidence(), xcode: NoXcode())
+                    revealer: NothingRevealed(), evidence: NoEvidence(), clear: NoClear(), xcode: NoXcode())
     }
 
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                                  watcher: any ProjectFileWatching, editor: any ViewerFileEditing) -> any ViewerModeling
     {
         ViewerModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor, searcher: NothingSearched(),
-                    revealer: NothingRevealed(), evidence: NoEvidence(), xcode: NoXcode())
+                    revealer: NothingRevealed(), evidence: NoEvidence(), clear: NoClear(), xcode: NoXcode())
     }
 
     public static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading) -> any ViewerModeling {
         ViewerModel(scanner: scanner, reader: reader, watcher: UnwatchedFiles(), editor: NoMarkdownStudio(),
-                    searcher: NothingSearched(), revealer: NothingRevealed(), evidence: NoEvidence(), xcode: NoXcode())
+                    searcher: NothingSearched(), revealer: NothingRevealed(), evidence: NoEvidence(), clear: NoClear(),
+                    xcode: NoXcode())
     }
 
     public static func makeMarkdownStudioEditor() -> any ViewerFileEditing {
@@ -154,6 +172,39 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel? {
         ViewerEvidenceLabels.recordsNote(records)
     }
+
+    public static func taskGroups(_ list: EvidenceTaskList) -> [ViewerTaskGroup] {
+        ViewerTaskLabels.groups(list)
+    }
+
+    public static func taskSymbol(_ kind: EvidenceTaskKind) -> String {
+        ViewerTaskLabels.symbol(kind)
+    }
+
+    public static func taskTitle(_ task: EvidenceTask) -> String {
+        ViewerTaskLabels.title(task)
+    }
+
+    public static func tasksListNote(_ list: EvidenceTaskList?) -> ViewerEvidenceLabel {
+        ViewerTaskLabels.listNote(list)
+    }
+
+    public static func taskActionTitle(_ kind: EvidenceTaskActionKind) -> String? {
+        ViewerTaskLabels.actionTitle(kind)
+    }
+
+    public static func taskConfirmation(_ action: EvidenceTaskAction, of task: EvidenceTask,
+                                        inFolder folderName: String) -> ViewerTaskConfirmation {
+        ViewerTaskLabels.confirmation(action, of: task, inFolder: folderName)
+    }
+
+    public static func clearCommandLine(_ arguments: [String]) -> String {
+        ViewerTaskLabels.commandLine(arguments)
+    }
+
+    public static func copyCommand(_ command: String, to pasteboard: NSPasteboard) {
+        ViewerTaskLabels.copy(command, to: pasteboard)
+    }
 }
 
 /// For a model that searches nothing: no file holds a match.
@@ -177,7 +228,7 @@ final class NothingRevealed: ViewerFileRevealing {
     func reveal(_ url: URL) {}
 }
 
-/// For a model that reads no evidence: it finds no specs and no records, and no evidence file.
+/// For a model that reads no evidence: it finds no specs and no records, no evidence file and no tasks list.
 nonisolated struct NoEvidence: EvidenceReading {
     func index(of folder: URL) async throws(EvidenceError) -> EvidenceIndex {
         EvidenceIndex(specs: [], records: .noRepository)
@@ -185,6 +236,23 @@ nonisolated struct NoEvidence: EvidenceReading {
 
     func file(_ relativePath: String, in folder: URL) async throws(EvidenceError) -> EvidenceFile {
         throw .unreadable("CLEARView reads no evidence here.")
+    }
+
+    func tasks(of folder: URL) async throws(EvidenceError) -> EvidenceTaskList? {
+        nil
+    }
+}
+
+/// For a model whose project's `clear/bin/clear` never runs: it allows no folder and runs nothing.
+nonisolated struct NoClear: EvidenceClearRunning {
+    func isAllowed(_ folder: URL) -> Bool {
+        false
+    }
+
+    func setAllowed(_ allowed: Bool, for folder: URL) {}
+
+    func run(_ arguments: [String], in folder: URL) async throws(EvidenceError) -> EvidenceClearRun {
+        throw .notAllowed
     }
 }
 
