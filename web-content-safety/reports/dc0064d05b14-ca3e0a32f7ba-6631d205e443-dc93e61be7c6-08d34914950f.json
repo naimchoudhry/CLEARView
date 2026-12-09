@@ -1,0 +1,84 @@
+{
+  "spec": "web-content-safety",
+  "tier": 2,
+  "clear": "0.4",
+  "command": "0.3.0",
+  "written_at": "2026-12-09T12:20:09Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "6fe3f47eea636072a0723ab9aa179eb553e7dc38",
+  "fingerprints": {
+    "spec": "dc0064d05b14",
+    "contract": "ca3e0a32f7ba",
+    "evidence": "6631d205e443",
+    "units": "dc93e61be7c6",
+    "environment": "08d34914950f"
+  },
+  "seed": 118155465255036,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 8,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09 in 1.4.1 (9) (needs app)"
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09 in 1.4.1 (9) (needs app)"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09 in 1.4.1 (9) (needs app)"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    }
+  ],
+  "findings": [
+    "CV-1.md"
+  ],
+  "verdict": "PASS",
+  "release": "ready"
+}
