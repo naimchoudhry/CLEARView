@@ -88,6 +88,11 @@ docs change with it (`clear/docs`).
 - Evidence uses Swift Testing. Results are PASS, FAIL, NOT RUN (a declared need the runner lacks, with the reason;
   blocks the release until it passes elsewhere or a named person checks it by hand) and BACKLOG (no evidence yet;
   Tier 3 only, and never for Tier 0 or 1).
+- A hand check belongs to one clause (PROC-10). It lapses when the clause's text changes, when a file tagged
+  `clear-implements` with that clause changes, when a file with no tag changes in the spec's units or in the app
+  shell, or when the Xcode project's settings change apart from its two version numbers. It is done again after
+  5 releases. So tag every source file, and keep each file to few clauses: a file tagged with many clauses lapses
+  them all.
 - Needs the runner can provide: `display` (a logged-in macOS session with a window server: WebKit and AppKit
   views), `network`, `app` (the built app running). `clear/bin/clear` sets `CLEAR_PROVIDES` to what this runner
   has; tests read it through their fixtures.

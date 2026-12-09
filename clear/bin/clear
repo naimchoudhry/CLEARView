@@ -30,6 +30,7 @@ this Mac: `display` in a logged-in desktop session, `network` when www.apple.com
 is never provided: those clauses are checked by hand.
 """
 import argparse, hashlib, json, os, random, re, shutil, socket, subprocess, sys, tempfile, time
+from datetime import datetime
 from pathlib import Path
 
 COMMAND_VERSION = "0.2.0"
@@ -230,14 +231,91 @@ def fingerprints(spec):
             "environment": hashlib.sha1(env.encode()).hexdigest()[:12]}
 
 
-def app_fingerprint():
-    """The app shell: what a hand check of the running app also depends on."""
-    return fingerprint_of(files_under("app") + files_under("Support") + files_under("CLEARView.xcodeproj"))
+# ---------------------------------------------------------------------------------------------------------------
+# Hand-check keys (PROC-10): one for each clause, so a hand check lapses only when what it looked at could have
+# changed
+# ---------------------------------------------------------------------------------------------------------------
+
+PROJECT_FILE = "CLEARView.xcodeproj/project.pbxproj"
+VERSION_SETTING = re.compile(r"(MARKETING_VERSION|CURRENT_PROJECT_VERSION) = [^;]*;")
+CARRY_LIMIT = 5  # releases a hand check is carried for before it is done again
+_implemented = []  # implemented_in()'s answer, read once in a run
 
 
-def handcheck_key(spec, fp=None):
-    fp = fp or fingerprints(spec)
-    return "-".join([fp["spec"], fp["contract"], fp["units"], app_fingerprint()])
+def implemented_in():
+    """(tagged, untagged, hashes). tagged: (spec, clause) -> the files with a clear-implements tag for it.
+    untagged: area -> its files with no clear-implements tag, where an area is a unit or "app", the app shell. A
+    unit's files are the ones its units fingerprint covers. The project file is left out of "app": see
+    project_settings(). hashes: file -> the hash of its content."""
+    if _implemented:
+        return _implemented[0]
+    areas = {"app": [f for f in files_under("app") + files_under("Support") + files_under("CLEARView.xcodeproj")
+                     if f != PROJECT_FILE]}
+    for unit in sorted(p.name for p in UNITS.iterdir() if (p / "src").is_dir()):
+        areas[unit] = files_under(f"units/{unit}", exclude=(f"units/{unit}/tests/", f"units/{unit}/contract/"))
+        if unit_uses_vendor(unit):
+            areas[unit] += files_under("vendor")
+    tagged, untagged = {}, {}
+    for area, files in areas.items():
+        untagged[area] = []
+        for f in files:
+            refs = {ref for kind, value, _ in (tags_in(f) if Path(f).suffix in SOURCE_EXT else [])
+                    if kind == "implements" for ref in REF.findall(value)}
+            for ref in refs:
+                tagged.setdefault(ref, set()).add(f)
+            if not refs:
+                untagged[area].append(f)
+    paths = sorted({f for files in areas.values() for f in files})
+    ids = subprocess.run(["git", "-C", str(ROOT), "hash-object", "--stdin-paths"], input="\n".join(paths),
+                         capture_output=True, text=True, check=True).stdout.split()
+    _implemented.append((tagged, untagged, dict(zip(paths, ids))))
+    return _implemented[0]
+
+
+def project_settings():
+    """A hash of the Xcode project file with its two version settings blanked. Every release changes those two, and
+    they say nothing about how the app behaves."""
+    try:
+        text = (ROOT / PROJECT_FILE).read_text(errors="replace")
+    except OSError:
+        text = ""
+    return hashlib.sha1(VERSION_SETTING.sub(r"\1 = ;", text).encode()).hexdigest()[:12]
+
+
+def clause_keys(spec):
+    """live clause -> its hand-check key. The key covers the clause's text, the files tagged with the clause, and
+    what could serve any clause: the files with no tag in the spec's units and in the app shell, and the project's
+    settings. The contract is left out: a contract change counts through the tagged source that uses it."""
+    s = load_spec(spec)
+    tagged, untagged, hashes = implemented_in()
+    listing = lambda files: "\n".join(f"{hashes[f]} {f}" for f in sorted(set(files)))
+    shared_key = listing(untagged["app"] + [f for u in s["units"] for f in untagged.get(u, [])]) + project_settings()
+    keys = {}
+    for cid, c in s["clauses"].items():
+        if c["tombstone"]:
+            continue
+        parts = [hashlib.sha1(c["text"].encode()).hexdigest(), listing(tagged.get((spec, cid), ())), shared_key]
+        keys[cid] = "clause-" + hashlib.sha1("\n".join(parts).encode()).hexdigest()[:12]
+    return keys
+
+
+def handcheck_baseline():
+    """clear/handcheck-baseline.json: each clause's key when PROC-10 took effect, and each spec's key under the
+    rule before it. A hand check recorded under the earlier key stands while its clause's key is the baseline's."""
+    try:
+        return json.loads((ROOT / "clear/handcheck-baseline.json").read_text())
+    except (OSError, ValueError):
+        return {"specs": {}, "clauses": {}}
+
+
+def releases_since(at):
+    """How many release tags (v*) were made after the time `at`."""
+    dates = git("for-each-ref", "--format=%(creatordate:iso-strict)", "refs/tags/v*", check=False).split()
+    try:
+        then = datetime.fromisoformat(at.replace("Z", "+00:00"))
+        return sum(1 for d in dates if datetime.fromisoformat(d.replace("Z", "+00:00")) > then)
+    except ValueError:
+        return 0
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -404,30 +482,40 @@ def run_evidence(modules, seed, provides):
     return results, durations, True, out
 
 
-def hand_checks(spec, key):
-    """clause -> the latest hand check recorded for this key (spec, contract, units and app as they are now)."""
-    checks = {}
+def hand_checks(spec):
+    """clause -> the latest hand check that still stands (PROC-10): one recorded under the clause's key as it is
+    now, or under the earlier rule's key while the clause's key is still the baseline's, and in either case made
+    fewer than CARRY_LIMIT releases ago."""
+    keys, base, checks = clause_keys(spec), handcheck_baseline(), {}
     for cid in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/", check=False).split():
-        names = [n for n in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/", check=False).split()
-                 if n.startswith(key + "-")]
-        if names:
-            checks[cid] = json.loads(git("show", f"{RECORDS}:{spec}/handchecks/{cid}/{max(names)}"))
+        key = keys.get(cid)
+        if not key:
+            continue
+        prefixes = [key + "-"]
+        if base["clauses"].get(f"{spec}#{cid}") == key and base["specs"].get(spec):
+            prefixes.append(base["specs"][spec] + "-")
+        names = git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/", check=False).split()
+        mine = sorted((n[len(pre):], n) for n in names for pre in prefixes if n.startswith(pre))
+        if mine:
+            check = json.loads(git("show", f"{RECORDS}:{spec}/handchecks/{cid}/{mine[-1][1]}"))
+            if releases_since(check.get("at", "")) < CARRY_LIMIT:
+                checks[cid] = check
     return checks
 
 
 def by_hand(report):
     """The clauses of a report that wait on a person: NOT RUN, or PASS as checked by hand, which only a hand check
-    under the current key backs, as the key moves with the app (PROC-9)."""
+    that still stands backs, as a clause's key moves with its text, its tagged files and the app (PROC-9, PROC-10)."""
     return [c.get("id") for c in report.get("clauses", []) if c.get("result") == "NOT RUN"
             or c.get("result") == "PASS" and str(c.get("notes") or "").startswith("checked by hand")]
 
 
-def evaluate(spec, run, provides, key=None):
+def evaluate(spec, run, provides):
     """One row per live clause: (id, result, tests, lines, notes)."""
     s = load_spec(spec)
     tests = audit_tests(spec)
     results, durations, built, out = run
-    checks = hand_checks(spec, key or handcheck_key(spec))
+    checks = hand_checks(spec)
     rows = []
     for cid, c in sorted(s["clauses"].items(), key=lambda kv: clause_order(kv[0])):
         if c["tombstone"]:
@@ -571,7 +659,7 @@ def cmd_status(a):
         line = f"{spec:28} {state:11}  verdict {verdict}" + (f"  changed: {', '.join(changed)}" if changed else "")
         not_run = by_hand(report)
         if not changed and not_run:
-            checked = hand_checks(spec, handcheck_key(spec, current))
+            checked = hand_checks(spec)
             waiting = [cid for cid in not_run if checked.get(cid, {}).get("result") != "pass"]
             line += f"  release: {'ready (hand checks recorded)' if not waiting else 'waits for ' + ', '.join(waiting)}"
         print(line)
@@ -650,7 +738,7 @@ def cmd_evidence(a):
 def write_report(spec, seed, run, provides):
     s = load_spec(spec)
     fp = fingerprints(spec)
-    rows = evaluate(spec, run, provides, handcheck_key(spec, fp))
+    rows = evaluate(spec, run, provides)
     folder = s["folder"] / "findings"
     report = {
         "spec": spec, "tier": s["tier"], "clear": "0.3", "command": COMMAND_VERSION, "written_at": now(),
@@ -759,8 +847,9 @@ def cmd_handcheck(a):
         sys.exit(f"clear: {a.clause} isn't a live clause")
     if git("status", "--porcelain").strip():
         print("clear: note: the working tree has uncommitted changes; the check is keyed to the files as they are")
-    key = handcheck_key(spec)
+    key = clause_keys(spec)[cid]
     record = {"spec": spec, "clause": cid, "result": a.result, "by": by, "at": now(), "note": a.note, "key": key,
+              "files": sorted(implemented_in()[0].get((spec, cid), ())),
               "head": git("rev-parse", "HEAD", check=False).strip()}
     path = f"{spec}/handchecks/{cid}/{key}-{record['at'].replace(':', '')}.json"
     commit = write_record(path, json.dumps(record, indent=2) + "\n", f"Hand check {spec}#{cid}: {a.result}, by {by}")
@@ -858,14 +947,14 @@ def todo_tasks(base):
         s, fp, report, moved, verdict, current = state[spec]
         live = {cid for cid, c in s["clauses"].items() if not c["tombstone"]}
         if current:
-            checked = hand_checks(spec, handcheck_key(spec, fp))
+            checked = hand_checks(spec)
             for cid in by_hand(report):
                 if checked.get(cid, {}).get("result") == "pass":
                     continue
                 if cid in checked:
                     why = "The last hand check failed"
                 elif git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/", check=False).strip():
-                    why = "Checked by hand before the spec, contract, code or app changed"
+                    why = "Checked before its clause, its tagged files or the app changed, or 5 releases ago"
                 else:
                     why = "Not checked by hand yet"
                 checks.append(todo_task("person", "handcheck", f"handcheck {spec}#{cid}", f"Hand check of {spec}#{cid}",
