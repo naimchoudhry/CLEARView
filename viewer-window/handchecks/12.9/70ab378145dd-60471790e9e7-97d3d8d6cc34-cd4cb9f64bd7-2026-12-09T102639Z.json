@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "12.9",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-09T10:26:39Z",
+  "note": "Checked by hand in the installed app, 1.4.1 (9)",
+  "key": "70ab378145dd-60471790e9e7-97d3d8d6cc34-cd4cb9f64bd7",
+  "head": "9281e51456e3eb2d1e95af6a7ac0afa29af70825"
+}
