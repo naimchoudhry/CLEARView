@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-9
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-09
 ---
 Why: CV-12, part of CLEARView 1.4 (8), shows what remains to be done in a CLEAR project. The owner proposed
 (2026-12-08) that the list come from `clear`, built from the functions `status` and `check-pr` use, so that the app
