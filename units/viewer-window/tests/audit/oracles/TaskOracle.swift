@@ -4,13 +4,13 @@ import EvidenceContract
 
 /// Slow, obviously correct readings of Requirement 16's rules, written from the clauses alone.
 nonisolated enum TaskOracle {
-    /// 16.1's sections, in their order: each kind's title and the kind it holds. Every other kind goes under "Other".
+    /// 16.14's sections, in their order: each kind's title and the kind it holds. Every other kind goes under "Other".
     static let sections: [(title: String, kind: EvidenceTaskKind?)] = [
         ("Gate 1", .gate1), ("Gate 2", .gate2), ("Hand checks", .handCheck), ("To sign", .processDelta),
         ("Reports", .report), ("Findings", .findings), ("Backlog", .backlog), ("Other", nil),
     ]
 
-    /// 16.1: a section for each kind that has tasks, in the clause's order, each holding its tasks in the list's order.
+    /// 16.14: a section for each kind that has tasks, in the clause's order, each holding its tasks in the list's order.
     static func groups(_ list: EvidenceTaskList) -> [(title: String, tasks: [EvidenceTask])] {
         func known(_ kind: EvidenceTaskKind) -> Bool { if case .other = kind { false } else { true } }
         var out: [(title: String, tasks: [EvidenceTask])] = []

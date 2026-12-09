@@ -222,7 +222,7 @@ func taskShowInRunningApp() {}
 
 private func paths(_ editor: FakeEditor) -> [[String]] { editor.requests.map { $0.map(\.path) } }
 
-/// `list` with its out-of-date flag cleared, so that choosing Tasks refreshes nothing (16.6).
+/// `list` with its out-of-date flag cleared, so that choosing Tasks refreshes nothing (16.16).
 private func upToDate(_ list: EvidenceTaskList) -> EvidenceTaskList {
     EvidenceTaskList(writtenAt: list.writtenAt, tasks: list.tasks, isOutOfDate: false)
 }

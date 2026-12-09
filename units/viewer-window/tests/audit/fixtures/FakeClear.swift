@@ -12,7 +12,7 @@ nonisolated final class EventLog: Sendable {
     func suffix(_ count: Int) -> [String] { Array(all.suffix(count)) }
 }
 
-/// A clear runner under the test's control (viewer-window, Requirements 16.6 and 16.8 to 16.13). It runs no program. It
+/// A clear runner under the test's control (viewer-window, Requirements 16.16 and 16.8 to 16.13). It runs no program. It
 /// allows the folders the test chose, records each `setAllowed` call, and records each run's arguments and folder in the
 /// order the runs began. A run gives what the test chose for its first argument (success with no output unless said
 /// otherwise), and can be held until the test lets it go; a held run whose task is cancelled ends with

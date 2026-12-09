@@ -3,7 +3,7 @@ import Testing
 import HelpContract
 import Help
 
-// help#4.1 (view), #4.3, #4.9: Version History.
+// help#4.1 (view), #4.3, #4.10: Version History.
 
 private let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
@@ -16,43 +16,43 @@ private func versionNumbers(of heading: String) -> [Int] {
     return text.split(separator: ".").map { Int($0) ?? -1 }
 }
 
-// clear-clause: help#4.9
-@Test("help#4.9: the page starts with the title, the running version and the newest release")
+// clear-clause: help#4.10
+@Test("help#4.10: the page starts with the title, the running version and the newest release")
 func versionPageStarts() {
-    let page = HelpUnit.versionHistoryMarkdown(currentVersion: "1.4 (8)")
-    let prefix = "# Version History\n\nYou're using CLEARView **1.4 (8)**.\n\n## 1.4 — December 2026"
-    #expect(page.hasPrefix(prefix), "clause 4.9: expected the page to start with \(prefix.debugDescription), got \(String(page.prefix(prefix.count + 10)).debugDescription)")
+    let page = HelpUnit.versionHistoryMarkdown(currentVersion: "1.4.1 (9)")
+    let prefix = "# Version History\n\nYou're using CLEARView **1.4.1 (9)**.\n\n## 1.4.1 — December 2026"
+    #expect(page.hasPrefix(prefix), "clause 4.10: expected the page to start with \(prefix.debugDescription), got \(String(page.prefix(prefix.count + 10)).debugDescription)")
 }
 
-// clear-clause: help#4.9
-@Test("help#4.9: the release headings run 1.4, 1.3, 1.2.2, 1.2.1, 1.2, 1.1.2, 1.1 then 1.0")
+// clear-clause: help#4.10
+@Test("help#4.10: the release headings run 1.4.1, 1.4, 1.3, 1.2.2, 1.2.1, 1.2, 1.1.2, 1.1 then 1.0")
 func versionReleaseHeadings() {
-    let headings = releaseHeadings(HelpUnit.versionHistoryMarkdown(currentVersion: "1.4 (8)"))
-    let expected = ["## 1.4 — December 2026", "## 1.3 — December 2026", "## 1.2.2 — December 2026", "## 1.2.1 — December 2026", "## 1.2 — December 2026", "## 1.1.2 — December 2026", "## 1.1 — December 2026", "## 1.0 — December 2026"]
-    #expect(headings.prefix(8).elementsEqual(expected), "clause 4.9: expected the first headings \(expected), got \(headings)")
+    let headings = releaseHeadings(HelpUnit.versionHistoryMarkdown(currentVersion: "1.4.1 (9)"))
+    let expected = ["## 1.4.1 — December 2026", "## 1.4 — December 2026", "## 1.3 — December 2026", "## 1.2.2 — December 2026", "## 1.2.1 — December 2026", "## 1.2 — December 2026", "## 1.1.2 — December 2026", "## 1.1 — December 2026", "## 1.0 — December 2026"]
+    #expect(headings.prefix(9).elementsEqual(expected), "clause 4.10: expected the first headings \(expected), got \(headings)")
 }
 
-// clear-clause: help#4.9
-@Test("help#4.9: every release heading is \"## <version> — <Month Year>\", newest first")
+// clear-clause: help#4.10
+@Test("help#4.10: every release heading is \"## <version> — <Month Year>\", newest first")
 func versionHeadingsWellFormedAndOrdered() {
     let headings = releaseHeadings(HelpUnit.versionHistoryMarkdown(currentVersion: "1.1 (2)"))
-    #expect(!headings.isEmpty, "clause 4.9: expected at least one release heading, got none")
+    #expect(!headings.isEmpty, "clause 4.10: expected at least one release heading, got none")
     var previous: [Int]?
     for heading in headings {
         let parts = heading.dropFirst(3).components(separatedBy: " — ")
-        #expect(parts.count == 2, "clause 4.9: expected \"## <version> — <Month Year>\", got \(heading.debugDescription)")
+        #expect(parts.count == 2, "clause 4.10: expected \"## <version> — <Month Year>\", got \(heading.debugDescription)")
         guard parts.count == 2 else { continue }
         let date = parts[1].split(separator: " ")
-        #expect(date.count == 2 && months.contains(String(date[0])) && date[1].count == 4 && Int(date[1]) != nil, "clause 4.9: expected a \"Month Year\" date, got \(parts[1].debugDescription)")
+        #expect(date.count == 2 && months.contains(String(date[0])) && date[1].count == 4 && Int(date[1]) != nil, "clause 4.10: expected a \"Month Year\" date, got \(parts[1].debugDescription)")
         let numbers = versionNumbers(of: heading)
-        #expect(!numbers.contains(-1) && !numbers.isEmpty, "clause 4.9: expected a dotted version number, got \(parts[0].debugDescription)")
-        if let previous { #expect(numbers.lexicographicallyPrecedes(previous), "clause 4.9: expected newest first, got \(numbers) after \(previous)") }
+        #expect(!numbers.contains(-1) && !numbers.isEmpty, "clause 4.10: expected a dotted version number, got \(parts[0].debugDescription)")
+        if let previous { #expect(numbers.lexicographicallyPrecedes(previous), "clause 4.10: expected newest first, got \(numbers) after \(previous)") }
         previous = numbers
     }
 }
 
-// clear-clause: help#4.9
-@Test("help#4.9: each release lists what it brought")
+// clear-clause: help#4.10
+@Test("help#4.10: each release lists what it brought")
 func versionReleasesHaveContent() {
     let lines = HelpUnit.versionHistoryMarkdown(currentVersion: "1.1 (2)").components(separatedBy: "\n")
     var index = 0
@@ -61,13 +61,13 @@ func versionReleasesHaveContent() {
         var end = index + 1
         while end < lines.count, !lines[end].hasPrefix("## ") { end += 1 }
         let body = lines[(index + 1) ..< end].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        #expect(!body.isEmpty, "clause 4.9: expected release \(lines[index].debugDescription) to list what it brought, got an empty body")
+        #expect(!body.isEmpty, "clause 4.10: expected release \(lines[index].debugDescription) to list what it brought, got an empty body")
         index = end
     }
 }
 
-// clear-clause: help#4.9
-@Test("help#4.9: property: the layout holds for any running version text, which appears once in bold; the releases do not depend on it")
+// clear-clause: help#4.10
+@Test("help#4.10: property: the layout holds for any running version text, which appears once in bold; the releases do not depend on it")
 func versionLayoutProperty() {
     let seed = AuditSeed.make()
     var rng = SplitMix64(seed: seed)
@@ -77,9 +77,9 @@ func versionLayoutProperty() {
         let version = String((0 ..< Int.random(in: 1 ... 12, using: &rng)).map { _ in characters.randomElement(using: &rng)! })
         let page = HelpUnit.versionHistoryMarkdown(currentVersion: version)
         let prefix = "# Version History\n\nYou're using CLEARView **\(version)**.\n\n## "
-        #expect(page.hasPrefix(prefix), "clause 4.9: seed \(seed), iteration \(iteration), version \(version.debugDescription): expected the page to start with \(prefix.debugDescription), got \(String(page.prefix(prefix.count + 10)).debugDescription)")
+        #expect(page.hasPrefix(prefix), "clause 4.10: seed \(seed), iteration \(iteration), version \(version.debugDescription): expected the page to start with \(prefix.debugDescription), got \(String(page.prefix(prefix.count + 10)).debugDescription)")
         // Compare the releases only when the version text itself adds no heading lines.
-        #expect(Array(releaseHeadings(page).suffix(baseline.count)) == baseline, "clause 4.9: seed \(seed), iteration \(iteration), version \(version.debugDescription): the release headings changed")
+        #expect(Array(releaseHeadings(page).suffix(baseline.count)) == baseline, "clause 4.10: seed \(seed), iteration \(iteration), version \(version.debugDescription): the release headings changed")
     }
 }
 

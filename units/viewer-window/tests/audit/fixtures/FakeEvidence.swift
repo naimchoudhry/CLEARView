@@ -25,6 +25,9 @@ nonisolated final class FakeEvidence: EvidenceReading {
         var holdingTasks = false
         var taskWaiters: [CheckedContinuation<Void, Never>] = []
         var log: EventLog?
+        var holdsRepository = true
+        var repositoryFolders: [String] = []
+        var taskReadingsAtQuestion: [Int] = []
     }
 
     private let state: Mutex<State>
@@ -41,6 +44,15 @@ nonisolated final class FakeEvidence: EvidenceReading {
     /// reading answers with what is set when it is released).
     func setTasks(_ result: Result<EvidenceTaskList?, EvidenceError>) { state.withLock { $0.tasks = result } }
     func setTasks(_ list: EvidenceTaskList?) { setTasks(.success(list)) }
+
+    /// Whether the folder holds a git repository, as the next questions (evidence#6.4) are answered: true unless the test
+    /// says otherwise.
+    func setHoldsRepository(_ holds: Bool) { state.withLock { $0.holdsRepository = holds } }
+
+    /// The folders' paths the reader was asked about (`holdsRepository(_:)`), in order, and, for each question, how many
+    /// readings of the tasks list had begun when it was asked.
+    var repositoryQuestions: [String] { state.withLock { $0.repositoryFolders } }
+    var taskReadingsAtQuestions: [Int] { state.withLock { $0.taskReadingsAtQuestion } }
 
     /// Records each reading of the tasks list, as "read", in `log`, once it has been let go.
     func log(to log: EventLog) { state.withLock { $0.log = log } }
@@ -125,6 +137,14 @@ nonisolated final class FakeEvidence: EvidenceReading {
         }
         let result: Result<EvidenceIndex, EvidenceError> = state.withLock { $0.index }
         return try result.get()
+    }
+
+    func holdsRepository(_ folder: URL) async -> Bool {
+        state.withLock { s in
+            s.repositoryFolders.append(folder.path)
+            s.taskReadingsAtQuestion.append(s.taskFolders.count)
+            return s.holdsRepository
+        }
     }
 
     func tasks(of folder: URL) async throws(EvidenceError) -> EvidenceTaskList? {
