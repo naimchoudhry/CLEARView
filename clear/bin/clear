@@ -3,13 +3,15 @@
 
 Needs only git, Python 3.9's standard library and the Swift toolchain. Run from anywhere in the repository.
 
-  clear status [spec]                 fingerprints compared with the latest report on clear-records
+  clear status [spec]                 each spec judged on its reports on clear-records: CURRENT, STALE, BLOCKED
+                                      (a run on its fingerprints failed a test) or UNCERTIFIED (PROC-12)
   clear fingerprint <spec>            the five fingerprints
   clear ids [--base REF]              clause IDs: duplicates, removed without a tombstone, changed without a delta
   clear tags                          tags cite live clauses, one clause per implements line, known needs only
   clear radius <spec>                 units implementing the spec, plus consumers of their contracts
   clear evidence [spec] [--seed N]    runs the evidence on a fresh (or given) seed, per clause
-  clear report [spec ...]             runs the evidence and writes each named spec's report, or every spec's
+  clear report [spec ...]             runs the evidence and writes each named spec's report, or every spec's: a
+                                      record of its own for each run, and none when the evidence doesn't build
   clear ledger <spec>                 the spec's deltas
   clear approve <ticket> --spec S --as ROLE[,ROLE…] --gate N
                                       records a person's approval on clear-records; at Tier 2 and 3 one approval
@@ -18,7 +20,8 @@ Needs only git, Python 3.9's standard library and the Swift toolchain. Run from 
                                       records a person's check by hand of a NOT RUN clause on clear-records
   clear worktree auditor <spec>... --export DIR
                                       a sandbox for the evidence auditor: specs, contracts, evidence and stubs
-  clear check-pr [--base REF]         every check, and a summary
+  clear check-pr [--base REF] [--own] every check, and a summary. When the change edits this command, the base's
+                                      copy runs the checks; --own tries the change's own copy (PROC-12)
   clear todo [--base REF]             what remains to be done, for the person and for an agent: printed, and written
                                       to clear/todo.json for CLEARView's Tasks section (PROC-9)
   clear sign <delta>                  signs a process delta in clear/deltas/: its approved_by becomes your name and
@@ -30,7 +33,7 @@ yet; allowed at Tier 3 only). What the runner provides comes from CLEAR_PROVIDES
 this Mac: `display` in a logged-in desktop session, `network` when www.apple.com answers. `app` (the running app)
 is never provided: those clauses are checked by hand.
 """
-import argparse, hashlib, json, os, random, re, shutil, socket, subprocess, sys, tempfile, time
+import argparse, hashlib, json, os, random, re, shutil, signal, socket, subprocess, sys, tempfile, time
 from datetime import datetime
 from pathlib import Path
 
@@ -418,7 +421,7 @@ def audit_test_sources(unit):
             t = re.search(r'@Test\(\s*"((?:[^"\\]|\\.)*)"', window)
             if not t:
                 continue
-            attributes = window[t.start():].split("func ")[0]
+            attributes = re.split(r"\bfunc\s+\w", window[t.end():], maxsplit=1)[0]  # a name may say "func"
             out.append((re.sub(r'\\(.)', r'\1', t.group(1)), f, k + 1, REF.findall(m.group(2)), needs,
                         ".disabled(" in attributes))
     return out
@@ -506,15 +509,32 @@ def runner_provides():
     return provides
 
 
+def kill_tree(pid):
+    """Kills a process and every process under it. `swift test` runs the tests in a helper with its own process
+    group, which outlives a kill of `swift test` alone and runs on, slowing every later run (PROC-12)."""
+    rows = [l.split() for l in subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True,
+                                              text=True).stdout.splitlines() if l.strip()]
+    family, todo = [], [pid]
+    while todo:
+        parent = todo.pop()
+        family.append(parent)
+        todo += [int(child) for child, ppid in rows if int(ppid) == parent]
+    for p in reversed(family):
+        try:
+            os.kill(p, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
 def run_evidence(modules, seed, provides):
     """Builds, then runs the audit targets one at a time and serially, so a hung test is named and timing evidence
-    has an unloaded main actor. Returns (results, durations, built, output)."""
+    has an unloaded main actor. Returns (results, durations, built, output, hung targets)."""
     env = dict(os.environ, CLEAR_SEED=str(seed), CLEAR_PROVIDES=",".join(sorted(provides)))
     build = subprocess.run(["swift", "build", "--build-tests", "--package-path", str(UNITS)], capture_output=True,
                            text=True, env=env)
     if build.returncode != 0:
-        return {}, {}, False, build.stdout + build.stderr
-    out = ""
+        return {}, {}, False, build.stdout + build.stderr, set()
+    out, hung = "", set()
     for module in modules:
         with tempfile.TemporaryFile() as sink:  # a file, not a pipe: output can't block or be lost
             proc = subprocess.Popen(["swift", "test", "--skip-build", "--no-parallel", "--package-path", str(UNITS),
@@ -523,12 +543,13 @@ def run_evidence(modules, seed, provides):
                 proc.wait(timeout=TARGET_TIME_LIMIT)
                 hung_out = False
             except subprocess.TimeoutExpired:
-                proc.kill()
+                kill_tree(proc.pid)
                 proc.wait()
                 hung_out = True
             sink.seek(0)
             text = sink.read().decode("utf-8", errors="replace")
         if hung_out:
+            hung.add(module)
             started = re.findall(r'Test "(.*)" started', text)
             ended = set(re.findall(r'Test "(.*)" (?:passed|failed|skipped)', text))
             text += "".join(f'Test "{n}" failed (hung: {module} gave no result within {TARGET_TIME_LIMIT} s)\n'
@@ -543,7 +564,7 @@ def run_evidence(modules, seed, provides):
             results[name] = state
         if seconds:
             durations[name] = max(durations.get(name, 0.0), float(seconds))
-    return results, durations, True, out
+    return results, durations, True, out, hung
 
 
 def hand_checks(spec):
@@ -582,7 +603,7 @@ def evaluate(spec, run, provides):
     """One row per live clause: (id, result, tests, lines, notes)."""
     s = load_spec(spec)
     tests = audit_tests(spec)
-    results, durations, built, out = run
+    results, durations, built, out, hung = run
     checks = hand_checks(spec)
     rows = []
     for cid, c in sorted(s["clauses"].items(), key=lambda kv: clause_order(kv[0])):
@@ -609,7 +630,9 @@ def evaluate(spec, run, provides):
             elif state == "skipped":
                 outcome[n] = ("fail", "skipped, though this runner provides what it declares it needs")
             else:
-                outcome[n] = ("fail", state or "did not run")
+                target = f"{unit_module(t['file'].split('/')[1])}Audit"
+                outcome[n] = ("fail", state or (f"no result: {target} hung and was stopped after {TARGET_TIME_LIMIT} s"
+                                                if target in hung else "did not run"))
         kinds = [k for k, _ in outcome.values()]
         live = kinds.count("pass") + kinds.count("fail")
         if "fail" in kinds:
@@ -688,12 +711,41 @@ def write_record(path, content, message):
     return commit
 
 
-def latest_report(spec):
-    names = git("ls-tree", "--name-only", f"{RECORDS}:{spec}/reports/", check=False).split()
+def report_key(fp):
+    return "-".join(fp[k] for k in ("spec", "contract", "evidence", "units", "environment"))
+
+
+def failed_tests(report):
+    """The clauses whose tests failed in a report's run. A failed hand check isn't a run: it stands until a person
+    records a passing one (PROC-10)."""
+    return [c.get("id") for c in report.get("clauses", []) if c.get("result") == "FAIL"
+            and not str(c.get("notes") or "").startswith("hand check failed")]
+
+
+def judged(spec, fp=None):
+    """(state, report, changed, note): the spec judged on its reports for its fingerprints as they are now
+    (PROC-12). CURRENT: the latest of those reports is PASS, and no run on them failed a test. BLOCKED: one did, which
+    a re-run on the same fingerprints can't clear, or the latest isn't PASS. STALE: no report has these
+    fingerprints, and `changed` names those that moved since the latest report. UNCERTIFIED: no report at all."""
+    fp = fp or fingerprints(spec)
+    names = [n for n in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/reports/", check=False).split()
+             if n.endswith(".json")]
     if not names:
-        return None
-    reports = [json.loads(git("show", f"{RECORDS}:{spec}/reports/{n}")) for n in names]
-    return max(reports, key=lambda r: r.get("written_at", ""))
+        return "UNCERTIFIED", None, [], f"no report on {RECORDS}"
+    reports = {n: json.loads(git("show", f"{RECORDS}:{spec}/reports/{n}")) for n in names}
+    key = report_key(fp)
+    mine = [r for n, r in reports.items() if n == f"{key}.json" or n.startswith(f"{key}-")]
+    if not mine:
+        latest = max(reports.values(), key=lambda r: r.get("written_at", ""))
+        return "STALE", latest, [k for k, v in fp.items() if latest.get("fingerprints", {}).get(k) != v], ""
+    latest = max(mine, key=lambda r: r.get("written_at", ""))
+    failed = sorted(r.get("written_at", "?") for r in mine if failed_tests(r))
+    if failed:
+        return "BLOCKED", latest, [], (f"the run of {failed[0]} on these fingerprints failed a test, and a re-run "
+                                       f"can't clear it: change the code or the evidence")
+    if not str(latest.get("verdict", "")).startswith("PASS"):
+        return "BLOCKED", latest, [], ""
+    return "CURRENT", latest, [], ""
 
 
 def require_person(action):
@@ -716,17 +768,14 @@ def cmd_fingerprint(a):
 
 def cmd_status(a):
     for spec in ([a.spec] if a.spec else sorted(spec_dirs())):
-        current = fingerprints(spec)
-        report = latest_report(spec)
+        state, report, changed, note = judged(spec)
         if not report:
-            print(f"{spec:28} UNCERTIFIED  no report on {RECORDS}")
+            print(f"{spec:28} {state:11}  {note}")
             continue
-        changed = [k for k, v in current.items() if report["fingerprints"].get(k) != v]
-        verdict = report.get("verdict", "?")
-        state = "CURRENT" if not changed and verdict.startswith("PASS") else "STALE" if changed else "BLOCKED"
-        line = f"{spec:28} {state:11}  verdict {verdict}" + (f"  changed: {', '.join(changed)}" if changed else "")
+        line = f"{spec:28} {state:11}  verdict {report.get('verdict', '?')}"
+        line += (f"  changed: {', '.join(changed)}" if changed else "") + (f"  {note}" if note else "")
         not_run = by_hand(report)
-        if not changed and not_run:
+        if state != "STALE" and not_run:
             checked = hand_checks(spec)
             waiting = [cid for cid in not_run if checked.get(cid, {}).get("result") != "pass"]
             line += f"  release: {'ready' if not waiting else 'waits for ' + ', '.join(waiting)}"
@@ -804,25 +853,29 @@ def cmd_evidence(a):
     return 1 if failed else 0
 
 
-def write_report(spec, seed, run, provides):
+def write_report(spec, seed, run, provides, run_id):
     s = load_spec(spec)
     fp = fingerprints(spec)
     rows = evaluate(spec, run, provides)
     folder = s["folder"] / "findings"
     report = {
-        "spec": spec, "tier": s["tier"], "clear": CLEAR_VERSION, "command": COMMAND_VERSION, "written_at": now(),
+        "spec": spec, "tier": s["tier"], "clear": CLEAR_VERSION, "command": COMMAND_VERSION, "run": run_id,
+        "written_at": now(),
         "written_by": "clear/bin/clear report (local, unsigned)", "head": git("rev-parse", "HEAD", check=False).strip(),
         "fingerprints": fp, "seed": seed, "provides": sorted(provides),
         "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4]} for r in rows],
         "findings": sorted(p.name for p in folder.glob("*.md")) if folder.exists() else [],
         "verdict": verdict_of(rows, s["tier"]), "release": release_of(rows),
     }
-    key = "-".join(fp[k] for k in ("spec", "contract", "evidence", "units", "environment"))
-    commit = write_record(f"{spec}/reports/{key}.json", json.dumps(report, indent=2) + "\n",
-                          f"Report {spec}: {report['verdict']}")
+    path = f"{spec}/reports/{report_key(fp)}-{run_id}.json"  # one record for each run: none writes over another
+    commit = write_record(path, json.dumps(report, indent=2) + "\n", f"Report {spec}: {report['verdict']}")
     print_rows(spec, s["tier"], seed, provides, rows)
-    print(f"Written   {RECORDS}:{spec}/reports/{key}.json ({commit[:9]})\n")
-    return 0 if report["verdict"].startswith("PASS") else 1
+    print(f"Written   {RECORDS}:{path} ({commit[:9]})")
+    state, _, _, note = judged(spec, fp)
+    if note:
+        print(f"Status    {state}: {note}")
+    print()
+    return 0 if state == "CURRENT" else 1
 
 
 def cmd_report(a):
@@ -836,9 +889,11 @@ def cmd_report(a):
     seed = random.getrandbits(48)
     provides = runner_provides()
     run = run_evidence(audit_modules(specs), seed, provides)
-    failed = sum(write_report(spec, seed, run, provides) for spec in specs)
-    if not run[2]:
-        print("The evidence did not build:\n" + build_errors(run[3]))
+    if not run[2]:  # it judged nothing, so it records nothing (PROC-12)
+        print("The evidence did not build, so no report was written:\n" + build_errors(run[3]))
+        return 1
+    run_id = f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{seed}"
+    failed = sum(write_report(spec, seed, run, provides, run_id) for spec in specs)
     return 1 if failed else 0
 
 
@@ -990,14 +1045,13 @@ def todo_tasks(base):
     state = {}
     for name in sorted(specs):
         fp = fingerprints(name)
-        report = latest_report(name)
-        moved = [k for k, v in fp.items() if report["fingerprints"].get(k) != v] if report else []
+        judgement, report, moved, note = judged(name, fp)
         verdict = report.get("verdict", "?") if report else ""
-        state[name] = (load_spec(name), fp, report, moved, verdict, bool(report) and not moved and verdict.startswith("PASS"))
+        state[name] = (load_spec(name), fp, report, moved, verdict, judgement == "CURRENT", note)
 
     gate1, gate2, checks, process, reports, findings, backlog = [], [], [], [], [], [], []
     for (spec, ticket), delta in sorted(deltas.items()):
-        s, fp, report, moved, verdict, current = state[spec]
+        s, fp, report, moved, verdict, current, _ = state[spec]
         given = approvals_for(spec, ticket)
         intent = f"{fp['spec']}-{fp['contract']}"
         for role in GATE1_ROLES[s["tier"]]:
@@ -1023,7 +1077,7 @@ def todo_tasks(base):
                                                                         "evidence", "--gate", "2"])]))
 
     for spec in sorted(specs):
-        s, fp, report, moved, verdict, current = state[spec]
+        s, fp, report, moved, verdict, current, note = state[spec]
         live = {cid for cid, c in s["clauses"].items() if not c["tombstone"]}
         if current:
             checked = hand_checks(spec)
@@ -1046,10 +1100,11 @@ def todo_tasks(base):
                                                                       "--note"], "")]))
         else:
             why = ("No report yet" if not report else f"Changed since its report: {', '.join(moved)}" if moved
-                   else f"Its report says {verdict}")
+                   else note[:1].upper() + note[1:] if note else f"Its report says {verdict}")
+            rerun = not note  # a run that failed a test can't be cleared by running again (PROC-12)
             reports.append(todo_task("agent", "report", f"report {spec}", f"A report for {spec}", spec, why, spec=spec,
-                                     command=f"clear/bin/clear report {spec}",
-                                     actions=[todo_action("run", ["report", spec])]))
+                                     command=f"clear/bin/clear report {spec}" if rerun else None,
+                                     actions=[todo_action("run", ["report", spec])] if rerun else None))
         for c in (report or {}).get("clauses", []):
             if c.get("result") == "BACKLOG" and c.get("id") in live:
                 backlog.append(todo_task("agent", "backlog", f"backlog {spec}#{c['id']}", f"Evidence for {spec}#{c['id']}",
@@ -1312,7 +1367,28 @@ def check_process():
     return pending
 
 
+def base_command(base):
+    """The base's copy of this command when the change edits it, else None: the checks come from the base, so a
+    change can't choose the checks that judge it (PROC-12)."""
+    old = git("show", f"{base}:clear/bin/clear", check=False) if resolves(base) else ""
+    if not old.strip() or old == (ROOT / "clear/bin/clear").read_text():
+        return None
+    return old
+
+
 def cmd_check_pr(a):
+    old = None if a.own else base_command(a.base)
+    if old is not None:
+        print(f"clear/bin/clear differs from {a.base}'s, so {a.base}'s copy runs the checks: a change can't choose the")
+        print(f"checks that judge it. To try this change's own: clear/bin/clear check-pr --base {a.base} --own\n",
+              flush=True)
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "clear"
+            script.write_text(old)
+            return subprocess.run([sys.executable, str(script), "check-pr", "--base", a.base], cwd=ROOT).returncode
+    if a.own and base_command(a.base) is not None:
+        print(f"--own: this change's copy of clear/bin/clear runs the checks, to try them. {a.base}'s copy is the one")
+        print("that judges the change.\n")
     changed, what = changed_files(a.base)
     print(f"clear check-pr: {what}, {len(changed)} files\n")
     if resolves("HEAD") and git("status", "--porcelain").strip():
@@ -1392,7 +1468,9 @@ def main():
     w.add_argument("role")
     w.add_argument("specs", nargs="+")
     w.add_argument("--export", required=True)
-    sub.add_parser("check-pr").add_argument("--base")
+    c = sub.add_parser("check-pr")
+    c.add_argument("--base")
+    c.add_argument("--own", action="store_true")
     sub.add_parser("todo").add_argument("--base")
     sub.add_parser("sign").add_argument("delta")
     a = p.parse_args()

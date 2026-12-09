@@ -148,6 +148,14 @@ change may take Gate 1 and Gate 2 in one sitting at the end, with the delta, the
 side: five clauses or fewer, no contract change, and a change to no units but those its spec lists, as the deltas
 name no other expected set. Anything larger takes the gates in order (CLEAR 0.4, PROC-11).
 
+The checks come from the base: when a change edits `clear/bin/clear`, `check-pr` runs the base's copy, so a change
+can't choose the checks that judge it, and `--own` tries the change's own copy. Each report run adds a record of its
+own, filed under the spec's five fingerprints and the run, so no run writes over another, and a run whose evidence
+doesn't build writes none, as it judged nothing. A spec is current when the latest report for its fingerprints is
+PASS and no run on the same fingerprints failed a test: a failure can't be re-run until it passes, only fixed in the
+code or the evidence. A failed hand check isn't a run: it stands until a person records a passing one (CLEAR 0.3,
+PROC-12).
+
 `clear/bin/clear todo` lists what remains to be done, worked out as `status` and `check-pr` work it out: the
 person's tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer,
 backlog), each with the `clear/bin/clear` arguments that carry it out. It prints the list and writes it to
