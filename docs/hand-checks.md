@@ -21,6 +21,10 @@ refresh that fails shows its alert once, then waits for a click (viewer-window#1
 (9), which is part of every check's key, so every 1.4 check is stale and comes again here, with CV-14's own under
 "Tasks". `clear/bin/clear todo` lists them too, each with the command that records it.
 
+Since CLEAR 0.4 (PROC-10 and PROC-11), a check belongs to its clause, and a new version no longer makes every check
+stale: one that hasn't lapsed is carried into the next release, for 5 releases at most. `clear/bin/clear todo` and
+CLEARView's Tasks section list the checks to do again, and `clear/bin/clear status` counts each spec's.
+
 ## One-time setup
 
 Run these in your checkout of the repository. They set your role in that checkout only (see "Commits" in
@@ -53,8 +57,11 @@ Or record it in CLEARView: open this folder, choose Tasks, and click the check's
 the command, with your note after it, and runs it when you click Record Pass or Record Failure. The first time, it
 asks whether to let CLEARView run this project's `clear/bin/clear`.
 
-Each check is keyed to the spec, contract and code as they are now. A later change to the unit makes its checks
-stale.
+Each check is keyed to its clause: the clause's text, the files tagged `clear-implements` with it, the files with no
+tag in its spec's units and in the app shell, and the project's settings apart from the two version numbers. A
+change to any of those makes the check lapse, and a change anywhere else leaves it standing. It records the build it
+was made on, and is done again once 5 later versions have been released. Check one clause at a time, on the build
+that will ship.
 
 ## The checks
 
