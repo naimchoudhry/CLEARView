@@ -1,0 +1,16 @@
+{
+  "spec": "viewer-window",
+  "clause": "1.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-09T13:36:00Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-c93efd435afd",
+  "build": "1.4.1 (9)",
+  "files": [
+    "app/CLEARViewAppDelegate.swift",
+    "units/viewer-window/src/ViewerModel+Opening.swift",
+    "units/viewer-window/src/ViewerWindowView.swift"
+  ],
+  "head": "6fe3f47eea636072a0723ab9aa179eb553e7dc38"
+}
