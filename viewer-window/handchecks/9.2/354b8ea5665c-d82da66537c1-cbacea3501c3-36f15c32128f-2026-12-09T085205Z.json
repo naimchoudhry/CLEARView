@@ -1,0 +1,10 @@
+{
+  "spec": "viewer-window",
+  "clause": "9.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-09T08:52:05Z",
+  "note": "Checked by hand in the running app",
+  "key": "354b8ea5665c-d82da66537c1-cbacea3501c3-36f15c32128f",
+  "head": "b863d03c88e0e5ec4349292b061b5dfc4fa4e458"
+}
