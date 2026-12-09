@@ -15,7 +15,7 @@ instead of re-reading source.
 | Evidence | `units/*/tests/audit/`, `specs/*/findings/` | Auditor only | The auditor, from the spec and contracts alone |
 | Derived | `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`, `app/`, `Support/`, `CLEARView.xcodeproj/`, `install.sh`, `specs/*/design.md`, `specs/*/tasks.md`, and the user docs (`README.md`, `docs/`) | Builder or a person | Anything that passes the evidence |
 | Process | `clear/`, `.githooks/`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` | A person | The process owner, with a delta in `clear/deltas/` |
-| Records | the `clear-records` branch | `clear/bin/clear report` and `clear/bin/clear approve` only | Never rewritten |
+| Records | the `clear-records` branch | `clear/bin/clear report`, `approve` and `handcheck` only; `approve` and `handcheck` are a person's, never an agent's, in Terminal or in CLEARView | Never rewritten |
 
 `vendor/` holds third-party code copied in unmodified. It changes only through an Add delta (or a supersede for a
 major upgrade) and a matching entry in `clear/dependencies.yaml`. Nobody edits a vendored file in place.
@@ -128,6 +128,17 @@ approvals (report-only for now). It also lists, as a report only, the process de
 process owner hasn't signed. There is no CI, so run it before every merge. Only reports written by
 `clear/bin/clear report` to `clear-records` count, and only approvals written there by a person running
 `clear/bin/clear approve`. An approval in a chat is not a gate.
+
+`clear/bin/clear todo` lists what remains to be done, worked out as `status` and `check-pr` work it out: the
+person's tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer,
+backlog), each with the `clear/bin/clear` arguments that carry it out. It prints the list and writes it to
+`clear/todo.json`, which isn't committed, for CLEARView's Tasks section. Run it again after a change; the app says
+when the list may be out of date. `clear/bin/clear sign <delta>` signs a process delta for the process owner: its
+`approved_by` becomes their git `user.name` and today's date.
+
+CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to
+date, and a task's action once they have confirmed its command. An agent never approves, records a hand check or
+signs a process delta, in Terminal or in CLEARView: those steps are the person's.
 
 ## Auditing without CI
 
