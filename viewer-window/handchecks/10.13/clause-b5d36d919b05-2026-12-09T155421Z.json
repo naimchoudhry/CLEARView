@@ -1,0 +1,15 @@
+{
+  "spec": "viewer-window",
+  "clause": "10.13",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-09T15:54:21Z",
+  "note": "Checked by hand in the installed app, 1.4.1 (9)",
+  "key": "clause-b5d36d919b05",
+  "build": "1.4.1 (9)",
+  "files": [
+    "units/viewer-window/src/ViewerModel+Tabs.swift",
+    "units/viewer-window/src/ViewerTabBar.swift"
+  ],
+  "head": "66d9678e84aab8051093f01a21c86c7b8b756daa"
+}
