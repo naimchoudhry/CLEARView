@@ -1,4 +1,5 @@
 // clear-contract: viewer-window
+import AppKit
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
@@ -139,12 +140,14 @@ nonisolated public struct ViewerMovedTab: Hashable, Sendable {
     }
 }
 
-/// The sidebar's sections, in the order its control shows them (viewer-window#12.11).
+/// The sidebar's sections, in the order its control shows them (viewer-window#12.12).
 nonisolated public enum ViewerSidebarMode: Hashable, Sendable, CaseIterable {
     /// The opened tree (viewer-window, Requirement 5).
     case files
     /// The evidence index, only while a CLEAR project is open (viewer-window, Requirement 15).
     case evidence
+    /// The remaining tasks list, only while a CLEAR project is open (viewer-window, Requirement 16).
+    case tasks
     /// The project search (viewer-window, Requirement 12).
     case search
 }
@@ -161,6 +164,53 @@ nonisolated public enum ViewerEvidence: Hashable, Sendable {
     case failed(ViewerMessage)
 }
 
+/// What the sidebar's Tasks section shows (viewer-window#16.1).
+nonisolated public enum ViewerTasks: Hashable, Sendable {
+    /// Not read since the folder was opened.
+    case notRead
+    /// Being read for the first time.
+    case reading
+    /// The project holds no `clear/todo.json` (viewer-window#16.3).
+    case noList
+    /// The list read last, which stays while the list is read again (viewer-window#16.6).
+    case read(EvidenceTaskList)
+    /// Why the list couldn't be read.
+    case failed(ViewerMessage)
+}
+
+/// A section of the Tasks list: its kind's title and its tasks, in the list's order (viewer-window#16.1).
+nonisolated public struct ViewerTaskGroup: Hashable, Sendable, Identifiable {
+    public var id: String { title }
+    /// Its kind's title, such as "Gate 1", "Hand checks" or "Other".
+    public let title: String
+    public let tasks: [EvidenceTask]
+
+    public init(title: String, tasks: [EvidenceTask]) {
+        self.title = title
+        self.tasks = tasks
+    }
+}
+
+/// What the Viewer asks before it runs an action of a task (viewer-window#16.12).
+nonisolated public struct ViewerTaskConfirmation: Hashable, Sendable {
+    public let title: String
+    public let text: String
+    /// The command that will run, as `clearCommandLine` writes it.
+    public let command: String
+    /// The confirming button's title, such as "Approve".
+    public let confirmTitle: String
+    /// What the note field holds at first, for an action with a note; nil for one without.
+    public let note: String?
+
+    public init(title: String, text: String, command: String, confirmTitle: String, note: String?) {
+        self.title = title
+        self.text = text
+        self.command = command
+        self.confirmTitle = confirmTitle
+        self.note = note
+    }
+}
+
 /// A row of the Evidence list (viewer-window#15.1): a spec, one of its clauses, or one of a clause's tests.
 nonisolated public enum ViewerEvidenceRow: Hashable, Sendable {
     /// A spec, by name.
@@ -170,8 +220,8 @@ nonisolated public enum ViewerEvidenceRow: Hashable, Sendable {
     case test(EvidenceTest)
 }
 
-/// How the Evidence list shows a state, on a row or above its specs: its words, its help tag and its colour
-/// (viewer-window#15.2–15.4, #15.15).
+/// How the Evidence list shows a state, on a row or above its specs, and the Tasks list how current it is: its words,
+/// its help tag and its colour (viewer-window#15.2–15.4, #15.15, #16.3).
 nonisolated public struct ViewerEvidenceLabel: Hashable, Sendable {
     public let text: String
     public let help: String
@@ -184,7 +234,7 @@ nonisolated public struct ViewerEvidenceLabel: Hashable, Sendable {
     }
 }
 
-/// A label's colour (viewer-window#15.2–15.4, #15.15).
+/// A label's colour (viewer-window#15.2–15.4, #15.15, #16.3).
 nonisolated public enum ViewerEvidenceTone: Hashable, Sendable {
     /// Green.
     case good
@@ -259,7 +309,8 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// The toolbar's Open in Xcode button, in Edit in Markdown Studio's place while an evidence file's page is shown
     /// (viewer-window#15.9).
     var xcodeButton: ViewerEditButton { get }
-    /// An alert to show, or nil; the window sets it back to nil when the alert is dismissed (viewer-window#8.3).
+    /// An alert to show, or nil; the window sets it back to nil when the alert is dismissed (viewer-window#8.3,
+    /// #16.9, #16.13).
     var alert: ViewerMessage? { get set }
 
     /// Called once, when the app has finished launching (viewer-window#1.1, #1.2).
@@ -267,7 +318,8 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// File ▸ Open… and the Open… buttons (viewer-window#2.2).
     func showOpenPanel()
     /// Opens the first of `urls`: a folder or a Markdown file. The returned task finishes once the scan has returned
-    /// and the first file, if any, has been read (viewer-window, Requirements 2–4).
+    /// and the first file, if any, has been read (viewer-window, Requirements 2–4). It stops the `clear/bin/clear`
+    /// that runs for the folder it replaces and drops those that wait (viewer-window#16.13).
     @discardableResult func open(_ urls: [URL]) -> Task<Void, Never>
     /// Whether what is being opened has been loading for 5 seconds or more; the progress message then offers Cancel
     /// (viewer-window#3.7).
@@ -294,7 +346,8 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// the sidebar: asks the editor to open the file, or the files listed directly in the folder (viewer-window#8.6,
     /// #8.7); the task finishes once the editor has answered.
     @discardableResult func editInMarkdownStudio(_ relativePath: String) -> Task<Void, Never>
-    /// The window is closing: it stops watching, reading, scanning and searching (viewer-window#9.6).
+    /// The window is closing: it stops watching, reading, scanning and searching (viewer-window#9.6), and stops the
+    /// `clear/bin/clear` that runs and drops those that wait (viewer-window#16.13).
     func windowDidClose()
 
     // Tabs (viewer-window, Requirement 10). Each returned task finishes once the tab made current has been read.
@@ -332,10 +385,10 @@ public protocol ViewerModeling: AnyObject, Observable {
     // The sidebar and the project search (viewer-window, Requirement 12).
 
     /// Which section the sidebar shows; the sidebar's control sets it. Choosing Evidence reads the evidence index
-    /// again (viewer-window#12.11, #15.11).
+    /// again, and choosing Tasks the remaining tasks list (viewer-window#12.12, #15.11, #16.6).
     var sidebarMode: ViewerSidebarMode { get set }
-    /// The sections the sidebar's control offers, in order: Evidence only while the opened folder's tree lists
-    /// `clear/rules.md` (viewer-window#12.11).
+    /// The sections the sidebar's control offers, in order: Evidence and Tasks only while the opened folder's tree
+    /// lists `clear/rules.md` (viewer-window#12.12).
     var sidebarModes: [ViewerSidebarMode] { get }
     /// The project search's text and options (viewer-window#12.3).
     var projectSearch: ProjectSearchQuery { get }
@@ -372,9 +425,57 @@ public protocol ViewerModeling: AnyObject, Observable {
     @discardableResult func openEvidenceInNewTabFromDoubleClick(_ row: ViewerEvidenceRow) -> Task<Void, Never>
     /// The toolbar's Open in Xcode button (viewer-window#15.9).
     @discardableResult func openInXcode() -> Task<Void, Never>
-    /// The window became the key window: reads the evidence index again while the sidebar shows Evidence. The task
-    /// finishes once it has been read, or at once when it isn't read (viewer-window#15.11).
+    /// The window became the key window: reads the evidence index again while the sidebar shows Evidence, and the
+    /// remaining tasks list while it shows Tasks, refreshing it when it is out of date and the project is allowed.
+    /// The task finishes once it has been read, and refreshed and read again if it was, or at once when nothing is
+    /// read (viewer-window#15.11, #16.6).
     @discardableResult func windowDidBecomeKey() -> Task<Void, Never>
+
+    // The sidebar's Tasks section, in a CLEAR project (viewer-window, Requirement 16).
+
+    /// What the Tasks section shows (viewer-window#16.1).
+    var tasks: ViewerTasks { get }
+    /// A click on a task, or Return on the selected one, which shows what it is about in the current tab. The task
+    /// finishes once its file has been read and, for a clause, the tab's find bar has searched it
+    /// (viewer-window#16.5, #16.7).
+    @discardableResult func showTask(_ task: EvidenceTask) -> Task<Void, Never>
+    /// Command-click on a task (viewer-window#16.5).
+    @discardableResult func openTaskInNewTab(_ task: EvidenceTask) -> Task<Void, Never>
+    /// A double-click on a task, whose first click showed it in the current tab (`showTask`): that tab shows again
+    /// what it showed before, and the task opens in a new tab (viewer-window#10.4, #16.5).
+    @discardableResult func openTaskInNewTabFromDoubleClick(_ task: EvidenceTask) -> Task<Void, Never>
+    /// Whether a refresh of the list runs or waits for its turn (viewer-window#16.3, #16.9, #16.13).
+    var isRefreshingTasks: Bool { get }
+    /// The id of the task whose action runs, or nil (viewer-window#16.13).
+    var runningTask: EvidenceTask.ID? { get }
+    /// The id of the task of each action that waits for its turn, in their order, so a task with two actions waiting
+    /// is in it twice (viewer-window#16.13).
+    var waitingTasks: [EvidenceTask.ID] { get }
+    /// The Refresh button: once the project is allowed, runs `clear/bin/clear todo` in its turn, then reads the list
+    /// again; asked for while a refresh runs or waits, it joins that one. The task finishes once the list has been
+    /// read, or at once when nothing runs (viewer-window#16.9).
+    @discardableResult func refreshTasks() -> Task<Void, Never>
+    /// Runs `action` of `task`, which the person has confirmed, with `note` after its arguments for an action with a
+    /// note, once the project is allowed and in its turn; then refreshes the list. For an action with a note, a nil
+    /// note, or one the confirming button wouldn't take, runs nothing. The task finishes once the list has been read
+    /// again, or at once when nothing runs (viewer-window#16.12, #16.13).
+    @discardableResult func perform(_ action: EvidenceTaskAction, of task: EvidenceTask, note: String?)
+        -> Task<Void, Never>
+    /// The Stop button of the task whose action runs: stops the action's run, not the refresh after it
+    /// (viewer-window#16.13).
+    func stopRunningTask()
+    /// The opened folder's name while the Viewer asks whether to allow its `clear/bin/clear` to run, or nil
+    /// (viewer-window#16.10).
+    var clearPermissionQuestion: String? { get }
+    /// The answer to that question: Allow (true) allows the project and goes on with what asked; Cancel (false) runs
+    /// nothing. The task finishes once what it let run has ended, and the list has been read again, or at once for
+    /// Cancel (viewer-window#16.10).
+    @discardableResult func answerClearPermissionQuestion(allow: Bool) -> Task<Void, Never>
+    /// Whether the opened project's `clear/bin/clear` is allowed to run (viewer-window#16.10).
+    var isClearAllowed: Bool { get }
+    /// Allows the opened project's `clear/bin/clear` to run, or, for Don't Run This Project's clear, stops allowing it,
+    /// and then stops the one that runs and drops those that wait (viewer-window#16.10).
+    func setClearAllowed(_ allowed: Bool)
 
     // The current tab's find bar (viewer-window, Requirement 13). Each returned task finishes once the page has
     // answered.
@@ -468,13 +569,21 @@ public protocol ViewerWindowEntryPoint {
     /// A model that watches the current tab's file with `watcher` (viewer-window#5.8), opens files in Markdown Studio
     /// with `editor` (viewer-window, Requirement 8), searches the project with `searcher` (viewer-window,
     /// Requirement 12), shows files and folders in Finder with `revealer` (viewer-window#5.13), reads a CLEAR
-    /// project's evidence with `evidence` (viewer-window, Requirement 15) and opens evidence files in Xcode with
+    /// project's evidence and remaining tasks list with `evidence` (viewer-window, Requirements 15 and 16), runs its
+    /// `clear/bin/clear` with `clear` (viewer-window#16.6, #16.8–#16.13) and opens evidence files in Xcode with
     /// `xcode` (viewer-window#15.9).
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                           searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
+                          evidence: any EvidenceReading, clear: any EvidenceClearRunning,
+                          xcode: any ViewerFileEditing) -> any ViewerModeling
+    /// As above, with a clear runner that allows no folder and runs nothing.
+    static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
+                          watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
+                          searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
                           evidence: any EvidenceReading, xcode: any ViewerFileEditing) -> any ViewerModeling
-    /// As above, with an evidence reader that finds no specs and no records, and an Xcode that isn't installed.
+    /// As above, with an evidence reader that finds no specs, no records and no tasks list, and an Xcode that isn't
+    /// installed.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                           searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling
@@ -537,4 +646,25 @@ public protocol ViewerWindowEntryPoint {
     /// The line above the Evidence list's specs saying why the index's records weren't read, or nil when they were
     /// (viewer-window#15.15).
     static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel?
+    /// The Tasks list's sections, one for each kind with tasks, in their order, each holding its tasks in the list's
+    /// order (viewer-window#16.1).
+    static func taskGroups(_ list: EvidenceTaskList) -> [ViewerTaskGroup]
+    /// The symbol a task's row shows for its kind (viewer-window#16.2).
+    static func taskSymbol(_ kind: EvidenceTaskKind) -> String
+    /// What a task's row names under its kind's section: its subject, or its what when it has none
+    /// (viewer-window#16.2).
+    static func taskTitle(_ task: EvidenceTask) -> String
+    /// The line above the Tasks list's groups saying how current the list is, or, for nil, that there is no list yet
+    /// (viewer-window#16.3).
+    static func tasksListNote(_ list: EvidenceTaskList?) -> ViewerEvidenceLabel
+    /// An action's button and menu item title, such as "Approve…", or nil for an action of a kind the Viewer doesn't
+    /// know (viewer-window#16.11).
+    static func taskActionTitle(_ kind: EvidenceTaskActionKind) -> String?
+    /// What the Viewer asks before it runs `action` of `task` in the folder named `folderName` (viewer-window#16.12).
+    static func taskConfirmation(_ action: EvidenceTaskAction, of task: EvidenceTask, inFolder folderName: String)
+        -> ViewerTaskConfirmation
+    /// "clear/bin/clear" followed by `arguments`, each written as a shell would need it (viewer-window#16.12).
+    static func clearCommandLine(_ arguments: [String]) -> String
+    /// Puts `command` on `pasteboard` as plain text, in place of what it held (viewer-window#16.4).
+    static func copyCommand(_ command: String, to pasteboard: NSPasteboard)
 }

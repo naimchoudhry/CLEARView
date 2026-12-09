@@ -114,15 +114,19 @@ search), THE Version_History (the Version History window and page).
     pages with their own styles, scripts and drawings, which the guide's Markdown view keeps out
     (web-content-safety), so they can't show in the guide as written.
 
-- [2.8] THE guide's Keyboard Shortcuts section SHALL list the sidebar's arrow keys, with what they do: Up and Down,
-  after a click in the Files list, the search results or the Evidence list, show the row above or below
-  (viewer-window#5.14, #12.10, #15.12); Right and Left open and close a folder, or a spec or clause of the Evidence
-  list.
-  - Example: the section's Markdown holds a table row for each of "↑ or ↓, after a click in the sidebar",
-    "↑ or ↓, after a click in the results" and "↑ or ↓, after a click in the Evidence list", and two rows holding
-    "→ or ←", each with what the keys do in the same row.
-  - Decided: 2026-12-08. The guide has listed these keys since 1.2.2, which no clause said: 2.6 lists the menus'
-    shortcuts only. CV-10's and CV-11's backward checks asked for a clause.
+- [2.8] SUPERSEDED by 2.9 on 2026-12-08 (delta CV-12)
+
+- [2.9] THE guide's Keyboard Shortcuts section SHALL list the sidebar's keys, with what they do: Up and Down, after a
+  click in the Files list, the search results or the Evidence list, show the row above or below
+  (viewer-window#5.14, #12.10, #15.12), and after a click in the Tasks list, select the task above or below, which
+  Return then shows (viewer-window#16.7); Right and Left open and close a folder, or a spec or clause of the
+  Evidence list.
+  - Example: the section's Markdown holds a table row for each of "↑ or ↓, after a click in the sidebar", "↑ or ↓,
+    after a click in the results", "↑ or ↓, after a click in the Evidence list" and "↑ or ↓, after a click in the
+    Tasks list", two rows holding "→ or ←", and a row holding "Return, in the Tasks list", each with what the keys
+    do in the same row.
+  - Decided: 2026-12-08. The guide has listed the other keys since 1.2.2, which no clause said until 2.8 (CV-13):
+    2.6 lists the menus' shortcuts only. 2.9 adds the Tasks list's (viewer-window CV-12-supersede).
 
 ### Requirement 3: Searching the guide
 
@@ -171,11 +175,13 @@ search), THE Version_History (the Version History window and page).
 
 - [4.7] SUPERSEDED by 4.8 on 2026-12-08 (delta CV-13)
 
-- [4.8] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
+- [4.8] SUPERSEDED by 4.9 on 2026-12-08 (delta CV-12)
+
+- [4.9] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
   **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first, each
   listing what the release brought.
-  - Example: `versionHistoryMarkdown(currentVersion: "1.3 (7)")` starts with "# Version History\n\nYou're using
-    CLEARView **1.3 (7)**.\n\n## 1.3 — December 2026".
-  - Example: the release headings run "## 1.3 — December 2026", "## 1.2.2 — December 2026", "## 1.2.1 — December
-    2026", "## 1.2 — December 2026", "## 1.1.2 — December 2026", "## 1.1 — December 2026", then "## 1.0 — December
-    2026".
+  - Example: `versionHistoryMarkdown(currentVersion: "1.4 (8)")` starts with "# Version History\n\nYou're using
+    CLEARView **1.4 (8)**.\n\n## 1.4 — December 2026".
+  - Example: the release headings run "## 1.4 — December 2026", "## 1.3 — December 2026", "## 1.2.2 — December
+    2026", "## 1.2.1 — December 2026", "## 1.2 — December 2026", "## 1.1.2 — December 2026", "## 1.1 — December
+    2026", then "## 1.0 — December 2026".

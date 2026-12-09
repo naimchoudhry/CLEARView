@@ -23,6 +23,7 @@ find bar of its own. This spec covers:
 - showing a file's changes, and editing files in Markdown Studio;
 - the app's windows, a window's tabs, the toolbar, the project search and the find bar;
 - folder pages: what a folder holds and, in a CLEAR project, what it is for.
+- in a CLEAR project, its audit evidence and what remains to be done.
 
 Each window's state is held by its viewer model (`ViewerModeling`), which the window's views show. The app's
 windows are held by the window set (`ViewerWindowsModeling`), made by `ViewerWindowEntryPoint.makeWindows`.
@@ -83,13 +84,8 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Example: `open([/tmp/A, /tmp/B])` → the scanner is asked for `/tmp/A` only.
   - Example: `open([])` → nothing changes.
 
-- [2.5] WHEN an item is opened, THE Viewer SHALL keep access to it for as long as it is open, as the sandbox
-  requires for an item the user chose (its security scope), and SHALL give up access to the item opened before.
-  - Example: in the running app, opening a folder from the open panel lists and shows its files, and its images
-    load; opening a second folder, then the first again through the open panel, shows the first again. (Checked by
-    hand in the running app.)
-  - Decided: 2026-12-02. CLEARView runs in the App Sandbox (7.5), which lets it read an item the user chose only
-    while it says it is using it.
+- [2.5] RETIRED on 2026-12-08 (delta CV-12): the app no longer runs in the App Sandbox (7.7), so an item it opens
+  needs no security scope.
 
 ### Requirement 3: Opening a folder
 
@@ -378,15 +374,17 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 
 - [7.5] SUPERSEDED by 7.6 on 2026-12-05 (delta CV-3)
 
-- [7.6] THE App SHALL run in the App Sandbox, with read-write access to the folders and files the user opens and
-  outgoing network connections, and no other entitlement.
-  - Example: `Support/CLEARView.entitlements` → `com.apple.security.app-sandbox` true,
-    `com.apple.security.files.user-selected.read-write` true, `com.apple.security.network.client` true, and no
-    other key.
-  - Decided: 2026-12-05. CLEARView only reads, but Markdown Studio is sandboxed too, and macOS gives it no more
-    access to a file CLEARView hands it (8.2) than CLEARView has. With read-only access, a file from a folder chosen
-    in the open panel opened Locked in Markdown Studio. The network is for web images (markdown-view#3.2). Asked
-    for by the owner (2026-12-05).
+- [7.6] SUPERSEDED by 7.7 on 2026-12-08 (delta CV-12)
+
+- [7.7] THE App SHALL run outside the App Sandbox, so that it can run a CLEAR project's own `clear/bin/clear`
+  (16.8), and its entitlements file SHALL hold no key.
+  - Example: `Support/CLEARView.entitlements`, the entitlements the build signs the app with → a property list
+    holding no key.
+  - Decided: 2026-12-08 (delta CV-12). The owner chose (2026-12-08) to turn the App Sandbox off, so that the Tasks
+    list can carry out tasks. Inside it, git, python3 and swift refuse to start ("xcrun: error: cannot be used within
+    an App Sandbox", tried on 2026-12-08), so nothing the app started could run `clear`. CLEARView isn't sold
+    through the App Store. It runs a project's script only once the person allows the project (16.10), and it
+    still changes no file itself (project-files#7.1, markdown-view#5.1).
 
 ### Requirement 8: Editing in Markdown Studio
 
@@ -951,33 +949,37 @@ sidebar's Search section.
   - Decided: 2026-12-08. The owner chose (2026-12-08) to give the results the keys the Files list has (5.14), as
     they had the same fault.
 
-- [12.11] THE Viewer's sidebar SHALL have two sections, Files, the opened tree (Requirement 5), and Search, the
+- [12.11] SUPERSEDED by 12.12 on 2026-12-08 (delta CV-12)
+
+- [12.12] THE Viewer's sidebar SHALL have two sections, Files, the opened tree (Requirement 5), and Search, the
   project search; and, while the opened folder's tree lists `clear/rules.md`, as for CLEAR's folder symbols (5.9),
-  a third, Evidence (Requirement 15), between them. A control at the top of the sidebar SHALL choose between them,
-  drawn as Xcode's navigator bar draws its tools: one pill across the sidebar's width, of glass on macOS 26 and
-  later and before that of the window's material with a hairline edge, with no line under it, holding, in this
-  order, a folder symbol with the help tag "Files", while there is an Evidence section a checkmark in a diamond
-  with the help tag "Evidence", and a magnifying glass with the help tag "Search", each in the middle of its part
-  of the pill, the chosen one in the accent colour on a grey circle and the others in the primary colour. Each
-  SHALL be named by its help tag for accessibility, the chosen one marked selected. Each window SHALL start on
-  Files, and SHALL go back to Files when, showing Evidence, it opens a folder or file that has no Evidence section.
-  - Must not: offer Evidence while the opened tree doesn't list `clear/rules.md`, as for a single file.
+  two more between them: Evidence (Requirement 15), then Tasks (Requirement 16). A control at the top of the sidebar
+  SHALL choose between them, drawn as Xcode's navigator bar draws its tools: one pill across the sidebar's width, of
+  glass on macOS 26 and later and before that of the window's material with a hairline edge, with no line under it,
+  holding, in this order, a folder symbol with the help tag "Files", while there are Evidence and Tasks sections a
+  checkmark in a diamond with the help tag "Evidence" and a checklist with the help tag "Tasks", and a magnifying
+  glass with the help tag "Search", each in the middle of its part of the pill, the chosen one in the accent colour
+  on a grey circle and the others in the primary colour. Each SHALL be named by its help tag for accessibility, the
+  chosen one marked selected. Each window SHALL start on Files, and SHALL go back to Files when, showing Evidence or
+  Tasks, it opens a folder or file that has no such section.
+  - Must not: offer Evidence or Tasks while the opened tree doesn't list `clear/rules.md`, as for a single file.
   - Example: a new model → `sidebarMode` is `.files`, and `sidebarModes` is [.files, .search]; setting it to
     `.search` → `.search`, and the opened tree, the tabs and `expandedFolders` are unchanged.
-  - Example: opening a folder whose tree lists `clear/rules.md` → `sidebarModes` is [.files, .evidence, .search];
-    setting `sidebarMode` to `.evidence` → `.evidence`; then opening a folder whose tree doesn't list it →
+  - Example: opening a folder whose tree lists `clear/rules.md` → `sidebarModes` is [.files, .evidence, .tasks,
+    .search]; setting `sidebarMode` to `.tasks` → `.tasks`; then opening a folder whose tree doesn't list it →
     `sidebarModes` is [.files, .search], and `sidebarMode` is `.files`.
-  - Example: with a folder open whose tree doesn't list `clear/rules.md`, setting `sidebarMode` to `.evidence` →
-    it stays as it was.
+  - Example: with a folder open whose tree doesn't list `clear/rules.md`, setting `sidebarMode` to `.evidence` or
+    `.tasks` → it stays as it was.
   - Example: in the running app, the sidebar's top shows one pill holding the two symbols, the folder in the
     accent colour on a grey circle, as Xcode's navigator bar shows its tools; choosing Search moves the circle and
-    the accent colour to the magnifying glass. With a CLEAR project open, the pill holds three symbols, the
-    checkmark in a diamond between the folder and the magnifying glass. (Checked by hand in the running app.)
+    the accent colour to the magnifying glass. With a CLEAR project open, the pill holds four symbols: the folder,
+    the checkmark in a diamond, the checklist and the magnifying glass. (Checked by hand in the running app.)
   - Decided: 2026-12-05. The owner asked (2026-12-05) for the sidebar to have two sections, as Xcode has: the
     folder view, first, and a search across all files. The owner then asked (2026-12-06) for the two symbols in a
     pill, as Xcode's navigator bar has its tools, and then for the chosen one in the accent colour. 2026-12-08
     (delta CV-11): 12.1, with the Evidence section, only for a CLEAR project, as the owner asked, and second, before
-    Search, as the owner then asked.
+    Search, as the owner then asked. 2026-12-08 (delta CV-12): 12.11, with the Tasks section after Evidence, which
+    the owner chose over a page in a tab or a window of its own.
 
 ### Requirement 13: Find bar
 
@@ -1471,3 +1473,286 @@ evidence file (evidence#4.1) is shown as (15.8).
     units/<unit>/tests/audit folder.".
   - Decided: 2026-12-08. The CV-11 auditor asked: 15.6 says "with the Evidence_Reader's reason", which only an
     unreadable file gives in words. These are the texts 1.2.2 shows.
+
+### Requirement 16: Tasks
+
+The Tasks section (12.12) shows what remains to be done in a CLEAR project, as `clear/bin/clear todo` last wrote it
+(evidence, Requirement 6), for the person who asks: what is waiting on me? It also lets the person check a task off.
+Once they allow it for the project, the Viewer runs the project's own `clear/bin/clear` (evidence, Requirement 7) to
+bring the list up to date and, after they confirm what will run, to carry out a task. Each task still names its
+command, to copy and run elsewhere. Examples use the model made by
+`makeModel(scanner:reader:watcher:editor:searcher:revealer:evidence:clear:xcode:)`, its evidence reader and its clear
+runner under the test's control.
+
+- [16.1] WHILE the sidebar shows Tasks, THE Viewer SHALL show the opened project's remaining tasks list (evidence#6.1)
+  in a section for each kind that has tasks, each under its title with its count, in this order: "Gate 1" (gate1),
+  "Gate 2" (gate2), "Hand checks" (handcheck), "To sign" (process), "Reports" (report), "Findings" (findings),
+  "Backlog" (backlog), then "Other", for every kind the Viewer doesn't know; each section's tasks in the list's
+  order. A list with no tasks SHALL show "Nothing is outstanding" in place of the sections. While the list is read
+  for the first time, the sidebar SHALL show "Reading the list…" with a progress indicator; when it can't be read,
+  why, with a Refresh button (16.9); and when there is none, under 16.3's line, "Refresh to list what remains to be
+  done" in the secondary colour.
+  - Example: `taskGroups` of a list holding, in order, the tasks h1 (handcheck), g1 (gate1), r1 (report), h2
+    (handcheck) and l1 (of the kind "lint") → "Gate 1" with [g1], "Hand checks" with [h1, h2], "Reports" with [r1],
+    then "Other" with [l1]; of a list holding no tasks → no sections.
+  - Example: with an evidence reader giving that list, and a folder open whose tree lists `clear/rules.md`: setting
+    `sidebarMode` to `.tasks` → `tasks` is `.read` with that list. A reader giving no list → `tasks` is `.noList`;
+    one that throws `.unreadable("Permission denied")` → `.failed`, with a message holding "Permission denied".
+  - Example: in the running app, with a demo CLEAR project whose list holds two Gate 1 tasks, a process delta to
+    sign and a report, choosing Tasks shows the title Gate 1 with 2 and its two tasks, To sign with 1 and its task,
+    then Reports with 1 and its task; with a list holding no tasks, it shows "Nothing is outstanding". (Checked by
+    hand in the running app.)
+  - Decided: 2026-12-09. The owner asked (2026-12-09) for a section for each kind, in place of the groups "Needs
+    you" and "Needs an agent", so that each row names only what its task is about (16.2). The person's kinds come
+    first, as `clear todo` lists them.
+
+- [16.2] THE Tasks list SHALL show each task as a row holding its kind's symbol, its title, under it its `why` in
+  the secondary colour, and, when it has a command, the command on one line in a monospaced font, cut in the middle
+  when it doesn't fit, with the whole command as its help tag. A task's title (`taskTitle`) SHALL be its `subject`
+  (evidence#6.1), or its `what` when it has no subject or one that holds nothing but white space, which here and in
+  16.12 is Unicode's: a space, a tab, a line break, a no-break space and the like. The symbols SHALL be: for gate1
+  "checkmark.seal", gate2 "checkmark.diamond", handcheck "hand.point.up.left", process "signature", report
+  "doc.text.magnifyingglass", findings "exclamationmark.bubble", backlog "tray", and any other kind "circle".
+  - Example: `taskSymbol(.gate1)` → "checkmark.seal"; `taskSymbol(.handCheck)` → "hand.point.up.left";
+    `taskSymbol(.other("lint"))` → "circle".
+  - Example: `taskTitle` of a task whose what is "Gate 1 for CV-1 (a), as spec" and whose subject is "CV-1 (a), as
+    spec" → "CV-1 (a), as spec"; of one with no subject, or with the subject " " → "Gate 1 for CV-1 (a), as spec".
+  - Example: in the running app, a Gate 1 task shows the seal, its subject, such as "CV-1 (demo), as spec", its why
+    in grey under it, and its command under that, cut in the middle when the sidebar is narrow, with the whole
+    command in its help tag. (Checked by hand in the running app.)
+
+- [16.3] THE Tasks list SHALL show above its sections one line saying how current the list is (evidence#6.2), with a
+  Refresh button at its end (16.9), an arrow going round with the help tag "Refresh the list with clear/bin/clear
+  todo": "Up to date" in the secondary colour, with the help tag "Written by clear/bin/clear todo at <written_at>";
+  "Out of date" in orange, with the help tag "Files or branches have changed since clear/bin/clear todo wrote this
+  list at <written_at>. Refresh to bring it up to date."; or, with no list, "No list yet" in the secondary colour,
+  with the help tag "Refresh to write the list with clear/bin/clear todo". While the list is being refreshed (16.9),
+  the line SHALL say "Updating…" in the secondary colour, with the help tag "Bringing the list up to date with
+  clear/bin/clear todo", and a small progress indicator in place of the button.
+  - Must not: be a row of the list: the line can't be selected or shown, and the arrow keys (16.7) pass over it.
+  - Example: `tasksListNote` of a list written at "2026-12-08T21:04:05Z" that isn't out of date → "Up to date",
+    `.quiet`, help "Written by clear/bin/clear todo at 2026-12-08T21:04:05Z"; of the same list out of date → "Out of
+    date", `.warning`, help "Files or branches have changed since clear/bin/clear todo wrote this list at
+    2026-12-08T21:04:05Z. Refresh to bring it up to date."; of nil → "No list yet", `.quiet`, help "Refresh to write
+    the list with clear/bin/clear todo".
+  - Example: in the running app, after a spec of a demo CLEAR project that isn't allowed (16.10) is edited in
+    another app, coming back to the window shows "Out of date" in orange, with the Refresh button. (Checked by hand
+    in the running app.)
+
+- [16.4] WHEN the user clicks a task's copy button, or chooses Copy Command from its shortcut menu, THE Viewer SHALL
+  put the task's command on the general pasteboard as plain text, in place of what it held. After a click, the
+  button SHALL show a green checkmark in place of its symbol, with the help tag "Copied", for 1.5 seconds, then its
+  symbol again, and VoiceOver SHALL say "Copied"; a click in that time copies again and keeps the checkmark for 1.5
+  seconds from then. A task with no command SHALL have no copy button and no Copy Command, and one with neither a
+  command nor an action (16.11) no shortcut menu.
+  - Example: `copyCommand("clear/bin/clear todo", to: pasteboard)`, with a pasteboard holding other text → it holds
+    the string "clear/bin/clear todo", and nothing else.
+  - Example: in the running app, clicking a task's copy button turns it into a green checkmark, whose help tag is
+    "Copied", for a moment, then back into the copy symbol; pasting in Terminal then gives its whole command. Copy
+    Command from the task's shortcut menu copies it too, and shows no checkmark. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-09. The owner asked (2026-12-09) for a sign that a click on the copy button copied the
+    command. Copy Command shows none: its menu closes as it's chosen, as every menu does.
+
+- [16.5] WHEN the user clicks a task, THE Viewer SHALL show what it is about in the current tab: for a task with a
+  spec and a clause, the spec's `requirements.md` at that clause, as 15.7 shows a clause; else, for one with a path
+  the tree lists, that file or folder, as a link to it shows it (5.11); else, for one with a spec, the spec in the
+  Evidence list: the sidebar showing Evidence with the spec's row open, and the spec's `requirements.md` shown, as
+  15.7 shows a spec. ⌘-click and double-click SHALL show it in a new tab, as for a listed file (10.4). A task with
+  none of these, or whose path the tree doesn't list and that has no spec, SHALL change nothing.
+  - Example: in a folder whose tree lists `clear/rules.md` and `specs/a/deltas/CV-1-add.md`, with the tabs
+    [README.md*]: `showTask` of a task with the path `specs/a/deltas/CV-1-add.md` → the tabs are
+    [specs/a/deltas/CV-1-add.md*], `detail` is `.document` with its text, and `sidebarMode` is still `.tasks`.
+  - Example: `showTask` of a task with the spec `a` and the clause 1.1 → the current tab shows
+    `specs/a/requirements.md`, with the find bar shown holding the search "[1.1]".
+  - Example: `showTask` of a task with the spec `a` and no clause or path → `sidebarMode` is `.evidence`,
+    `expandedEvidence` holds "a", and the current tab shows `specs/a/requirements.md`.
+  - Example: `openTaskInNewTab` of the first task, with the tabs [README.md*] → [README.md,
+    specs/a/deltas/CV-1-add.md*].
+  - Example: `showTask` of a task with the path `specs/a/gone.md`, which the tree doesn't list, and no spec →
+    nothing changes.
+  - Decided: 2026-12-08. From the owner's proposal (2026-12-08): a Gate 2 task opens its spec's evidence, a Gate 1
+    task its delta, which names its clauses, and a process delta's task the delta. The fields a task holds say which
+    (PROC-9), so that a kind the app doesn't know still shows what it names.
+
+- [16.6] WHEN the sidebar's Tasks section is chosen, WHEN a CLEAR project is opened in a window whose sidebar shows
+  Tasks, and WHEN the window becomes the key window while the sidebar shows Tasks, THE Viewer SHALL read the list
+  (evidence, Requirement 6), showing what it read last until then; and when the list it reads then is out of date,
+  or there is none, and the project is allowed (16.10), it SHALL refresh the list (16.9), unless a refresh already
+  runs or waits (16.13). WHILE the sidebar shows Tasks, THE Viewer SHALL watch the project's `clear/todo.json`
+  (project-files, Requirement 6) and read the list again WHEN the watcher reports that it changed, without
+  refreshing it.
+  - Must not: watch `clear/todo.json`, read the list or refresh it while the sidebar shows another section; refresh
+    the list of a project that isn't allowed but for a click (16.9); refresh it after a reading that follows a
+    refresh (16.9) or a report of the watcher, whatever that reading gives.
+  - Example: with a reader that counts its readings of the list, in the folder `/tmp/P`, whose tree lists
+    `clear/rules.md`: setting `sidebarMode` to `.tasks` → 1 reading, and the model watches `/tmp/P/clear/todo.json`;
+    `windowDidBecomeKey()` → 2; the watcher reports that file → 3; setting `sidebarMode` to `.files` → the model no
+    longer watches it, and `windowDidBecomeKey()` → still 3.
+  - Example: with a reader whose list is out of date, and a clear runner that allows `/tmp/P` and counts its runs:
+    setting `sidebarMode` to `.tasks` → the runner ran ["todo"] in `/tmp/P` once, and the list was read again after
+    it; the watcher then reporting `clear/todo.json` → no other run. With a list that isn't out of date, or a runner
+    that doesn't allow `/tmp/P` → no run.
+  - Example: in the running app, with Tasks shown for an allowed demo CLEAR project, recording in Terminal an
+    approval that the list asks for, then coming back to the window, shows "Updating…" and then the list without
+    that task, within 5 seconds. (Checked by hand in the running app.)
+
+- [16.7] WHEN the user clicks in the Tasks list, THE list SHALL take keyboard focus wherever it was, and then Up and
+  Down SHALL select the task above or below, passing over the headings and lines that aren't tasks, without showing
+  it; Return SHALL show the selected task as a click does (16.5); and Right and Left SHALL change nothing. The
+  selected task SHALL be marked by a light tint of the accent colour behind its row while the list has keyboard focus
+  in the active window, and by a grey one otherwise, its text and buttons keeping their colours.
+  - Must not: take keyboard focus without a click in the list; show a task that Up or Down selects; draw the
+    selected task in the accent colour with its text in white.
+  - Example: in the running app, after a click in the page and then on the first task, Down selects the next task,
+    in the next section when the first was the last of its own, leaving the tab as it was; Return then shows it.
+    (Checked by hand in the running app.)
+  - Example: in the running app, clicking a task marks its row with a light tint of the accent colour, its title,
+    why and command in their usual colours and its buttons as 16.11 colours them; clicking in the page then turns
+    the tint grey. (Checked by hand in the running app.)
+  - Decided: 2026-12-08. Showing a task may move the sidebar to Evidence (16.5), so the keys only select, unlike the
+    Files list's (5.14), and Return shows. The owner found (2026-12-09) the table's own selection, the accent colour
+    with the row's text and buttons in white on it, hard to read, and chose a light tint.
+
+- [16.8] THE Viewer SHALL run no program but the opened project's `clear/bin/clear`, through the Clear_Runner
+  (evidence#7.2), and that only to refresh the list (16.6, 16.9) or to carry out an action the person has confirmed
+  (16.12), and only while the project is allowed (16.10). No button, key or menu item of the Tasks section SHALL
+  itself write `clear/todo.json`, a record or any other file.
+  - Must not: carry out an action without the person's confirmation.
+  - Example: with an evidence reader whose list isn't out of date, a clear runner that allows the folder, a Markdown
+    Studio editor and an Xcode under the test's control, in a folder whose tree lists `clear/rules.md`: choosing
+    Tasks, then `showTask` of each task in the list → the runner ran nothing, and neither Markdown Studio nor Xcode
+    was asked to open anything.
+  - Decided: 2026-12-08. The owner's rule (2026-12-08, in the proposal): no one-click approve. `clear approve` and
+    `clear handcheck` are the person's steps, and the gates exist so that the person looks before approving. The
+    owner then asked (2026-12-08) to check tasks off in the list, and chose to turn the App Sandbox off (7.7) so
+    that the app runs `clear` itself; each action still waits for the person's confirmation, which shows what will
+    run (16.12).
+
+- [16.9] WHEN the user clicks the Refresh button (16.1, 16.3), THE Viewer SHALL refresh the list: once the project is
+  allowed (16.10), run `clear/bin/clear todo` (evidence#7.2) in its turn (16.13), then read the list again, whether or
+  not the run succeeded; and SHALL show "Updating…" (16.3) from the click until the list has been read. A refresh
+  asked for while another runs or waits (16.13) SHALL join it, and run nothing more. WHEN `clear/bin/clear todo`
+  doesn't succeed, it SHALL show an alert titled "Couldn't refresh the Tasks list", whose text is the last 20 lines of
+  its output, where a line break at its end starts no line, or why it didn't run.
+  - Example: with a clear runner that allows `/tmp/P`: `refreshTasks()` → the runner ran ["todo"] in `/tmp/P` once,
+    and then the list was read. `refreshTasks()` twice before that run ends → the runner ran ["todo"] once, and
+    both tasks finish once the list has been read.
+  - Example: a run that exits with 1, with the output "line 1" to "line 30", one per line → `alert` is titled
+    "Couldn't refresh the Tasks list", with the text "line 11" to "line 30", one per line; a runner that throws
+    `.noClearCommand` → an alert with that title, saying that the project has no `clear/bin/clear`.
+  - Example: in the running app, in an allowed demo CLEAR project with no list yet, clicking Refresh shows
+    "Updating…", then the list. (Checked by hand in the running app.)
+
+- [16.10] WHEN the Viewer is about to run the project's `clear/bin/clear` for a click (16.9, 16.13) and the project
+  isn't allowed (evidence#7.1), THE Viewer SHALL first ask, in a sheet titled "Run this project's clear command?",
+  with the text "CLEARView runs clear/bin/clear in <the folder's name> to bring the Tasks list up to date and to carry
+  out the tasks you check off. It's a script in the project, so allow it only for a project you trust.", and the
+  buttons Cancel, the default, and Allow. Allow SHALL allow the project and go on; Cancel SHALL run nothing. WHILE the
+  project is allowed, the shortcut menu of 16.3's line SHALL hold "Don't Run This Project's clear", which stops
+  allowing it, and stops what runs and drops what waits, as opening another folder does (16.13).
+  - Must not: run the project's `clear/bin/clear` before it is allowed.
+  - Example: with a clear runner that doesn't allow `/tmp/P`: `refreshTasks()` → `clearPermissionQuestion` is "P",
+    and nothing ran; `answerClearPermissionQuestion(allow: true)` → the runner allows `/tmp/P`, and then ran
+    ["todo"]; with `allow: false` instead → nothing ran, `/tmp/P` isn't allowed, and `clearPermissionQuestion` is
+    nil.
+  - Example: with a runner that allows `/tmp/P`: `isClearAllowed` is true; `setClearAllowed(false)` → the runner no
+    longer allows it, and `isClearAllowed` is false. With an action running and another waiting,
+    `setClearAllowed(false)` → the run is stopped, `runningTask` is nil, `waitingTasks` is empty, `alert` is nil,
+    and nothing more runs, not ["todo"] either.
+  - Example: in the running app, the first Refresh in a demo CLEAR project asks, and Allow refreshes the list; after
+    the app is quit and opened again, Refresh doesn't ask; after Don't Run This Project's clear, it asks again.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-08 (delta CV-12). A project's `clear/bin/clear` is the project's own code, so the person allows
+    it once for each project they trust (evidence#7.1). Until then, the list shows what was written last, and
+    nothing runs without a click.
+
+- [16.11] THE Tasks list SHALL show, under each task's why and command, a button for each of its actions
+  (evidence#6.3) of a kind the Viewer knows, in their order: "Approve…" for approve, "Passed…" for pass, "Failed…"
+  for fail, "Sign…" for sign and "Run…" for run; and the task's shortcut menu SHALL hold the same items, after Copy
+  Command. Approve… and Passed… SHALL be filled in green, Failed… in red, Sign… in the accent colour (7.4), and Run…
+  plain. An action of another kind SHALL have neither. WHILE one of a task's actions runs or waits (16.13), the task
+  SHALL show none of them, in its row or in its menu.
+  - Example: `taskActionTitle(.approve)` → "Approve…"; `.pass` → "Passed…"; `.fail` → "Failed…"; `.sign` → "Sign…";
+    `.run` → "Run…"; `.other("lint")` → nil.
+  - Example: in the running app, a Gate 1 task shows Approve… in green under its command, a hand check Passed… in
+    green and Failed… in red, a process delta to sign Sign… in the accent colour, coral, a report Run…, plain, and a
+    findings task none. (Checked by hand in the running app.)
+  - Decided: 2026-12-09. The owner asked (2026-12-09) for the buttons in colour: green for what records a yes, red
+    for a failure. Their titles keep the …, which Apple's guidelines give a button that asks for more before it acts
+    (16.12). Then the owner asked (2026-12-09) for Sign… in colour too, and chose the accent colour, the app's tint:
+    signing is neither a yes nor a no, and the sheet's Sign, its default button, is in that colour already. Run…
+    stays plain, as it records nothing of the person's.
+
+- [16.12] WHEN the user clicks an action's button, or chooses its menu item, THE Viewer SHALL first ask, in a sheet
+  holding: the title and text that `taskConfirmation` gives; the command it gives, in a monospaced font; for an
+  action with a note (evidence#6.3), a note field holding the note, which goes after the command; and the buttons
+  Cancel and the confirming button it gives, which is the default, green for approve and pass and red for fail, as
+  16.11 colours their buttons, and otherwise in the accent colour, as a default button is, and SHALL be disabled
+  while the note field holds nothing but white space, or more than one line. Cancel SHALL change nothing; confirming
+  SHALL carry the action out (16.13).
+  `clearCommandLine` SHALL write "clear/bin/clear", then each argument after a space: as it is when it isn't empty,
+  holds only the ASCII letters and digits and `@%+=:,./#_-`, and doesn't start with `#` or `=`; and otherwise between
+  single quotes, with each `'` in it written `'\''`. For a task with the what W, in the folder named F,
+  `taskConfirmation` SHALL give the title W, the command that `clearCommandLine` writes of the action's arguments,
+  and, by the action's kind:
+  - approve: "CLEARView will run this in F. It records your approval.", and "Approve";
+  - pass: "CLEARView will run this in F, with your note after it. It records that the hand check passed.", and
+    "Record Pass";
+  - fail: "CLEARView will run this in F, with your note after it. It records that the hand check failed: say what
+    you saw.", and "Record Failure";
+  - sign: "CLEARView will run this in F. It signs the delta with your name, as git's user.name gives it, and today's
+    date.", and "Sign";
+  - run: "CLEARView will run this in F. It runs the evidence and records the report, which can take a few
+    minutes.", and "Run";
+  - any other kind, which is never offered (16.11): "CLEARView will run this in F.", and "Run".
+  - Example: `taskConfirmation` of the approve action ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate",
+    "1"] of a task whose what is "Gate 1 for CV-1 (a), as spec", in the folder "P" → the title "Gate 1 for CV-1 (a),
+    as spec", the command "clear/bin/clear approve CV-1 --spec a --as spec --gate 1", the text "CLEARView will run
+    this in P. It records your approval.", the button "Approve", and no note.
+  - Example: the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Checked by hand in
+    the running app" → the command "clear/bin/clear handcheck a#1.1 --result pass --note", the button "Record Pass",
+    and the note "Checked by hand in the running app".
+  - Example: `taskConfirmation` of the action "lint", with no arguments, in the folder "P" → the command
+    "clear/bin/clear", the text "CLEARView will run this in P.", the button "Run", and no note.
+  - Example: `clearCommandLine(["note", "two words", "it's", ""])` → "clear/bin/clear note 'two words' 'it'\''s'
+    ''".
+  - Example: `clearCommandLine(["a#1.1", "#1", "=x", "x=1", "é"])` → "clear/bin/clear a#1.1 '#1' '=x' x=1 'é'".
+  - Example: in the running app, Approve… on a Gate 1 task shows the sheet with its title, text and command, and
+    the buttons Cancel and Approve, in green; Cancel closes it, and the task is as it was. Failed… shows an empty
+    note, and Record Failure, in red, is disabled until something is typed in it. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-08 (delta CV-12). The sheet shows the exact command, so that the person still looks before
+    approving (16.8). The note goes last, as `clear/bin/clear handcheck --note` takes it. A word that starts with `#`
+    is a comment to a shell, and one that starts with `=` a command's path to zsh, so those are quoted.
+
+- [16.13] WHEN the person confirms an action, THE Viewer SHALL, once the project is allowed (16.10), run
+  `clear/bin/clear` with the action's arguments, followed by the note field's text for an action with a note, and by
+  nothing for one without (evidence#7.2); for an action with a note, given no note or one that 16.12's button doesn't
+  take, it SHALL run nothing. It SHALL run one `clear/bin/clear` at a time, refreshes too, in the order they were
+  asked for: the task whose action runs SHALL show "Running…" in the secondary colour, with a small progress indicator
+  and a Stop button, and one whose action waits for its turn "Waiting…"; `waitingTasks` SHALL hold a task once for
+  each of its actions that waits. WHEN the action's run ends, whether it succeeded or not or was stopped, THE Viewer
+  SHALL refresh the list (16.9), the task still showing "Running…", and only once the list has been read show the task
+  as the list has it, or not at all; a run that couldn't start SHALL be followed by no refresh. WHEN the run didn't
+  succeed, or couldn't start, it SHALL show an alert titled "Couldn't carry out the task", whose text is the last 20
+  lines of its output, as in 16.9, or why it couldn't start. Stop SHALL stop the action's run (evidence#7.3), with no
+  alert. WHEN the window opens another folder or file (3.1, 4.1), or closes (9.6), the Viewer SHALL stop what runs,
+  with no alert and no refresh, and drop what waits and any question 16.10 asks.
+  - Example: with a clear runner that allows `/tmp/P` and the task "gate1 CV-1 a spec": `perform` of its approve
+    action, with no note → the runner ran ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"] in
+    `/tmp/P`, then ["todo"]; then the list was read, and `runningTask` is nil.
+  - Example: `perform` of the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Looks
+    right" → the runner ran ["handcheck", "a#1.1", "--result", "pass", "--note", "Looks right"]; with the note nil,
+    "", "  " or "a\nb" → nothing runs.
+  - Example: a run that exits with 1, with the output "clear: no ticket" → `alert` is titled "Couldn't carry out the
+    task", with the text "clear: no ticket", and ["todo"] ran after it.
+  - Example: a second action confirmed while the first runs → `waitingTasks` holds the second task's id until the
+    first run ends, and then the second runs.
+  - Example: with the first action running and a second waiting in `/tmp/P`, opening `/tmp/Q` → the first run is
+    stopped, `runningTask` is nil, `waitingTasks` is empty, `alert` is nil, and nothing more runs in `/tmp/P`, not
+    ["todo"] either.
+  - Example: in the running app, in an allowed demo CLEAR project, Passed… on a hand check and then Record Pass
+    shows the task "Running…", then the list without it, within 5 seconds. Run… on a report shows it "Running…"
+    until the report is written; Stop then ends the run and shows the task as it was. (Checked by hand in the
+    running app.)

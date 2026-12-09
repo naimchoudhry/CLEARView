@@ -2,7 +2,8 @@
 import Foundation
 
 // What CLEARView reads about a CLEAR project's audit evidence (evidence): each spec's clauses and the audit tests
-// tagged with them, the newest report and Gate 2 approval on `clear-records`, and the evidence fingerprint.
+// tagged with them, the newest report and Gate 2 approval on `clear-records`, and the evidence fingerprint; and the
+// list of what remains to be done that `clear/bin/clear todo` writes.
 
 /// A CLEAR project's evidence index (evidence, Requirements 1–3).
 nonisolated public struct EvidenceIndex: Hashable, Sendable {
@@ -189,14 +190,163 @@ nonisolated public struct EvidenceFile: Hashable, Sendable {
     }
 }
 
-/// Why the evidence couldn't be read (evidence#1.1, #4.1).
+/// The list of what remains to be done that `clear/bin/clear todo` writes to `clear/todo.json` (evidence,
+/// Requirement 6).
+nonisolated public struct EvidenceTaskList: Hashable, Sendable {
+    /// Its `written_at`, as written, such as "2026-12-08T21:04:05Z".
+    public let writtenAt: String
+    /// Its tasks, in the file's order (evidence#6.1).
+    public let tasks: [EvidenceTask]
+    /// Whether the files or branches it was worked out from have changed since it was written (evidence#6.2).
+    public let isOutOfDate: Bool
+
+    public init(writtenAt: String, tasks: [EvidenceTask], isOutOfDate: Bool) {
+        self.writtenAt = writtenAt
+        self.tasks = tasks
+        self.isOutOfDate = isOutOfDate
+    }
+}
+
+/// One task of the list (evidence#6.1).
+nonisolated public struct EvidenceTask: Hashable, Sendable, Identifiable {
+    /// Its `id`, which no other task of the list has, such as "gate1 CV-12 viewer-window product".
+    public let id: String
+    /// Who it waits on: its `for`.
+    public let waitsOn: EvidenceTaskOwner
+    public let kind: EvidenceTaskKind
+    /// What it is, such as "Gate 1 for CV-12 (viewer-window), as product".
+    public let what: String
+    /// What it names, without its kind, such as "CV-12 (viewer-window), as product", or nil.
+    public let subject: String?
+    /// Why it is outstanding, such as "No Gate 1 approval as product".
+    public let why: String
+    /// The spec it belongs to, such as "viewer-window", or nil.
+    public let spec: String?
+    /// The ticket it belongs to, such as "CV-12", or nil.
+    public let ticket: String?
+    /// The clause it is about, such as "16.1", or nil.
+    public let clause: String?
+    /// The file it is about, relative to the opened folder, such as `specs/viewer-window/deltas/CV-12-supersede.md`,
+    /// or nil.
+    public let path: String?
+    /// The command that clears it, such as "clear/bin/clear approve CV-12 --spec viewer-window --as product
+    /// --gate 1", or nil.
+    public let command: String?
+    /// The ways to carry it out by running `clear/bin/clear`, in the list's order (evidence#6.3).
+    public let actions: [EvidenceTaskAction]
+
+    public init(id: String, waitsOn: EvidenceTaskOwner, kind: EvidenceTaskKind, what: String, subject: String? = nil,
+                why: String, spec: String?, ticket: String?, clause: String?, path: String?, command: String?,
+                actions: [EvidenceTaskAction] = []) {
+        self.id = id
+        self.waitsOn = waitsOn
+        self.kind = kind
+        self.what = what
+        self.subject = subject
+        self.why = why
+        self.spec = spec
+        self.ticket = ticket
+        self.clause = clause
+        self.path = path
+        self.command = command
+        self.actions = actions
+    }
+}
+
+/// Who a task waits on: its `for` (evidence#6.1).
+nonisolated public enum EvidenceTaskOwner: Hashable, Sendable {
+    /// "person": the person, who approves, checks by hand and signs.
+    case person
+    /// "agent": an agent, who reports, answers findings and writes evidence.
+    case agent
+}
+
+/// A task's `kind` (evidence#6.1).
+nonisolated public enum EvidenceTaskKind: Hashable, Sendable {
+    /// "gate1": a Gate 1 approval.
+    case gate1
+    /// "gate2": a Gate 2 approval.
+    case gate2
+    /// "handcheck": a hand check.
+    case handCheck
+    /// "process": a process delta to sign.
+    case processDelta
+    /// "report": a spec's report.
+    case report
+    /// "findings": a backward check's findings to answer.
+    case findings
+    /// "backlog": a clause with no evidence.
+    case backlog
+    /// Any other kind, as written.
+    case other(String)
+}
+
+/// One way to carry out a task: what `clear/bin/clear` is run with (evidence#6.3, #7.2).
+nonisolated public struct EvidenceTaskAction: Hashable, Sendable {
+    /// Its `action`.
+    public let kind: EvidenceTaskActionKind
+    /// Its `args`: the arguments `clear/bin/clear` takes to carry it out, such as ["approve", "CV-12", "--spec",
+    /// "viewer-window", "--as", "spec", "--gate", "1"].
+    public let arguments: [String]
+    /// Its `note`: the text the person's note starts as, which goes after the arguments; nil when it takes no note.
+    public let note: String?
+
+    public init(kind: EvidenceTaskActionKind, arguments: [String], note: String?) {
+        self.kind = kind
+        self.arguments = arguments
+        self.note = note
+    }
+}
+
+/// An action's `action` (evidence#6.3).
+nonisolated public enum EvidenceTaskActionKind: Hashable, Sendable {
+    /// "approve": records the approval a gate1 or gate2 task waits for.
+    case approve
+    /// "pass": records a hand check that passed.
+    case pass
+    /// "fail": records a hand check that failed.
+    case fail
+    /// "sign": signs a process delta.
+    case sign
+    /// "run": runs a spec's evidence and records its report.
+    case run
+    /// Any other action, as written.
+    case other(String)
+}
+
+/// What a run of a project's `clear/bin/clear` gave (evidence#7.2).
+nonisolated public struct EvidenceClearRun: Hashable, Sendable {
+    /// Its exit status: 0 when it succeeded, 128 plus the signal's number when a signal ended it, and 255 when how it
+    /// ended can't be learned (evidence#7.2).
+    public let status: Int32
+    /// What it wrote to its standard output and standard error together, in the order written.
+    public let output: String
+
+    public init(status: Int32, output: String) {
+        self.status = status
+        self.output = output
+    }
+}
+
+/// Why the evidence or the remaining tasks list couldn't be read, or `clear/bin/clear` didn't run to its end
+/// (evidence#1.1, #4.1, #6.1, #6.3, #7.2, #7.3).
 nonisolated public enum EvidenceError: Error, Hashable, Sendable {
     /// The folder holds no `clear/rules.md`.
     case notACLEARProject
     /// The path isn't under a `units/<unit>/tests/audit/` folder.
     case notAnEvidenceFile
-    /// A file couldn't be read, for the reason given.
+    /// A file couldn't be read, or `clear/todo.json` isn't a list as evidence#6.1 and #6.3 read one, for the reason
+    /// given.
     case unreadable(String)
+    /// The person doesn't allow the folder's `clear/bin/clear` to run, so nothing ran (evidence#7.1, #7.2).
+    case notAllowed
+    /// The folder holds no `clear/bin/clear` file, or it, `clear` or `clear/bin` is a link, so nothing ran
+    /// (evidence#7.2).
+    case noClearCommand
+    /// `clear/bin/clear` couldn't be started, for the reason given (evidence#7.2).
+    case couldNotRun(String)
+    /// The run was stopped before it ended, because the task that asked for it was cancelled (evidence#7.3).
+    case stopped
 }
 
 /// Reads a CLEAR project's evidence, only reading files: it runs no program and writes nothing (evidence#5.1).
@@ -205,10 +355,29 @@ nonisolated public protocol EvidenceReading: Sendable {
     func index(of folder: URL) async throws(EvidenceError) -> EvidenceIndex
     /// The evidence file at `relativePath` in `folder` (evidence#4.1).
     func file(_ relativePath: String, in folder: URL) async throws(EvidenceError) -> EvidenceFile
+    /// The remaining tasks list of the CLEAR project at `folder`, and whether it is out of date, or nil when the
+    /// project holds no `clear/todo.json` (evidence, Requirement 6).
+    func tasks(of folder: URL) async throws(EvidenceError) -> EvidenceTaskList?
+}
+
+/// Runs a CLEAR project's own `clear/bin/clear`, only in the folders the person allows. It is the only part of
+/// CLEARView that runs a program (evidence, Requirement 7).
+nonisolated public protocol EvidenceClearRunning: Sendable {
+    /// Whether the person allows `folder`'s `clear/bin/clear` to run (evidence#7.1).
+    func isAllowed(_ folder: URL) -> Bool
+    /// Allows `folder`, or stops allowing it, kept in the runner's user defaults (evidence#7.1).
+    func setAllowed(_ allowed: Bool, for folder: URL)
+    /// Runs `folder`'s `clear/bin/clear` with `arguments`, and gives what it did. Cancelling the calling task stops
+    /// it (evidence#7.2, #7.3).
+    func run(_ arguments: [String], in folder: URL) async throws(EvidenceError) -> EvidenceClearRun
 }
 
 /// The entry point the evidence and `app/` call: `public enum EvidenceUnit: EvidenceEntryPoint` in `src/`.
 public protocol EvidenceEntryPoint {
-    /// The reader of evidence files and of the `clear-records` branch (evidence, Requirements 1–5).
+    /// The reader of evidence files, of the `clear-records` branch and of the remaining tasks list (evidence,
+    /// Requirements 1–6).
     static func makeReader() -> any EvidenceReading
+    /// The runner of CLEAR projects' own `clear/bin/clear`, which keeps the folders the person allows in `defaults`
+    /// (evidence, Requirement 7).
+    static func makeClearRunner(defaults: UserDefaults) -> any EvidenceClearRunning
 }

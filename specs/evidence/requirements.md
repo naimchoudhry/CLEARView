@@ -17,7 +17,11 @@ time_limit: 60
 The evidence index is what CLEARView reads about a CLEAR project's audit evidence, for the person who checks it at
 Gate 2, who asks of each clause: does a test really test it? It holds each spec's clauses, the audit tests tagged
 with them, the newest report on the `clear-records` branch, and whether the newest Gate 2 approval still matches
-the evidence. The viewer shows it (viewer-window, Requirement 15).
+the evidence. The viewer shows it (viewer-window, Requirement 15). The reader also reads the list of what remains to
+be done that `clear/bin/clear todo` writes (Requirement 6), which the viewer's Tasks section shows (viewer-window,
+Requirement 16). And the Clear_Runner runs the project's own `clear/bin/clear` for the viewer, once the person allows
+it for the project, to bring that list up to date and to carry out a task the person checks off (Requirement 7). It
+is the only part that runs a program.
 
 "A CLEAR project" is a folder holding the file `clear/rules.md`. "A spec" is a folder anywhere under its `specs`
 folder that holds a `requirements.md`, named by the folder's name, as `clear/bin/clear` names it. Paths are relative
@@ -197,3 +201,139 @@ folder. Where a clause says "as `clear/bin/clear`", it means CLEAR 0.3's command
     every file in the folder and its `.git`, and their modification dates, are as they were.
   - Decided: 2026-12-08. CLEARView runs in the App Sandbox, where it can't rely on running git, so it reads git's
     own files; and it is a viewer, so it never writes.
+
+### Requirement 6: The remaining tasks list
+
+`clear/bin/clear todo` writes to `clear/todo.json` what remains to be done in the project: for the person, the
+approvals, hand checks and process deltas to sign; for an agent, the reports, findings and clauses without evidence.
+It works them out from the files and the records as `clear/bin/clear status` and `check-pr` do (PROC-9), and records
+what it read. The reader only reads the file: it works out no task.
+
+- [6.1] WHEN asked for the remaining tasks list of a CLEAR project, THE Evidence_Reader SHALL read the folder's
+  `clear/todo.json` as UTF-8 JSON and give its `written_at` and its `tasks`, in the file's order, each with its
+  `id`, `for`, `kind`, `what` and `why`, and its `subject`, `spec`, `ticket`, `clause`, `path` and `command` where it
+  holds them as strings. `for` is "person" or "agent"; `kind` is "gate1", "gate2", "handcheck", "process", "report",
+  "findings", "backlog", or another kind, kept as written. With no `clear/todo.json`, it SHALL give no list; in a
+  folder that isn't a CLEAR project, it SHALL say so, as for the index (1.1); and it SHALL say that the list can't be
+  read, and why, when the file can't be read or isn't JSON, nests arrays and objects more than 100 deep, its
+  `format` isn't the number 1, however JSON writes it, it has no `written_at` string or no `tasks` array, a task has
+  no `id`, `for`, `kind`, `what` or `why` string, a task's `for` is another word, or two tasks have the same `id`.
+  Where an object gives a name twice, the later value SHALL count.
+  - Must not: add, leave out, reorder or change a task, or work one out from the project's files.
+  - Example: `{"format": 1, "written_at": "2026-12-08T21:04:05Z", "tasks": [{"id": "gate1 CV-1 a spec", "for":
+    "person", "kind": "gate1", "spec": "a", "ticket": "CV-1", "path": "specs/a/deltas/CV-1-add.md", "what": "Gate 1
+    for CV-1 (a), as spec", "subject": "CV-1 (a), as spec", "why": "No Gate 1 approval as spec", "command":
+    "clear/bin/clear approve CV-1 --spec a --as spec --gate 1"}, {"id": "report a", "for": "agent", "kind": "report",
+    "spec": "a", "clause": null, "subject": 7, "what": "A report for a", "why": "Changed since its report:
+    evidence"}]}` → written at "2026-12-08T21:04:05Z", with two tasks: "gate1 CV-1 a spec", for the person, of kind
+    gate1, with the subject "CV-1 (a), as spec", spec `a`, ticket CV-1, that path and that command, and no clause;
+    then "report a", for an agent, of kind report, with spec `a`, and no subject, ticket, clause, path or
+    command.
+  - Example: a task whose `kind` is "lint" → its kind is "lint", as written.
+  - Example: no `clear/todo.json` → no list. The text `{` → can't be read, with a reason; `{"format": 2,
+    "written_at": "x", "tasks": []}` → can't be read, with a reason naming format 2; a task whose `for` is "team",
+    or two tasks whose `id` is "a" → can't be read.
+  - Example: `{"format": 1.0, …}` or `{"format": 1e0, …}` → read as format 1; a list with the member `"x"` holding
+    99 arrays one inside another → read; with 100 → can't be read, with a reason; a task giving `"what"` twice, as
+    "a" then "b" → its what is "b".
+  - Decided: 2026-12-08. The owner proposed (2026-12-08) a list of what is waiting on the person, taken from
+    `clear`, so that the app can never disagree with `check-pr`; and chose (2026-12-08) that `clear` writes the
+    list to a file that the app shows, as the app then ran no program (5.1). Having turned the sandbox off, the app
+    also runs `clear/bin/clear todo` to bring the file up to date (Requirement 7, viewer-window#16.9); the reader
+    still only reads the file. The owner asked (2026-12-09) for the Tasks list to show each task under a section
+    for its kind, naming only what it is about (viewer-window#16.1, #16.2): its `subject`, which `clear todo`
+    writes (PROC-9).
+
+- [6.2] THE Evidence_Reader SHALL say whether the list (6.1) is out of date. It is when the file has no `inputs`
+  object, or one without a `paths` array of strings, a `fingerprint` string and a `refs` object whose values are
+  strings or null, as `clear/bin/clear todo` writes them; when the fingerprint of the files its `inputs.paths` name
+  differs from its `inputs.fingerprint`; or when a branch named in its `inputs.refs` names another commit than the one
+  recorded there, compared as written, no commit where one is recorded, or a commit where null is. The fingerprint
+  SHALL be worked out as 3.1 works one out, over each file that is a path of `inputs.paths` or is under one that is a
+  folder, each file once, leaving out `.DS_Store` files and anything in a `.build` or `xcuserdata` folder, and `empty`
+  with no such file. A branch SHALL be read as 2.1 reads `clear-records`, from `refs/heads/<name>` or `packed-refs`;
+  one that can't be read names no commit.
+  - Example: a list whose `inputs` are `{"paths": ["specs", "units/u", "clear/VERSION"], "fingerprint": <the
+    fingerprint of those files as they are>, "refs": {"main": <the commit that main names>, "clear-records":
+    null}}`, in a repository with no `clear-records` branch → not out of date.
+  - Example: then, each on its own: one byte of `specs/a/requirements.md` changing, a file added under `units/u`,
+    `clear/VERSION` removed, `main` moved to another commit, or a `clear-records` branch made → out of date.
+  - Example: then `units/u/.build/x` or `specs/a/.DS_Store` changing, or a file added under `units/v` → not out of
+    date.
+  - Example: then, each on its own: `paths` holding the number 1 as well, no `refs`, `"refs": []`, `"main": 1` in
+    `refs`, or `main`'s commit recorded in capitals → out of date.
+  - Decided: 2026-12-08. The list is as fresh as the last `clear/bin/clear todo`. The command records what it read,
+    so that the reader can say when the list may no longer hold without working out a task. A Swift or Xcode
+    update, which `clear/bin/clear status` sees, isn't seen here until the command runs again.
+
+- [6.3] THE Evidence_Reader SHALL give each task of the list (6.1) its `actions`, in the file's order: each with its
+  `action`, which is "approve", "pass", "fail", "sign", "run", or another action, kept as written; its `args`, the
+  arguments that `clear/bin/clear` takes to carry it out; and its `note`, where it holds one as a string: the text
+  that the person's note starts as, which goes after the arguments. A task with no `actions` has none. It SHALL say
+  that the list can't be read when a task's `actions` isn't an array, or one of them has no `action` string or no
+  `args` array of strings.
+  - Must not: add, leave out, reorder or change an action or one of its arguments.
+  - Example: a task holding `"actions": [{"action": "pass", "args": ["handcheck", "a#1.1", "--result", "pass",
+    "--note"], "note": "Checked by hand in the running app"}, {"action": "fail", "args": ["handcheck", "a#1.1",
+    "--result", "fail", "--note"], "note": ""}]` → two actions: pass, with those five arguments and the note
+    "Checked by hand in the running app"; then fail, with its five arguments and the note "".
+  - Example: `{"action": "approve", "args": ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"]}` →
+    approve, with those eight arguments and no note; `{"action": "lint", "args": []}` → the action "lint", as
+    written, with no arguments.
+  - Example: `"actions": {}`, `"actions": null`, an action with no `args`, or one whose `args` holds the number 1 →
+    can't be read.
+  - Decided: 2026-12-08 (delta CV-12). Each project holds its own copy of `clear`, so the list says how to carry
+    out each task, and the app runs what it says (Requirement 7), not a command line of its own.
+
+### Requirement 7: Running clear
+
+The viewer can bring the list up to date, and carry out a task the person checks off, by running the project's own
+`clear/bin/clear` (PROC-9). That is a script in the project, so it runs only in a folder the person allows: the
+Clear_Runner keeps those folders, and runs nothing but that script, with the arguments it is given.
+
+- [7.1] THE Clear_Runner SHALL say whether a folder is allowed, and SHALL allow it or stop allowing it when asked,
+  keeping the allowed folders in the user defaults it was made with, under the key `ClearAllowedFolders`, as their
+  paths with links resolved and no `/` at the end, so that a runner made later with the same defaults allows the
+  same folders. A folder SHALL be allowed only once it has been allowed and not since stopped.
+  - Must not: allow a folder inside or around an allowed one, or one whose path only starts the same.
+  - Example: a runner made with empty defaults: `/tmp/P` → not allowed; allowing it → allowed; a new runner made
+    with the same defaults → `/tmp/P` allowed, and `/tmp/P/sub`, `/tmp` and `/tmp/P2` not; stopping it → not
+    allowed, for both runners.
+  - Example: `/tmp/L`, a link to `/tmp/P`: allowing `/tmp/L` → `/tmp/P` is allowed, and `ClearAllowedFolders`
+    holds "/private/tmp/P".
+  - Decided: 2026-12-08 (delta CV-12). The owner chose (2026-12-08) to turn off the App Sandbox (viewer-window#7.7)
+    so that the app can run `clear` itself. A project's `clear/bin/clear` is the project's code, so the person
+    allows it once for each project they trust, as editors ask before running a folder's own scripts.
+
+- [7.2] WHEN asked to run `clear` with some arguments in a folder, THE Clear_Runner SHALL, only when the folder is
+  allowed (7.1) and holds `clear/bin/clear` as a file, with neither it nor the folders `clear` and `clear/bin` a
+  link, run that file as a program, with exactly those arguments, the folder as its working folder, the app's
+  environment, no input, none of the app's other open files, and every signal at its default action and unblocked;
+  wait for it to end; and give its exit status, or 128 plus the number of the signal that ended it, or 255 when how
+  it ended can't be learned, and its output: what it wrote to its standard output and standard error together, in
+  the order written, as UTF-8 text, with each maximal invalid sequence read as one U+FFFD, as Swift's
+  `String(decoding:as:)` reads it (project-files#5.2). Otherwise it SHALL run nothing, and say why: the folder isn't
+  allowed, it holds no such file, or the file couldn't be started.
+  - Must not: run any other program; run the file through a shell; join, split or change an argument.
+  - Example: `/tmp/P`, allowed, holding `clear/bin/clear`, a script that writes each argument on a line of its own,
+    then "err" to standard error, and exits with 3: running ["a b", "--x", "$HOME", ""] → the status 3, and the
+    output "a b\n--x\n$HOME\n\nerr\n".
+  - Example: the same folder not allowed → nothing runs, and it says the folder isn't allowed; an allowed folder
+    with no `clear/bin/clear`, where it is a link to another script, or where `clear` or `clear/bin` is a link to a
+    folder holding one → nothing runs, and it says there is no such file.
+  - Example: a script that writes the bytes 0x61 0xFF 0x62 → the output "a\u{FFFD}b"; 0x61 0xE2 0x9C 0x62, a
+    sequence cut off → "a\u{FFFD}b".
+  - Example: a script that ends itself with `kill -TERM $$` → the status 143.
+  - Example: with a file that the app holds open, a script that writes to its descriptor → the write fails, and the
+    file is as it was; with SIGINT ignored in the app, a script that sends itself SIGINT → the status 130.
+
+- [7.3] WHEN the task that asked for a run is cancelled while `clear` runs, THE Clear_Runner SHALL stop it, with the
+  programs it started: send its process group SIGTERM, and SIGKILL if it hasn't ended 5 seconds later; and then,
+  once they have all ended, or 5 seconds after SIGKILL, say that the run was stopped.
+  - Must not: leave a program it started running once it says the run was stopped, but one that the system still
+    holds 5 seconds after SIGKILL.
+  - Example: a script that starts `sleep 60` and waits for it; cancelling the task 1 second in → the run ends within
+    2 seconds, saying that it was stopped, and neither the script nor `sleep` still runs.
+  - Decided: 2026-12-08 (CV-12's backward check). SIGKILL can't be caught or ignored, so a program still there 5
+    seconds after it is held in the system, as in a wait on a disk that doesn't answer, and runs none of its own
+    code; the runner then says the run was stopped rather than wait without end.
