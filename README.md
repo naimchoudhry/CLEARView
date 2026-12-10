@@ -22,6 +22,15 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 
 ## What's new
 
+### 1.4.2
+
+- **A search that runs too long stops.** With Regular Expression on, a project search whose expression keeps
+  matching one line for 5 seconds, as some expressions can for ever, now stops and says "Search took too long" in
+  red, where the summary goes. Before, such a search never finished, and kept a processor busy until CLEARView quit.
+- **Typing on stops a search at once.** A newer search now stops the one before it at once, even in the middle of
+  matching a line. Before, a search caught in a long match ran on after you had typed more, and enough of them
+  stopped CLEARView from loading anything else.
+
 ### 1.4.1
 
 - **Tasks in a folder with no git repository.** In a folder with no `.git`, such as a project downloaded from GitHub
@@ -330,7 +339,9 @@ same folder or file on the tab's file, and ask for a window for it, as for a fol
 
 The find bar searches the page's text in JavaScript and draws its matches with the CSS Custom Highlight API, so the
 document's markup never changes. The project search runs off the main actor, reading each listed file and matching
-it line by line with `NSRegularExpression`; a newer search cancels an older one. The zoom is the web view's
+it line by line with `NSRegularExpression`, which reports its progress as it matches: a newer search cancels an
+older one, which stops at once, even mid-line, and a regular expression that keeps matching one line for 5 seconds
+stops the search, as ICU can otherwise go on for ever. The zoom is the web view's
 `pageZoom`, so text reflows rather than scaling as an image; a pinch magnifies the pages as images while it lasts,
 then sets the zoom.
 

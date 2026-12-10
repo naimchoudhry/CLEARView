@@ -220,7 +220,7 @@ enum GuideContent {
     | Whole Word | Only where none comes just before or just after it. |
     | Ends With | Only where none comes just after it. |
 
-    The magnifying glass is filled while Regular Expression is on. An invalid expression shows "Invalid regular expression" in red.
+    The magnifying glass is filled while Regular Expression is on. An invalid expression shows "Invalid regular expression" in red, and one that keeps matching a single line for 5 seconds stops the search and shows "Search took too long" in red.
 
     ## What's searched
 

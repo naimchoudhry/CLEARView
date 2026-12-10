@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.10
+// clear-implements: help#4.11
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,11 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.4.2 — December 2026
+
+    - **A search that runs too long stops:** With Regular Expression on, a project search whose expression keeps matching one line for 5 seconds, as some expressions can for ever, now stops and says Search took too long, in red where the summary goes. Before, such a search never finished, and kept a processor busy until CLEARView quit.
+    - **Typing on stops a search at once:** A newer search now stops the one before it at once, even in the middle of matching a line. Before, a search caught in a long match ran on after you had typed more, and enough of them stopped CLEARView from loading anything else.
+
     ## 1.4.1 — December 2026
 
     - **Tasks in a folder with no git repository:** In a folder with no `.git`, such as a project downloaded from GitHub as a ZIP, the Tasks list now says No git repository, and CLEARView runs nothing there, as `clear/bin/clear` needs a git clone of the project. Before, it ran `clear/bin/clear`, which stopped with an error.

@@ -6,6 +6,7 @@
 // clear-implements: viewer-window#12.6
 // clear-implements: viewer-window#12.7
 // clear-implements: viewer-window#12.8
+// clear-implements: viewer-window#12.13
 // clear-implements: viewer-window#15.6
 // clear-implements: viewer-window#15.7
 import MarkdownViewContract
@@ -74,7 +75,8 @@ extension ViewerModel {
     }
 
     /// Searches every listed file, in the sidebar's order, for the project search. A search still running is
-    /// cancelled, and only the newest search's results show; those shown stay until they come.
+    /// cancelled, and only the newest search's results show; those shown stay until they come. A search that can't
+    /// be made, or that the searcher stopped for running too long, says so in place of the summary.
     @discardableResult func searchProject() -> Task<Void, Never> {
         searchTask?.cancel()
         searchTask = nil
@@ -96,10 +98,15 @@ extension ViewerModel {
                 projectSearchSummary = Self.summary(of: results)
                 projectSearchError = nil
             } catch {
-                guard number == searchNumber, error == .invalidPattern else { return }
+                let message: String? = switch error {
+                case .invalidPattern: "Invalid regular expression"
+                case .tooSlow: "Search took too long"
+                case .cancelled: nil
+                }
+                guard number == searchNumber, let message else { return }
                 projectSearchResults = []
                 projectSearchSummary = ""
-                projectSearchError = "Invalid regular expression"
+                projectSearchError = message
             }
         }
         searchTask = task

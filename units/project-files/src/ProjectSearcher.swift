@@ -7,6 +7,8 @@
 // clear-implements: project-files#8.7
 // clear-implements: project-files#8.8
 // clear-implements: project-files#8.9
+// clear-implements: project-files#8.10
+// clear-implements: project-files#8.11
 import Foundation
 import ProjectFilesContract
 
@@ -45,9 +47,16 @@ nonisolated struct SearchPattern {
     /// letters, such as U+0345, which folds to "ι".
     private static let wordCharacter = #"(?-i:[\p{L}\p{N}_])"#
 
+    /// How long one line's match may run before the search stops (project-files#8.10). An ordinary line takes far
+    /// less, so only a runaway match reaches it.
+    static let timeLimit: Duration = .seconds(5)
+
     private let expression: NSRegularExpression
+    /// Regular Expression is on: only then can a match run away, so only then is it limited (8.10).
+    private let limited: Bool
 
     init(_ query: ProjectSearchQuery) throws(ProjectSearchError) {
+        limited = query.usesRegularExpression
         let options: NSRegularExpression.Options = query.matchCase ? [] : [.caseInsensitive]
         var pattern = query.usesRegularExpression ? query.text : NSRegularExpression.escapedPattern(for: query.text)
         // The query has to be valid on its own: the mode's brackets could otherwise close a stray one, as in ")(".
@@ -72,7 +81,7 @@ nonisolated struct SearchPattern {
         for (index, line) in split.enumerated() {
             if index.isMultiple(of: 256), Task.isCancelled { throw .cancelled }
             let lineText = String(line)
-            let matches = self.matches(in: lineText)
+            let matches = try self.matches(in: lineText)
             if !matches.isEmpty {
                 lines.append(ProjectSearchLine(number: index + 1, text: lineText, matches: matches))
             }
@@ -80,11 +89,28 @@ nonisolated struct SearchPattern {
         return lines
     }
 
-    /// Each non-empty match, in order and without overlap, as UTF-16 offsets into `line`.
-    func matches(in line: String) -> [Range<Int>] {
+    /// Each non-empty match, in order and without overlap, as UTF-16 offsets into `line`. ICU can go on matching for
+    /// ever (`clear/environment.md`), and checks for neither a deadline nor cancellation, so it reports its progress
+    /// as it matches: a cancelled search stops there (8.11), and so does a limited one that has run too long (8.10).
+    func matches(in line: String) throws(ProjectSearchError) -> [Range<Int>] {
         let whole = NSRange(location: 0, length: line.utf16.count)
-        return expression.matches(in: line, range: whole).compactMap { match in
-            match.range.length > 0 ? match.range.location ..< match.range.location + match.range.length : nil
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: Self.timeLimit)
+        var found: [Range<Int>] = []
+        var stoppedBy: ProjectSearchError?
+        expression.enumerateMatches(in: line, options: .reportProgress, range: whole) { match, _, stop in
+            if let match, match.range.length > 0 {
+                found.append(match.range.location ..< match.range.location + match.range.length)
+            }
+            if Task.isCancelled {
+                stoppedBy = .cancelled
+                stop.pointee = true
+            } else if limited, clock.now >= deadline {
+                stoppedBy = .tooSlow
+                stop.pointee = true
+            }
         }
+        if let stoppedBy { throw stoppedBy }
+        return found
     }
 }

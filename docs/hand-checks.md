@@ -1,7 +1,7 @@
-# CLEARView 1.4.1: hand checks
+# CLEARView 1.4.2: hand checks
 
-The release is held until a person records these 110 checks in the installed app, `/Applications/CLEARView.app`.
-They are the clauses the evidence reports as NOT RUN (needs app): 81 in viewer-window, 13 in help, 10 in
+The release is held until a person records these 111 checks in the installed app, `/Applications/CLEARView.app`.
+They are the clauses the evidence reports as NOT RUN (needs app): 82 in viewer-window, 13 in help, 10 in
 view-options, 3 in web-content-safety, 2 in markdown-view and 1 in evidence. Install the current build first with
 `./install.sh`.
 
@@ -24,6 +24,14 @@ refresh that fails shows its alert once, then waits for a click (viewer-window#1
 Since CLEAR 0.4 (PROC-10 and PROC-11), a check belongs to its clause, and a new version no longer makes every check
 stale: one that hasn't lapsed is carried into the next release, for 5 releases at most. `clear/bin/clear todo` and
 CLEARView's Tasks section list the checks to do again, and `clear/bin/clear status` counts each spec's.
+
+CV-15 (1.4.2) stops a regular-expression project search that keeps matching one line for 5 seconds, as some
+expressions can for ever: the sidebar says "Search took too long" in red (viewer-window#12.13, project-files#8.10),
+and a newer search stops an older one at once, even in the middle of a line (project-files#8.11). Version History
+gains 1.4.2 (help#4.11, in place of #4.10), and the guide's Find in Project section says what a search that runs too
+long shows. The checks to do again are those whose clause, or a file tagged with it, changed: viewer-window#5.8,
+#5.13, #10.4, #11.2, #12.2, #12.3, #12.5, #15.1, #15.6, #15.9, #15.16 and #16.8; help#1.1, #1.2, #1.3, #2.3, #2.4,
+#2.6, #2.7, #3.2 and #4.1; and view-options#1.1 and #4.1. With viewer-window#12.13's own, that is 24.
 
 ## One-time setup
 
@@ -371,6 +379,10 @@ a record: only your own check counts.
 - Check: with Regular Expression on, type `(`: "Invalid regular expression" shows in red in place of the summary.
 - Seen: searching "pinch" showed "38 matches in 5 files", each file with its name, folder and count, and numbered
   lines with "pinch" highlighted. The invalid expression was not tried.
+
+**viewer-window#12.13: a search that runs too long**
+- Check: with a folder open and Regular Expression on, type `^+?é` in the search field. About 5 seconds later,
+  "Search took too long" shows in red in place of the summary, with no results and no "No matches".
 
 **viewer-window#12.9: lines under their own files**
 - Check: make a folder with the three files of 12.9's Example, open it, and type "a" and then "ap" in the search
@@ -1068,6 +1080,8 @@ open -a CLEARView ~/Desktop/TasksDemoNoGit
   title bar shows the selected section's title: Welcome at first, then Tables after you pick Tables.
 - Check: Version History opens at about 720 × 760, titled Version History. It can't be made smaller than 480 × 400
   or edited, and follows the zoom and Dark Mode.
+- Check: Version History's first line says "You're using CLEARView" and the installed copy's version, 1.4.2 (10),
+  and 1.4.2 is the first release listed.
 - Seen: the Guide's title bar showed each section's title (Welcome, Keyboard Shortcuts, The Sidebar). Version
   History opened at 720 × 760, saying "You're using CLEARView 1.1 (2)". Editing, the zoom, Dark Mode and the
   smallest size were not tried. In 1.2 (build 4) on 2026-12-07, Version History said "You're using CLEARView 1.2
