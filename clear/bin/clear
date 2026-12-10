@@ -27,12 +27,23 @@ Needs only git, Python 3.9's standard library and the Swift toolchain. Run from 
   clear sign <delta>                  records the process owner's approval of a process delta on clear-records:
                                       who, when, and the hash of the delta and of each process file its files line
                                       names. It edits no file (CLEAR 0.5, PROC-14)
+  clear capabilities                  what this command offers, as JSON for tools outside the repository: its
+                                      format, the CLEAR and command versions, its subcommands and checks (PROC-15)
+  clear selftest [--keep]             shows, in a clone of the repository, that each check passes a good change and
+                                      rejects a bad one, that each subcommand listed runs, and that a run past its
+                                      time limit, a stopped run and check-pr against a copy of itself leave nothing
+                                      running (CLEAR 0.5, PROC-15)
 
 Results per clause: PASS; FAIL; NOT RUN (a test declares a need, `// clear-needs: …`, that this runner lacks; it
 blocks the release until it passes where the need is met, or a person records a hand check); BACKLOG (no evidence
 yet; allowed at Tier 3 only). What the runner provides comes from CLEAR_PROVIDES when it is set, otherwise from
 this Mac: `display` in a logged-in desktop session, `network` when www.apple.com answers. `app` (the running app)
 is never provided: those clauses are checked by hand.
+
+Every run has a time limit: CLEAR_TIME_LIMIT seconds, or two hours for evidence, report, check-pr and selftest and
+ten minutes for the rest. A run stopped by its limit, or by SIGTERM, SIGINT or SIGHUP, ends every process it
+started, the test runner's helpers included, fails, and writes no record. One that ends any other way ends whatever
+it started too (CLEAR 0.5, PROC-15).
 """
 import argparse, hashlib, json, os, random, re, shutil, signal, socket, subprocess, sys, tempfile, time
 from datetime import datetime
@@ -500,6 +511,127 @@ def check_tags():
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Every run has a time limit, and everything it started ends with it (CLEAR 0.5, PROC-15)
+# ---------------------------------------------------------------------------------------------------------------
+
+# A run's time limit in seconds: CLEAR_TIME_LIMIT when it is set, else its subcommand's here, else RUN_LIMIT.
+RUN_LIMITS = {"evidence": 7200, "report": 7200, "check-pr": 7200, "selftest": 7200}
+RUN_LIMIT = 600
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+
+
+class Stopped(BaseException):
+    """The run was stopped, past its time limit or by a signal. A BaseException, so that no `except Exception` on
+    the way out to main() can swallow it."""
+
+    def __init__(self, why, status):
+        super().__init__(why)
+        self.why, self.status = why, status
+
+
+_stopping, _written = [], []  # why the run was stopped, once it is; the records it has written
+
+
+def processes():
+    """pid -> (its parent's pid, its command line), from one reading of ps."""
+    rows = {}
+    for line in subprocess.run(["ps", "-axww", "-o", "pid=,ppid=,command="], capture_output=True,
+                               text=True).stdout.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+            rows[int(parts[0])] = (int(parts[1]), parts[2] if len(parts) > 2 else "")
+    return rows
+
+
+def process_table():
+    """(pid -> (its parent's pid, its command line), the pids still running), from one reading of ps. A process that
+    is ending (E), or has ended and waits to be reaped (Z), doesn't run."""
+    rows, alive = {}, set()
+    for line in subprocess.run(["ps", "-axww", "-o", "pid=,ppid=,stat=,command="], capture_output=True,
+                               text=True).stdout.splitlines():
+        f = line.split(None, 3)
+        if len(f) >= 3 and f[0].isdigit() and f[1].isdigit():
+            rows[int(f[0])] = (int(f[1]), f[3] if len(f) > 3 else "")
+            if not f[2].startswith(("Z", "E")):
+                alive.add(int(f[0]))
+    return rows, alive
+
+
+def tree_under(pid, rows=None):
+    """Every process under pid, parents before their children."""
+    children = {}
+    for p, (parent, _) in (processes() if rows is None else rows).items():
+        children.setdefault(parent, []).append(p)
+    found, todo = [], list(children.get(pid, []))
+    while todo:
+        p = todo.pop(0)
+        found.append(p)
+        todo += children.get(p, [])
+    return found
+
+
+def kill_tree(pid, itself=True):
+    """Kills every process under pid, and pid itself unless told not to. Each one is paused (SIGSTOP) as it is
+    found, parents first, and the tree read again until it holds no new one, so that none can start another, or be
+    handed to launchd by a parent that ends, before it is killed: `swift build` starts compilers all the time.
+    `swift test` starts each of its helpers in a process group of its own, so they outlive a kill of `swift test`
+    alone, or of its group, and run on, slowing every later run (PROC-12, PROC-15)."""
+    paused = []
+    for _ in range(50):
+        new = [p for p in ([pid] if itself else []) + tree_under(pid) if p not in paused]
+        if not new:
+            break
+        for p in new:
+            try:
+                os.kill(p, signal.SIGSTOP)
+            except ProcessLookupError:
+                pass
+            paused.append(p)
+    for p in reversed(paused):
+        try:
+            os.kill(p, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def stop(why, status):
+    """Stops the run: ends everything it started, then unwinds to main(), which fails (PROC-15). A second stop, such
+    as a second Ctrl-C, changes nothing: the first is already ending the run, and main() ends whatever is left."""
+    if _stopping:
+        return
+    _stopping.append(why)
+    signal.setitimer(signal.ITIMER_REAL, 0)
+    kill_tree(os.getpid(), itself=False)
+    raise Stopped(why, status)
+
+
+def guard_run(limit):
+    """Starts the run's clock, and makes a stop signal end the run as its time limit does."""
+    signal.signal(signal.SIGALRM, lambda *_: stop(f"stopped: past its time limit of {limit} s", 124))
+    for s in STOP_SIGNALS:
+        signal.signal(s, lambda number, _: stop(f"stopped by {signal.Signals(number).name}", 128 + number))
+    signal.setitimer(signal.ITIMER_REAL, limit)
+
+
+def run_limited(cmd, seconds, **kw):
+    """Runs cmd with its output captured, for at most `seconds`: past that, it and every process under it end, and
+    its status is None. Returns (status, output, errors)."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **kw)
+    try:
+        out, err = proc.communicate(timeout=seconds)
+        return proc.returncode, out, err
+    except subprocess.TimeoutExpired:
+        kill_tree(proc.pid)
+        try:
+            out, err = proc.communicate(timeout=10)
+        except subprocess.TimeoutExpired:  # a process outside its tree still holds its output open
+            proc.stdout.close()
+            proc.stderr.close()
+            out, err = "", ""
+        return None, out, err
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Running the evidence
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -517,23 +649,6 @@ def runner_provides():
     except OSError:
         pass
     return provides
-
-
-def kill_tree(pid):
-    """Kills a process and every process under it. `swift test` runs the tests in a helper with its own process
-    group, which outlives a kill of `swift test` alone and runs on, slowing every later run (PROC-12)."""
-    rows = [l.split() for l in subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True,
-                                              text=True).stdout.splitlines() if l.strip()]
-    family, todo = [], [pid]
-    while todo:
-        parent = todo.pop()
-        family.append(parent)
-        todo += [int(child) for child, ppid in rows if int(ppid) == parent]
-    for p in reversed(family):
-        try:
-            os.kill(p, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
 
 
 def run_evidence(modules, seed, provides):
@@ -706,18 +821,31 @@ def build_errors(out):
 # ---------------------------------------------------------------------------------------------------------------
 
 def write_record(path, content, message):
-    parent = git("rev-parse", "--verify", "-q", f"refs/heads/{RECORDS}", check=False).strip()
-    with tempfile.TemporaryDirectory() as folder:
-        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(folder, "index"))
-        run = lambda *args, **kw: subprocess.run(["git", "-C", str(ROOT), *args], env=env, capture_output=True,
-                                                 text=True, check=True, **kw).stdout.strip()
-        if parent:
-            run("read-tree", parent)
-        blob = run("hash-object", "-w", "--stdin", input=content)
-        run("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
-        tree = run("write-tree")
-        commit = run("commit-tree", tree, *(["-p", parent] if parent else []), "-m", message)
-        run("update-ref", f"refs/heads/{RECORDS}", commit, *( [parent] if parent else ["0" * 40]))
+    """Adds one record to clear-records, leaving the working tree and the index alone. The stop signals wait while
+    it is written, so a record is written whole or not at all, and a run that has been stopped writes none
+    (PROC-15)."""
+    held = {signal.SIGALRM, *STOP_SIGNALS}
+    mask, commit = signal.pthread_sigmask(signal.SIG_BLOCK, held), None
+    try:
+        if not _stopping and not held & signal.sigpending():
+            parent = git("rev-parse", "--verify", "-q", f"refs/heads/{RECORDS}", check=False).strip()
+            with tempfile.TemporaryDirectory() as folder:
+                env = dict(os.environ, GIT_INDEX_FILE=os.path.join(folder, "index"))
+                run = lambda *args, **kw: subprocess.run(["git", "-C", str(ROOT), *args], env=env,
+                                                         capture_output=True, text=True, check=True,
+                                                         **kw).stdout.strip()
+                if parent:
+                    run("read-tree", parent)
+                blob = run("hash-object", "-w", "--stdin", input=content)
+                run("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+                tree = run("write-tree")
+                commit = run("commit-tree", tree, *(["-p", parent] if parent else []), "-m", message)
+                run("update-ref", f"refs/heads/{RECORDS}", commit, *([parent] if parent else ["0" * 40]))
+            _written.append(path)
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)  # a stop that waited takes effect here
+    if commit is None:
+        raise Stopped(_stopping[0] if _stopping else "stopped", 1)
     return commit
 
 
@@ -1159,9 +1287,13 @@ def cmd_todo(a):
     data = {"format": 1, "written_at": written_at, "base": a.base, "inputs": inputs, "tasks": tasks}
     target = ROOT / TODO_FILE
     fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".todo-", suffix=".json")
-    with os.fdopen(fd, "w") as f:
-        f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-    os.replace(tmp, target)  # whole, so that CLEARView never reads half a list
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        os.replace(tmp, target)  # whole, so that CLEARView never reads half a list
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)  # a run stopped while it wrote leaves no part of a list behind (PROC-15)
     if not tasks:
         print("Nothing is outstanding.")
     for title, waits_on in (("Needs you", "person"), ("Needs an agent", "agent")):
@@ -1334,10 +1466,10 @@ def check_roles(base):
     return problems
 
 
-def approved_tools():
-    """(tool, model, role) for each agent clear/models.yaml approves (CLEAR 0.5, PROC-14)."""
+def approved_tools(root=ROOT):
+    """(tool, model, role) for each agent the root's clear/models.yaml approves (CLEAR 0.5, PROC-14)."""
     try:
-        text = (ROOT / "clear/models.yaml").read_text()
+        text = (root / "clear/models.yaml").read_text()
     except OSError:
         return set()
     listed = lambda m: [v.strip().strip("'\"") for v in m.group(1).split(",") if v.strip()] if m else []
@@ -1556,7 +1688,8 @@ def cmd_check_pr(a):
         print("Note: uncommitted changes aren't part of the change, but the checks read the files as they are.\n")
     status = {"clear/ids": check_ids(a.base), "clear/deltas": check_deltas(changed), "clear/tags": check_tags(),
               "clear/roles": check_roles(a.base), "clear/provenance": check_provenance(a.base),
-              "clear/docs": check_docs(changed), "clear/hygiene": check_hygiene(changed)}
+              "clear/docs": check_docs(changed), "clear/hygiene": check_hygiene(changed),
+              "clear/interface": check_interface(ROOT / "clear/bin/clear")}
     touched = sorted({c.split("/")[1] for c in changed if c.startswith("units/") and c.count("/") > 1})
     specs = sorted(n for n, folder in spec_dirs().items() if set(load_spec(n)["units"]) & set(touched)
                    or any(c.startswith(folder.relative_to(ROOT).as_posix() + "/") for c in changed)
@@ -1597,6 +1730,485 @@ def cmd_check_pr(a):
     return 1 if any(status.values()) else 0
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# The interface (CLEAR 0.5, PROC-15): which subcommands this command has, for tools outside the repository
+# ---------------------------------------------------------------------------------------------------------------
+
+CAPABILITIES_FORMAT = 1
+# CLEAR 0.5's interface. Every command that follows it has the required subcommands. A command may leave out a
+# named one (radius, worktree auditor, ledger, todo, sign, approve, handcheck, examples, matrix, qualify), and one it
+# has keeps its name and meaning. Any other is the project's own, which no tool outside the project relies on.
+REQUIRED = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest")
+OWN = ("tags",)
+# What this command has: every required subcommand, the named ones but examples, matrix and qualify, and its own.
+SUBCOMMANDS = REQUIRED + ("radius", "worktree auditor", "ledger", "todo", "sign", "approve", "handcheck") + OWN
+# The checks check-pr runs, in the order it prints them. Those in REPORT_ONLY block nothing yet (PROC-1).
+CHECKS = ("clear/ids", "clear/deltas", "clear/tags", "clear/roles", "clear/provenance", "clear/docs", "clear/hygiene",
+          "clear/interface", "clear/evidence", "clear/process", "clear/approvals")
+REPORT_ONLY = ("clear/approvals",)
+
+
+def capabilities():
+    return {"format": CAPABILITIES_FORMAT, "clear": CLEAR_VERSION, "command": COMMAND_VERSION,
+            "subcommands": list(SUBCOMMANDS), "checks": list(CHECKS), "report_only": list(REPORT_ONLY)}
+
+
+def cmd_capabilities(a):
+    print(json.dumps(capabilities(), indent=2))
+
+
+def check_interface(script):
+    """The interface part of selftest, which check-pr runs as clear/interface on the change's copy of the command
+    (CLEAR 0.5, PROC-15): its `capabilities` prints format 1 with the versions, the subcommands and the checks; it
+    lists every subcommand CLEAR 0.5 requires; each one it lists runs, as its --help shows; and each one that runs
+    is listed. The subcommands it runs are those its parser's usage line names."""
+    env = dict(os.environ, COLUMNS="10000", CLEAR_TIME_LIMIT="60")
+    run = lambda *args: run_limited([sys.executable, str(script), *args], 90, cwd=ROOT, env=env)
+    status, out, err = run("capabilities")
+    try:
+        caps = json.loads(out) if status == 0 else None
+    except ValueError:
+        caps = None
+    if not isinstance(caps, dict):
+        said = (out + err).strip().splitlines()
+        return [f"`capabilities` printed no JSON (status {status}){': ' + said[-1] if said else ''}"]
+    problems = []
+    if caps.get("format") != CAPABILITIES_FORMAT:
+        problems.append(f"capabilities has format {caps.get('format')!r}, not {CAPABILITIES_FORMAT}")
+    for field in ("clear", "command"):
+        if not isinstance(caps.get(field), str):
+            problems.append(f"capabilities names no {field} version")
+    listed, checks = caps.get("subcommands"), caps.get("checks")
+    if not isinstance(checks, list) or not all(isinstance(c, str) for c in checks):
+        problems.append("capabilities has no list of checks")
+    if not isinstance(listed, list) or not all(isinstance(c, str) and c.strip() for c in listed):
+        return problems + ["capabilities has no list of subcommands"]
+    problems += [f"{c}: CLEAR 0.5 requires it, and capabilities doesn't list it" for c in REQUIRED if c not in listed]
+    for c in listed:
+        status, out, err = run(*c.split(), "--help")
+        if status != 0:
+            problems.append(f"{c}: capabilities lists it, and it doesn't run (`{c} --help` gave status {status})")
+    status, out, err = run("--help")
+    m = re.search(r"\{([^{}\s]+)\}", out)
+    if not m:
+        return problems + ["its --help names no subcommands"]
+    first_words = {c.split()[0] for c in listed}
+    problems += [f"{c}: it runs, and capabilities doesn't list it" for c in m.group(1).split(",")
+                 if c not in first_words]
+    return problems
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# selftest (CLEAR 0.5, PROC-15): the command is tested like code that matters
+# ---------------------------------------------------------------------------------------------------------------
+
+SELFTEST_SPEC = "view-options"  # a Tier 3 spec whose evidence runs in seconds
+SELFTEST_WHY = "Why: a change clear selftest makes in a clone of the repository, which no one keeps."
+TEST_HELPERS = ("swiftpm-testing-helper", "swiftpm-xctest-helper", "/xctest ")
+CHECK_LINE = re.compile(r"^(clear/[a-z-]+) +(pass|FAIL|report only)\b")
+
+
+def checks_printed(out):
+    """check -> (pass, FAIL or report only; its problems), from what check-pr printed, in its order."""
+    found, current = {}, None
+    for line in out.splitlines():
+        m = CHECK_LINE.match(line)
+        if m:
+            current = m.group(1)
+            found[current] = (m.group(2), [])
+        elif current and line.startswith(" " * 17 + "- "):
+            found[current][1].append(line[19:])
+        elif line and not line.startswith(" "):
+            current = None
+    return found
+
+
+class Lab:
+    """A clone of the repository in a folder of its own, with a copy of the records and no remote, where selftest
+    makes its changes, approvals and signatures, so that none of them reaches the repository. Its main holds the
+    command under test, and a process delta waiting there is signed, in the clone only."""
+
+    def __init__(self, folder, command):
+        self.folder, self.path = folder, folder / "repo"
+        self.command = self.path / "clear/bin/clear"
+        self.provides = ",".join(sorted(runner_provides()))
+        made = subprocess.run(["git", "clone", "-q", "--no-local", "--no-hardlinks", str(ROOT), str(self.path)],
+                              capture_output=True, text=True)
+        if made.returncode:
+            raise RuntimeError(f"git clone: {made.stderr.strip()}")
+        self.git("fetch", "-q", str(ROOT), "HEAD")
+        self.git("checkout", "-q", "--detach", "FETCH_HEAD")
+        if self.git("rev-parse", "-q", "--verify", f"refs/remotes/origin/{RECORDS}", check=False):
+            self.git("branch", "-f", RECORDS, f"refs/remotes/origin/{RECORDS}")
+        self.git("remote", "remove", "origin")
+        for key, value in (("user.name", "clear selftest"), ("user.email", "selftest@example.invalid"),
+                           ("core.hooksPath", ".githooks"), ("clear.role", "person")):
+            self.git("config", key, value)
+        if self.command.read_text() != command.read_text():
+            self.command.write_text(command.read_text())
+            self.git("-c", "core.hooksPath=/dev/null", "commit", "-q", "-am", "selftest: the command under test")
+        self.git("checkout", "-q", "-B", "main")
+        self.must("todo")
+        for task in json.loads((self.path / TODO_FILE).read_text()).get("tasks", []):
+            if task.get("kind") == "process":
+                for action in task.get("actions") or []:
+                    if action.get("action") == "sign":
+                        self.must(*action["args"])
+        self.agents = {}
+        for tool, model, role in sorted(approved_tools(self.path)):
+            self.agents.setdefault(role, (tool, model))
+        spec = load_spec(SELFTEST_SPEC)
+        self.tier, self.spec_dir = spec["tier"], spec["folder"].relative_to(ROOT).as_posix()
+        clauses, _ = clauses_in((self.path / self.spec_dir / "requirements.md").read_text())
+        self.first = next(c for c, v in clauses.items() if not v["tombstone"])
+        self.new = f"{max(int(c.split('.')[0]) for c in clauses) + 1}.1"  # a clause ID the spec doesn't have
+        self.unit_source = sorted((self.path / "units" / spec["units"][0] / "src").glob("*.swift"))[0]
+
+    def git(self, *args, check=True):
+        r = subprocess.run(["git", "-C", str(self.path), *args], capture_output=True, text=True)
+        if check and r.returncode:
+            raise RuntimeError(f"git {' '.join(args[:3])}: {r.stderr.strip()[-300:]}")
+        return r.stdout.strip()
+
+    def env(self, limit):
+        return dict(os.environ, CLEAR_TIME_LIMIT=str(limit), CLEAR_PROVIDES=self.provides, COLUMNS="10000")
+
+    def clear(self, *args, limit=1800):
+        """Runs the clone's command: (status, what it printed)."""
+        status, out, err = run_limited([sys.executable, str(self.command), *args], limit + 60, cwd=self.path,
+                                       env=self.env(limit))
+        return status, out + err
+
+    def must(self, *args):
+        status, out = self.clear(*args)
+        if status != 0:
+            raise RuntimeError(f"clear {' '.join(args[:2])} gave status {status}: {out.strip()[-300:]}")
+        return out
+
+    def edit(self, rel, text=None, append=None, swap=None):
+        path = self.path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if swap:
+            body = path.read_text()
+            if body.count(swap[0]) != 1:
+                raise RuntimeError(f"{rel} doesn't hold {swap[0].strip()!r} once, to change it")
+            text = body.replace(*swap)
+        path.write_text(text if text is not None else path.read_text() + append)
+
+    def commit(self, role, message, tool=None, model=None):
+        if tool is None:
+            tool, model = ("none", "none") if role == "person" else self.agents.get(role, ("none", "none"))
+        self.git("add", "-A")
+        self.git("-c", f"clear.role={role}", "-c", f"clear.tool={tool}", "-c", f"clear.model={model}", "commit",
+                 "-q", "-m", message)
+
+    def start(self, name):
+        self.git("checkout", "-q", "-f", "-B", f"selftest-{name}", "main")
+        self.git("clean", "-q", "-f", "-d")
+
+    def records(self):
+        return self.git("rev-parse", "-q", "--verify", f"refs/heads/{RECORDS}", check=False)
+
+    def watch(self, args, limit, stop_when=None):
+        """Runs the clone's command in a session of its own, reading its process tree every 0.05 s, and sends it
+        SIGTERM once a process runs under it whose command line stop_when accepts. Returns its status and what it
+        printed, the most copies of check-pr that ran at once, what ran under it when it was stopped, how many
+        processes it started, and what it left: any process it started that was handed to launchd while it still
+        ran, and any still running 0.05 s after the command ended. A process it lost can end by itself within a
+        second, so it is caught as it is lost (PROC-15)."""
+        with tempfile.TemporaryFile("w+") as sink:
+            proc = subprocess.Popen([sys.executable, str(self.command), *args], cwd=self.path, stdout=sink,
+                                    stderr=subprocess.STDOUT, env=self.env(limit), start_new_session=True, text=True)
+            seen, lost, peak, stopped_on, give_up = {}, set(), 0, None, time.monotonic() + limit + 60
+            while proc.poll() is None:
+                rows, alive = process_table()
+                under = tree_under(proc.pid, rows)
+                seen.update((p, rows[p][1]) for p in under)
+                lost |= {c for p, c in seen.items() if p in alive and rows.get(p) == (1, c)}
+                peak = max(peak, sum("check-pr --base" in rows.get(p, (0, ""))[1] for p in [proc.pid] + under))
+                hit = [rows[p][1] for p in under if stop_when and stop_when(rows[p][1])]
+                if hit and stopped_on is None:
+                    stopped_on = hit[0]
+                    os.kill(proc.pid, signal.SIGTERM)
+                if time.monotonic() > give_up:
+                    kill_tree(proc.pid)
+                time.sleep(0.05)
+            status = proc.wait()
+            time.sleep(0.05)
+            rows, alive = process_table()
+            left = sorted(lost | {c for p, c in seen.items() if p in alive and rows.get(p, (0, None))[1] == c}
+                          | {c for p, (_, c) in rows.items() if p in alive and self.folder.name in c})
+            sink.seek(0)
+            return status, sink.read(), peak, stopped_on, len(seen), left
+
+
+def selftest_spec_delta(lab, ticket, visible):
+    return (f"---\nkind: add\nclauses: {{ add: [\"{lab.new}\"] }}\nticket: {ticket}\ntier: {lab.tier}\n"
+            f"emergency: false\nvisible: {'true' if visible else 'false'}\n---\n{SELFTEST_WHY}\n")
+
+
+def selftest_process_delta(ticket, files):
+    return f"---\nkind: process\nticket: {ticket}\nfiles: [{', '.join(files)}]\n---\n{SELFTEST_WHY}\n"
+
+
+def selftest_clause(lab, ticket=None, visible=False):
+    """A new clause in the selftest's spec, with a delta that adds it when a ticket is given."""
+    lab.edit(f"{lab.spec_dir}/requirements.md", append=f"\n- [{lab.new}] THE selftest SHALL make a change no one "
+                                                       f"keeps.\n")
+    if ticket:
+        lab.edit(f"{lab.spec_dir}/deltas/{ticket}-add.md", text=selftest_spec_delta(lab, ticket, visible))
+
+
+def selftest_good_change(lab):
+    """A change that every check passes: a clause with its delta, visible to users, so README changes with it; an
+    app file that implements the clause; a process change, which the process owner signs; and the spec's Gate 1
+    approval (the selftest's spec is at Tier 3, where a clause may wait for its evidence)."""
+    selftest_clause(lab, "SELFTEST-1", visible=True)
+    lab.commit("drafter", "SELFTEST-1: a clause, in a clone")
+    lab.edit("README.md", append="\nA line from clear selftest, in a clone.\n")
+    lab.edit("app/SelftestGood.swift", text=f"// clear-implements: {SELFTEST_SPEC}#{lab.new}\n")
+    lab.commit("builder", "SELFTEST-1: README and the app, in a clone")
+    lab.edit("clear/environment.md", append="\n- A fact from clear selftest, in a clone.\n")
+    lab.edit("clear/deltas/PROC-9001-selftest.md", text=selftest_process_delta("PROC-9001", ["clear/environment.md"]))
+    lab.commit("toolsmith", "PROC-9001: a process change, in a clone")
+    lab.must("sign", "clear/deltas/PROC-9001-selftest.md")
+    lab.must("approve", "SELFTEST-1", "--spec", SELFTEST_SPEC, "--as", ",".join(GATE1_ROLES[lab.tier]), "--gate", "1")
+
+
+def selftest_bad_changes(lab):
+    """(the check, the bad change it should reject, how to make it), one or more for each check."""
+    req = f"{lab.spec_dir}/requirements.md"
+
+    def clause_twice(lab):
+        lab.edit(req, append=f"\n- [{lab.first}] THE selftest SHALL use a clause ID twice.\n")
+        lab.commit("drafter", "SELFTEST-2: a clause ID twice, in a clone")
+
+    def clause_without_delta(lab):
+        selftest_clause(lab)
+        lab.commit("drafter", "SELFTEST-3: a clause with no delta, in a clone")
+
+    def tag_citing_nothing(lab):
+        lab.edit("app/SelftestBad.swift", text=f"// clear-implements: {SELFTEST_SPEC}#{lab.new}\n")
+        lab.commit("builder", "SELFTEST-4: a tag citing no clause, in a clone")
+
+    def auditor_writes_app(lab):
+        lab.edit("app/SelftestAuditor.swift", text=f"// clear-implements: {SELFTEST_SPEC}#{lab.first}\n")
+        lab.commit("auditor", "SELFTEST-5: the auditor writing app code, in a clone")
+
+    def person_names_model(lab):
+        lab.edit("README.md", append="\nA line from clear selftest, in a clone.\n")
+        tool, model = lab.agents.get("builder", ("an agent", "a-model"))
+        lab.commit("person", "SELFTEST-6: a person's commit naming a model, in a clone", tool, model)
+
+    def visible_without_readme(lab):
+        selftest_clause(lab, "SELFTEST-7", visible=True)
+        lab.commit("drafter", "SELFTEST-7: a visible delta and no README change, in a clone")
+
+    def conflict_marker(lab):
+        lab.edit("README.md", append="\n<<<<<<< selftest\n")
+        lab.commit("builder", "SELFTEST-8: a conflict marker, in a clone")
+
+    def command(ticket, *swaps):
+        def make(lab):
+            for swap in swaps:
+                lab.edit("clear/bin/clear", swap=swap)
+            lab.edit(f"clear/deltas/{ticket}-selftest.md", text=selftest_process_delta(ticket, ["clear/bin/clear"]))
+            lab.commit("toolsmith", f"{ticket}: the command, changed in a clone")
+        return make
+
+    def does_not_build(lab):
+        lab.edit(lab.unit_source.relative_to(lab.path).as_posix(), append="\nlet selftestDoesNotBuild = (\n")
+        lab.commit("builder", "SELFTEST-9: code that doesn't build, in a clone")
+
+    def unsigned_process_change(lab):
+        lab.edit("clear/environment.md", append="\n- A fact from clear selftest, in a clone.\n")
+        lab.edit("clear/deltas/PROC-9002-selftest.md",
+                 text=selftest_process_delta("PROC-9002", ["clear/environment.md"]))
+        lab.commit("toolsmith", "PROC-9002: a process change no one signed, in a clone")
+
+    def delta_without_approval(lab):
+        selftest_clause(lab, "SELFTEST-10")
+        lab.commit("drafter", "SELFTEST-10: a delta with no approval, in a clone")
+
+    # Each line the interface changes starts a line of this file, which none of the strings here does.
+    return [
+        ("clear/ids", "a clause ID used twice", clause_twice),
+        ("clear/deltas", "a clause with no delta", clause_without_delta),
+        ("clear/tags", "an app file citing a clause the spec doesn't have", tag_citing_nothing),
+        ("clear/roles", "the auditor writing app code", auditor_writes_app),
+        ("clear/provenance", "a person's commit naming a model", person_names_model),
+        ("clear/docs", "a visible delta with no README change", visible_without_readme),
+        ("clear/hygiene", "a conflict marker in README.md", conflict_marker),
+        ("clear/interface", "capabilities listing a subcommand that doesn't run",
+         command("PROC-9004", ("\nSUBCOMMANDS = REQUIRED + (", '\nSUBCOMMANDS = ("examples",) + REQUIRED + ('))),
+        ("clear/interface", "a subcommand that runs and isn't listed",
+         command("PROC-9005", ('\nOWN = ("tags",)\n', "\nOWN = ()\n"))),
+        ("clear/interface", "a required subcommand missing",
+         command("PROC-9006", ('\nREQUIRED = ("status", "fingerprint", ', '\nREQUIRED = ("status", '),
+                 ('\n    sub.add_parser("fingerprint").add_argument("spec")\n', "\n"))),
+        ("clear/evidence", "units code that doesn't build", does_not_build),
+        ("clear/process", "a process change no one has signed", unsigned_process_change),
+        ("clear/approvals", "a spec delta with no approval", delta_without_approval),
+    ]
+
+
+def selftest_judge(lab, name, make):
+    """check-pr's verdict on a change made on a branch from main: check -> (state, problems), and its output."""
+    lab.start(name)
+    make(lab)
+    status, out = lab.clear("check-pr", "--base", "main")
+    return checks_printed(out), out
+
+
+def selftest_steps(lab):
+    """(name, step) for each thing selftest shows in its clone; a step returns (passed, what it showed)."""
+    spec = SELFTEST_SPEC
+
+    def base(lab):
+        found, out = selftest_judge(lab, "base", lambda lab: None)
+        bad = [f"{c} {state}" + (f": {problems[0]}" if problems else "") for c, (state, problems) in found.items()
+               if state != "pass"]
+        return not bad and found, ("main, with no change: every check passes" if not bad and found else
+                                   "main, with no change: " + (" · ".join(bad) or out.strip()[-200:]))
+
+    def limit(lab):
+        lab.start("limit")
+        before = lab.records()
+        status, out, peak, _, started, left = lab.watch(["report", spec], 5)
+        kept = lab.records() == before
+        return (status == 124 and "past its time limit of 5 s" in out and kept and not left,
+                f"report {spec} with CLEAR_TIME_LIMIT=5: status {status}, {'no record' if kept else 'a record'}, "
+                + (f"nothing left of the {started} processes it started" if not left else
+                   f"left running: {left[:2]}"))
+
+    def building(lab):
+        lab.start("building")
+        shutil.rmtree(lab.path / "units/.build", ignore_errors=True)  # a cold build, so that the compilers run
+        before = lab.records()
+        compiling = lambda c: "-primary-file" in c and "/src/" in c  # a unit's code, not the package manifest
+        status, out, peak, stopped_on, started, left = lab.watch(["report", spec], 1800, compiling)
+        kept = lab.records() == before
+        ok = bool(stopped_on) and status == 128 + signal.SIGTERM and "stopped by SIGTERM" in out and kept and not left
+        return ok, (f"report {spec} sent SIGTERM while {'a compiler ran' if stopped_on else 'no compiler ran'}: "
+                    f"status {status}, {'no record' if kept else 'a record'}, "
+                    + (f"nothing left of the {started} processes it started" if not left else
+                       f"left running: {left[:2]}"))
+
+    def good(lab):
+        found, out = selftest_judge(lab, "good", selftest_good_change)
+        bad = [f"{c} {state}" + (f": {problems[0]}" if problems else "") for c, (state, problems) in found.items()
+               if state != "pass"]
+        if list(found) != list(CHECKS):
+            bad.append(f"check-pr printed {', '.join(found) or 'no checks'}, and capabilities lists "
+                       f"{', '.join(CHECKS)}")
+        return not bad, ("a clause with its delta, README, an app file that implements it, a signed process change "
+                         "and the Gate 1 approval: every check passed, and check-pr printed the checks capabilities "
+                         "lists" if not bad else " · ".join(bad))
+
+    def runs(lab):
+        lab.start("runs")
+        tries = [("status",), ("fingerprint", spec), ("ids",), ("tags",), ("radius", spec), ("ledger", spec),
+                 ("capabilities",), ("todo",), ("worktree", "auditor", spec, "--export", str(lab.folder / "sandbox")),
+                 ("evidence", spec), ("report", spec),
+                 ("handcheck", f"{spec}#{lab.first}", "--result", "pass", "--note", "clear selftest, in a clone")]
+        elsewhere = ("approve", "sign", "check-pr")  # in the good change, and in each change
+        bad = [f"{c}: listed, and selftest doesn't run it" for c in SUBCOMMANDS
+               if c.split()[0] not in {t[0] for t in tries} | set(elsewhere) | {"selftest"}]
+        for args in tries:
+            status, out = lab.clear(*args)
+            if status != 0 or "Traceback (most recent call last)" in out:
+                said = out.strip().splitlines()
+                bad.append(f"{' '.join(args[:2])}: status {status}{': ' + said[-1] if said else ''}")
+        return not bad, ("each subcommand listed ran in the clone: " + ", ".join(t[0] for t in tries)
+                         + " here, approve, sign and check-pr in the other steps, and selftest is this run"
+                         if not bad else " · ".join(bad))
+
+    def bad(check, what, make, number):
+        def step(lab):
+            found, out = selftest_judge(lab, f"bad-{number}", make)
+            state, problems = found.get(check, ("not printed", []))
+            want = "report only" if check in REPORT_ONLY else "FAIL"
+            if state != want:
+                return False, f"didn't reject {what}: it printed {state}"
+            return True, f"{'rejected' if want == 'FAIL' else 'reported'} {what}" + (
+                f": {problems[0][:90]}" if problems else "")
+        return step
+
+    def copy(lab):
+        lab.start("copy")
+        lab.edit("clear/bin/clear", append="\n# A line clear selftest adds in a clone, so that main's copy judges.\n")
+        lab.edit("clear/deltas/PROC-9003-selftest.md", text=selftest_process_delta("PROC-9003", ["clear/bin/clear"]))
+        lab.commit("toolsmith", "PROC-9003: a line in the command, in a clone")
+        lab.must("sign", "clear/deltas/PROC-9003-selftest.md")
+        status, out, peak, _, started, left = lab.watch(["check-pr", "--base", "main"], 1800)
+        failing = [c for c, (state, _) in checks_printed(out).items() if state != "pass"]
+        judged = "main's copy runs the checks" in out
+        ok = status == 0 and judged and peak <= 2 and not failing and not left
+        return ok, (f"check-pr on a change to the command: {'main' if judged else 'not main'}'s copy, a copy of "
+                    f"this one, ran the checks, with {peak} copies running at most; "
+                    + ("every check passed" if not failing else f"{', '.join(failing)} failed")
+                    + (f", and nothing was left of the {started} processes they started" if not left else
+                       f", and left running: {left[:2]}"))
+
+    def stopped(lab):
+        lab.start("stopped")
+        before = lab.records()
+        status, out, peak, stopped_on, started, left = lab.watch(["report", spec], 1800,
+                                                                 lambda c: any(n in c for n in TEST_HELPERS))
+        helper = next((n.strip("/ ") for n in TEST_HELPERS if stopped_on and n in stopped_on), None)
+        kept = lab.records() == before
+        ok = bool(helper) and status == 128 + signal.SIGTERM and "stopped by SIGTERM" in out and kept and not left
+        return ok, (f"report {spec} sent SIGTERM while {helper or 'no test helper'} ran: status {status}, "
+                    f"{'no record' if kept else 'a record'}, "
+                    + (f"nothing left of the {started} processes it started" if not left else
+                       f"left running: {left[:2]}"))
+
+    return ([("base", base), ("time limit", limit), ("stopped building", building), ("good change", good),
+             ("runs", runs)]
+            + [(check, bad(check, what, make, n))
+               for n, (check, what, make) in enumerate(selftest_bad_changes(lab), 1)]
+            + [("copy of itself", copy), ("stopped testing", stopped)])
+
+
+def cmd_selftest(a):
+    """Shows, in a clone of the repository, that this command does what CLEAR 0.5 asks of it (PROC-15): its
+    interface; each check passing a good change and rejecting a bad one; each subcommand it lists running; and a
+    run past its time limit, a run stopped while it builds and one stopped while the test runner's helpers run, and
+    check-pr against a copy of itself each leaving nothing running. Its changes, approvals and signatures stay in
+    the clone."""
+    started, me, failed = time.monotonic(), Path(__file__).resolve(), []
+
+    def note(name, ok, what):
+        failed.extend([] if ok else [name])
+        print(f"  {name:17} {'pass' if ok else 'FAIL'}  {what}", flush=True)
+
+    folder = Path(tempfile.mkdtemp(prefix="clear-selftest-")).resolve()
+    print(f"clear selftest: {me}, in a clone at {folder}\n", flush=True)
+    try:
+        problems = check_interface(me)
+        note("interface", not problems, " · ".join(problems) or f"{len(SUBCOMMANDS)} subcommands listed, the "
+             f"{len(REQUIRED)} CLEAR 0.5 requires among them; each one listed runs, and no other does")
+        try:
+            lab = Lab(folder, me)
+        except (RuntimeError, OSError, ValueError, KeyError, IndexError, StopIteration) as e:
+            note("clone", False, f"couldn't make the clone to test in: {e}")
+            lab = None
+        for name, step in selftest_steps(lab) if lab else []:
+            try:
+                ok, what = step(lab)
+            except (RuntimeError, OSError, ValueError, KeyError, IndexError) as e:
+                ok, what = False, f"couldn't make the change: {e}"
+            note(name, ok, what)
+    finally:
+        if a.keep:
+            print(f"\nThe clone stays at {folder}")
+        else:
+            shutil.rmtree(folder, ignore_errors=True)
+    print(f"\nselftest: {'pass' if not failed else 'FAIL (' + ', '.join(failed) + ')'}, "
+          f"in {time.monotonic() - started:.0f} s")
+    return 1 if failed else 0
+
+
 def main():
     p = argparse.ArgumentParser(prog="clear", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version=f"clear {COMMAND_VERSION} (CLEAR {CLEAR_VERSION})")
@@ -1631,16 +2243,37 @@ def main():
     c.add_argument("--own", action="store_true")
     sub.add_parser("todo").add_argument("--base")
     sub.add_parser("sign").add_argument("delta")
+    sub.add_parser("capabilities")
+    sub.add_parser("selftest").add_argument("--keep", action="store_true", help="keep the clone it tests in")
     a = p.parse_args()
     if getattr(a, "base", None) is not None and not resolves(a.base):
         sys.exit(f"clear: no commit named {a.base}")  # refused before anything is built or written (PROC-11)
     if hasattr(a, "base") and a.base is None:
         a.base = "main"
+    limit = os.environ.get("CLEAR_TIME_LIMIT", "").strip()
+    if limit and not (limit.isdigit() and int(limit) > 0):
+        sys.exit(f"clear: CLEAR_TIME_LIMIT is {limit!r}: give it in whole seconds")
+    limit = int(limit) if limit else RUN_LIMITS.get(a.command, RUN_LIMIT)
     handler = {"status": cmd_status, "fingerprint": cmd_fingerprint, "ids": cmd_ids, "tags": cmd_tags,
                "radius": cmd_radius, "evidence": cmd_evidence, "report": cmd_report, "ledger": cmd_ledger,
                "approve": cmd_approve, "handcheck": cmd_handcheck, "worktree": cmd_worktree,
-               "check-pr": cmd_check_pr, "todo": cmd_todo, "sign": cmd_sign}[a.command]
-    sys.exit(handler(a) or 0)
+               "check-pr": cmd_check_pr, "todo": cmd_todo, "sign": cmd_sign, "capabilities": cmd_capabilities,
+               "selftest": cmd_selftest}[a.command]
+    status = 1
+    guard_run(limit)
+    try:
+        status = handler(a) or 0
+    except Stopped as e:
+        sys.stdout.flush()
+        kept = (f"; the {len(_written)} record{'s' if len(_written) > 1 else ''} it wrote before then stand"
+                if _written else ", and wrote no record")
+        print(f"clear {a.command}: {e.why}. It ended everything it started{kept}.", file=sys.stderr, flush=True)
+        status = e.status
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM, *STOP_SIGNALS})
+        kill_tree(os.getpid(), itself=False)  # whatever the run started ends with it (PROC-15)
+    sys.exit(status)
 
 
 if __name__ == "__main__":

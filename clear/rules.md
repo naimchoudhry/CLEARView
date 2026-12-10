@@ -146,14 +146,15 @@ docs change with it (`clear/docs`).
 
 ## Checks
 
-`clear/bin/clear check-pr` runs every check locally: ids, deltas, tags, roles, provenance, evidence, docs, hygiene
-and process, and approvals (report-only for now). There is no CI, so run it before every merge. Only reports written
-by `clear/bin/clear report` to `clear-records` count, and only approvals written there by a person running
-`clear/bin/clear approve`. An approval in a chat is not a gate. A person holding two roles approves in each capacity,
-and at Tier 2 and 3 one approval may name several (`--as spec,product`); the record lists each. A small change may
-take Gate 1 and Gate 2 in one sitting at the end, with the delta, the evidence and the report side by side: five
-clauses or fewer, no contract change, and a change to no units but those its spec lists, as the deltas name no other
-expected set. Anything larger takes the gates in order (CLEAR 0.4, PROC-11).
+`clear/bin/clear check-pr` runs every check locally, in the order `clear/bin/clear capabilities` lists them: ids,
+deltas, tags, roles, provenance, docs, hygiene, interface, evidence and process, and approvals (report-only for now).
+There is no CI, so run it before every merge. Only reports written by `clear/bin/clear report` to `clear-records`
+count, and only approvals written there by a person running `clear/bin/clear approve`. An approval in a chat is not a
+gate. A person holding two roles approves in each capacity, and at Tier 2 and 3 one approval may name several
+(`--as spec,product`); the record lists each. A small change may take Gate 1 and Gate 2 in one sitting at the end,
+with the delta, the evidence and the report side by side: five clauses or fewer, no contract change, and a change to
+no units but those its spec lists, as the deltas name no other expected set. Anything larger takes the gates in order
+(CLEAR 0.4, PROC-11).
 
 Each commit made since PROC-14 has the Role, Tool, Model and Session trailers, a person's commit names no model, and
 an agent's tool and model are approved for its role in `clear/models.yaml` (`clear/provenance`). A commit is judged
@@ -162,6 +163,12 @@ change touches is, as it is now, named on the `files:` line of a delta whose rec
 correction to a signed delta, or to a file it names, waits for a new signature. PROC-1 to PROC-12 were approved with
 an `approved_by` line, before an approval was a record: each stands as history while it is as
 `clear/process-baseline.json` holds it, and an edit to one needs a record like any other (CLEAR 0.5, PROC-14).
+
+`clear/bin/clear capabilities` says what the command offers, as JSON with a format number: the CLEAR and command
+versions, its subcommands and its checks. Tools outside the repository, CLEARView among them, use only what it lists.
+`clear/interface` runs the change's copy of the command, whichever copy runs the checks, and fails when its
+`capabilities` leaves out a subcommand CLEAR 0.5 requires, lists one that doesn't run, or leaves out one that runs
+(CLEAR 0.5, PROC-15).
 
 The checks come from the base: when a change edits `clear/bin/clear`, `check-pr` runs the base's copy, so a change
 can't choose the checks that judge it, and `--own` tries the change's own copy. Each report run adds a record of its
@@ -193,11 +200,22 @@ non-zero and names the clause, file or commit at fault. A name that isn't a spec
 shape, each spec is judged on its own units' evidence, and it needs only git, Python's standard library and the
 Swift toolchain. Its version is pinned in `clear/VERSION`.
 
-Where it departs, and why: there is no CI, so `approve`, `handcheck` and `sign` write a person's records, and
-`todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-9, PROC-14). There is no `selftest` yet. Every
-change to the command is the toolsmith's, with a process delta that says what was compared: the old and new command
-run on the same inputs, in a copy of the repository, so that the trial writes no real record. A change that could
-alter a verdict takes a new command version, which makes every report stale.
+Every run has a time limit: two hours for `evidence`, `report`, `check-pr` and `selftest`, ten minutes for the rest,
+or `CLEAR_TIME_LIMIT` seconds. When a run ends, by finishing, failing, passing its limit or being stopped (SIGTERM,
+SIGINT or SIGHUP), every process it started ends with it, the test runner's helpers included, and a run that is
+stopped fails, says why, and writes no record. A run killed outright, with SIGKILL, can't end what it started, so
+stop one with Ctrl-C or SIGTERM (CLEAR 0.5, PROC-15).
+
+Where it departs, and why: there is no CI, so `approve`, `handcheck` and `sign` write a person's records, and `todo`
+writes `clear/todo.json` for CLEARView's Tasks section (PROC-9, PROC-14). `clear/bin/clear selftest` tests the
+command like code that matters: each check passes a good change and rejects a bad one, each subcommand `capabilities`
+lists runs, and a run past its time limit, runs stopped while it builds and while the tests run, and `check-pr`
+against a copy of itself leave nothing running. CLEAR 0.5 runs it against the real repository; here it works in a
+clone that it makes and then removes, as its good change needs a Gate 1 approval and a signed process delta, which
+may be written only in a clone (PROC-15). Every change to the command is the toolsmith's, with a process delta that
+says what was compared: the old and new command run on the same inputs, in a copy of the repository, so that the
+trial writes no real record, and `selftest` passing on the new command. A change that could alter a verdict takes a
+new command version, which makes every report stale.
 
 ## Auditing without CI
 
