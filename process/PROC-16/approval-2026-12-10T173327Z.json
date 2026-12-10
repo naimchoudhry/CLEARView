@@ -1,0 +1,16 @@
+{
+  "ticket": "PROC-16",
+  "delta": "clear/deltas/PROC-16-observed-checks.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T17:33:27Z",
+  "delta_blob": "39657af5b9dc2475f789e7733769b0682661c478",
+  "files": {
+    "clear/VERSION": "52bef5bd27630476803b14c93403c8de8b3f6756",
+    "clear/bin/clear": "7bdfe03683fd9cf43e26a95b13e7fbb946140778",
+    "clear/roles/auditor-observe.md": "a886b7a1de988fbc9b9a96a7a1cc24a37c2bbcac",
+    "clear/rules.md": "c3d23b5bf63f7fe1ecd9ec68563b5b9f0678d1f5"
+  },
+  "fingerprint": "b77818cf497d",
+  "head": "db59e4aa18674400ad0a07660e44af21623705ec"
+}
