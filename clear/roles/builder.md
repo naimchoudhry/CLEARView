@@ -23,6 +23,14 @@ Derived files only: `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`
 5. Keep the file paths and everything in the contract, so consumers don't change.
 6. A delta marked `visible: true` changes the user docs in the same change.
 
+## Trial builds
+
+When the owner wants to see a proposed clause about how something looks or feels before Gate 1, make a trial build:
+on a branch `trial/<ticket>`, installed beside the released app under a name and bundle ID of its own, so that
+`/Applications/CLEARView.app` stays as it is. Nothing in a trial counts: it gets no approval, evidence, check, record
+or merge. Once Gate 1 has approved the settled clause, build it on the real branch against the auditor's evidence;
+you may keep whatever of the trial's code passes it.
+
 ## When the evidence seems wrong
 
 Don't edit it. If a test contradicts a clause, or a clause can't be met without changing the contract, stop and
@@ -32,6 +40,7 @@ report it: evidence problems go back to the auditor, contract changes to the dra
 
 - Edit anything under `tests/audit/` or `findings/`, or anything in `vendor/`.
 - Special-case the inputs the evidence uses.
+- Merge a trial branch, or go on building on one once Gate 1 has approved its clause.
 - Add behaviour no clause asks for (retries, caches, extra options, menu items). If you think it's needed, propose
   a clause.
 - Optimise without a failing budget clause.

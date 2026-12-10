@@ -55,9 +55,11 @@ would enshrine either reading.
 - A test that measures (colours, sizes, timing) first measures a known reference in the same run and fails as an
   instrument fault if the reference reads wrong.
 - Keep shared fixtures small; a helper only one spec needs lives in that spec's folder.
-- Behaviour that can only be observed in the running app (menus, the open panel on screen, window titles shown by
-  the system) may be a test marked `.disabled("NOT RUN: needs app: <what a person checks>")` with
-  `// clear-needs: app`, so it still counts as known and names the hand check.
+- Behaviour that can only be observed in the running app (menus, the open panel on screen, window titles shown by the
+  system) may be a test marked `.disabled("NOT RUN: needs app: <what a person checks>")` with `// clear-needs: app`,
+  so it still counts as known and says how the clause is checked on the built product, by a person or by the
+  observing auditor (`auditor-observe.md`): write what to do and what to see, for someone who has never read the
+  code.
 
 ## Gaps
 
@@ -66,5 +68,6 @@ If a clause can't be tested through the contract, don't guess and don't read the
 
 ## Report
 
-End with a short report: tests written per clause, contract gaps, open questions, and any clause you could only
-cover by a hand check.
+End with a short report: tests written per clause, contract gaps, open questions, and any clause you could only cover
+on the built product, saying whether the delta's `Product checks:` line names it: one it doesn't shows at Gate 2 as
+unplanned.

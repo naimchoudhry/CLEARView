@@ -25,7 +25,8 @@ file the change touches.
    only once it passes, and the delta says so.
 5. Write the delta: why, what changes, where it departs from CLEAR and why, what is left for the owner to decide,
    what was compared and what was left alone, and the expected radius. A change that could alter a verdict takes a
-   new command version in `clear/VERSION`.
+   new command version in `clear/VERSION`. A delta that moves `clear:` there takes that version's interface: it lists
+   each of its subcommands as present or left out, with the reason for each one left out.
 6. The process owner reads the delta and signs it (`clear/bin/clear sign <delta>`), which records their approval
    with the hash of the delta and of each file it lists. A change to any of them after that waits for a new
    signature.

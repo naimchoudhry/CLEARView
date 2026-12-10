@@ -1,6 +1,6 @@
 # CLEAR rules for CLEARView
 
-CLEARView follows CLEAR 0.4 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
+CLEARView follows CLEAR 0.5 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
 independently, Regenerable not repaired). Every agent except the auditor follows this file. The auditor follows
 only its role file in `clear/roles/`, plus the platform facts in `clear/environment.md`, which every role may read.
 
@@ -82,6 +82,15 @@ docs change with it (`clear/docs`). A delta that adds or clarifies clauses has a
 `none`. It replaces the Hand checks paragraph of earlier deltas: a person checks the NOT RUN clauses the delta adds
 or clarifies, so Gate 1 sees what the change will cost them. A clause the delta adds or clarifies that its report
 leaves NOT RUN, and that the line doesn't name, shows on the Gate 2 task as unplanned (CLEAR 0.5, PROC-16).
+
+A clause about how something looks or feels, such as a layout, a colour or the wording of a message, is settled on a
+trial build before Gate 1, as its intent is found by looking (CLEAR 0.5, PROC-17). The drafter writes the clause as a
+proposal, the builder makes a trial of it on a branch `trial/<ticket>`, installed beside the released app under a
+name and bundle ID of its own, and the owner looks and changes the clause, or has the drafter change it, until it is
+right. Nothing in a trial counts: it has no approval, evidence, check, record or merge. Gate 1 then approves the
+settled clause once. The auditor writes its evidence from that clause alone, never from the trial, and the builder
+may keep whatever of the trial's code passes it. At Tier 0 and 1, which no spec here has, a trial is a prototype
+outside the repository, and none of its code is kept.
 
 ## Tags
 
@@ -194,10 +203,18 @@ an `approved_by` line, before an approval was a record: each stands as history w
 versions, its subcommands and its checks. Tools outside the repository, CLEARView among them, use only what it lists.
 `clear/interface` runs the change's copy of the command, whichever copy runs the checks, and fails when its
 `capabilities` leaves out a subcommand CLEAR 0.5 requires, lists one that doesn't run, or leaves out one that runs
-(CLEAR 0.5, PROC-15).
+(CLEAR 0.5, PROC-15). `capabilities` and `clear/todo.json` both have format 1: a new field keeps the number, as a
+reader ignores the fields it doesn't know, and a change that would break a reader takes a new one. The interface is
+CLEAR's: of this command's subcommands only `tags` is the project's own, and no tool outside the repository relies on
+it. The delta that moves `clear:` in `clear/VERSION` takes that version's interface with it: it lists each of its
+subcommands as present or left out, with the reason for each one left out, and the command's list of required ones
+changes to match. Of those CLEAR 0.5 names, this command leaves out `examples`, `matrix` and `qualify`, for the
+reasons PROC-17 gives (CLEAR 0.5, PROC-17).
 
 The checks come from the base: when a change edits `clear/bin/clear`, `check-pr` runs the base's copy, so a change
-can't choose the checks that judge it, and `--own` tries the change's own copy. Each report run adds a record of its
+can't choose the checks that judge it, and `--own` tries the change's own copy. The base's copy finds that it is the
+copy and runs the checks itself, so it never starts another, and `check-pr` refuses a base's copy from before
+PROC-13, which would start copies of itself without end (CLEAR 0.5, PROC-13). Each report run adds a record of its
 own, filed under the spec's five fingerprints and the run, so no run writes over another, and a run whose evidence
 doesn't build writes none, as it judged nothing. A spec is current when the latest report for its fingerprints is
 PASS and no run on the same fingerprints failed a test: a failure can't be re-run until it passes, only fixed in the
@@ -219,7 +236,7 @@ signs a process delta, in Terminal or in CLEARView: those steps are the person's
 
 ## The command
 
-`clear/bin/clear` keeps what CLEAR 0.4 asks of a clear command. It calls no model and needs no network: the same
+`clear/bin/clear` keeps what CLEAR 0.5 asks of a clear command. It calls no model and needs no network: the same
 files, seed and environment give the same verdict. It works the fingerprints out again from the files in front of
 it at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits
 non-zero and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a
@@ -233,16 +250,31 @@ SIGINT or SIGHUP), every process it started ends with it, the test runner's help
 stopped fails, says why, and writes no record. A run killed outright, with SIGKILL, can't end what it started, so
 stop one with Ctrl-C or SIGTERM (CLEAR 0.5, PROC-15).
 
-Where it departs, and why: there is no CI, so `approve`, `handcheck` and `sign` write a person's records, and `todo`
-writes `clear/todo.json` for CLEARView's Tasks section (PROC-9, PROC-14). `clear/bin/clear selftest` tests the
-command like code that matters: each check passes a good change and rejects a bad one, each subcommand `capabilities`
-lists runs, and a run past its time limit, runs stopped while it builds and while the tests run, and `check-pr`
-against a copy of itself leave nothing running. CLEAR 0.5 runs it against the real repository; here it works in a
-clone that it makes and then removes, as its good change needs a Gate 1 approval and a signed process delta, which
-may be written only in a clone (PROC-15). Every change to the command is the toolsmith's, with a process delta that
-says what was compared: the old and new command run on the same inputs, in a copy of the repository, so that the
-trial writes no real record, and `selftest` passing on the new command. A change that could alter a verdict takes a
-new command version, which makes every report stale.
+There is no CI, so `approve`, `handcheck` and `sign` write a person's records, and `todo` writes `clear/todo.json`,
+which git ignores, for CLEARView's Tasks section, as CLEAR 0.5 has a command do where there is no CI (PROC-9,
+PROC-14). `clear/bin/clear selftest` tests the command like code that matters: each check passes a good change and
+rejects a bad one, each subcommand `capabilities` lists runs, and a run past its time limit, runs stopped while it
+builds and while the tests run, and `check-pr` against a copy of itself leave nothing running. Every change to the
+command is the toolsmith's, with a process delta that says what was compared: the old and new command run on the same
+inputs, in a copy of the repository, so that the trial writes no real record, and `selftest` passing on the new
+command. A change that could alter a verdict takes a new command version, which makes every report stale.
+
+Where it departs from CLEAR 0.5, and why (PROC-17):
+
+- `selftest` works in a clone that it makes and then removes, not in the real repository, as its good change needs a
+  Gate 1 approval and a signed process delta, which may be written only in a clone (PROC-15).
+- `check-pr` runs nine of CLEAR 0.5's twelve required checks, and two of its own, `clear/tags` and `clear/process`.
+  It has no `clear/currency`: no CI writes a report at every change, so `clear/evidence` runs the evidence of the
+  specs a change touches on a fresh seed, and nothing is released until each spec's latest report matches its
+  fingerprints and passes, as `status` shows. It has no `clear/radius`: a delta gives its expected radius in words,
+  not as a set the command can compare, so `clear/bin/clear radius` shows a change's radius to the people at the
+  gates. It has no `clear/budgets`: no clause sets a budget, and the check comes with the first one.
+- `clear/approvals` is still report-only, as it has been since PROC-1: a missing Gate 1 or Gate 2 approval shows in
+  `check-pr` and `todo`, and fails nothing. The process owner's approval of a process change, which CLEAR 0.5 checks
+  in `clear/approvals`, is checked by `clear/process`, which is required (PROC-14).
+- Nothing checks that the evidence fails first. CLEAR 0.5 runs a delta's new tests against the base's code and flags
+  for Gate 2 an Add or Supersede whose new tests all pass there. Here the auditor's commits come before the
+  builder's, so the order shows in the history, but no check reads it.
 
 ## Auditing without CI
 

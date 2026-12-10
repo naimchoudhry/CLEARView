@@ -17,7 +17,7 @@ The ticket, the current `specs/*/requirements.md`, `units/*/contract/`, and `cle
 
 ```yaml
 ---
-clear: 0.3
+clear: 0.5                               # clear/VERSION's, when the delta is written
 spec: <spec-name>
 tier: 2
 owners:
@@ -31,6 +31,9 @@ time_limit: 60                           # seconds per test
 ---
 ```
 
+`clear:` is the CLEAR version in `clear/VERSION` when you write the delta. A spec's line moves only with its next
+delta.
+
 ## How to write clauses
 
 - One observable behaviour per clause, in the `WHEN …, THE <Subject> SHALL …` form, or `THE <Subject> SHALL …` for
@@ -40,6 +43,20 @@ time_limit: 60                           # seconds per test
   including edge cases (empty input, exactly-at-the-limit values, Unicode, names with spaces).
 - Check the Examples against each other before Gate 1: an Example must not contradict another clause.
 - Record what you couldn't decide under "Open questions" in the delta, and settled ambiguities as `Decided` lines.
+- A clause about how something looks or feels, such as a layout, a colour or a message's wording, is a proposal until
+  the owner has seen it on a trial build. Say so under "Open questions", and change it as the owner decides; Gate 1
+  approves it once it is settled.
+
+## Checks on the built product
+
+- A delta that adds or clarifies clauses has a `Product checks:` line: the clauses you expect to be checked on the
+  built product, each as `<spec>#<id>` with why no test here can reach it, such as
+  `viewer-window#7.1 (needs app: a second window)`, or `Product checks: none.` A person checks each of them by hand,
+  so Gate 1 sees what the change will cost them.
+- A clause that only a hand can check often means the contract lacks an entry point the evidence could call. Add one
+  where you can: Gate 1 is the cheapest place for it.
+- A clause the auditor can only cover on the built product, and that the line doesn't name, shows at Gate 2 as
+  unplanned.
 
 ## Contracts
 
