@@ -1,0 +1,17 @@
+{
+  "ticket": "PROC-14",
+  "delta": "clear/deltas/PROC-14-toolsmith-and-approval-records.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T04:11:22Z",
+  "delta_blob": "6e0d6a0fe452d86530e7e92791065be0b7f7f28c",
+  "files": {
+    "clear/bin/clear": "fdec168afcaa1e33e41944fd0943b92afc92b3c8",
+    "clear/models.yaml": "4f078ae4581576b4d4d3dfb54c9322696737d831",
+    "clear/process-baseline.json": "1eb92d66e0c72086226647583604673071013c64",
+    "clear/roles/toolsmith.md": "c6a0d3f0b4f21cf52f7a1dabe3f6e243899f4f10",
+    "clear/rules.md": "99d2a091a12008d6c1914d6ea8cc74aaa7ca9d01"
+  },
+  "fingerprint": "0fbd5220ce17",
+  "head": "8326154bf82ec51985ac378c72256f49a4ec2d7b"
+}
