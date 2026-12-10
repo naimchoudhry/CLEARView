@@ -1,0 +1,15 @@
+{
+  "ticket": "PROC-15",
+  "delta": "clear/deltas/PROC-15-interface-and-limits.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T15:15:38Z",
+  "delta_blob": "102e5eae25ab7be0bb6d35c63c86df8d2f3ddfca",
+  "files": {
+    "clear/bin/clear": "a6fc69a111d08ef3efb8064199dba1b73607a2e9",
+    "clear/roles/toolsmith.md": "d9e28026740fc4ba0f89aac01140515fa99400c7",
+    "clear/rules.md": "a4d2e7ce783f2a27ae1ceaeebbadfb76ff59f345"
+  },
+  "fingerprint": "a74e5ed2008d",
+  "head": "cf61bb84ad147233e7ae8868d65516704c47819c"
+}
