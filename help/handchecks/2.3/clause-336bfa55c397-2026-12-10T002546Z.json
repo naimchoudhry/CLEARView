@@ -1,0 +1,17 @@
+{
+  "spec": "help",
+  "clause": "2.3",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T00:25:46Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-336bfa55c397",
+  "build": "1.4.2 (10)",
+  "files": [
+    "app/AppServices.swift",
+    "units/help/src/GuideContent.swift",
+    "units/help/src/GuideView.swift",
+    "units/help/src/HelpUnit.swift"
+  ],
+  "head": "a6d7fbf057ad795032597fccdcdbfa22a46e9b0f"
+}
