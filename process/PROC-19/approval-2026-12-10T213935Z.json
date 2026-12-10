@@ -1,0 +1,14 @@
+{
+  "ticket": "PROC-19",
+  "delta": "clear/deltas/PROC-19-todo-when-blocked.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T21:39:35Z",
+  "delta_blob": "f4c224a92015988945965f4aafc5f9a96e925b08",
+  "files": {
+    "clear/bin/clear": "00112e0773cbe0d13ce4880ff8cc8413a902cf3a",
+    "clear/rules.md": "ad3ec57b01f1a280e36addad6cd1698e5fa7de4a"
+  },
+  "fingerprint": "8229011a848f",
+  "head": "54e72c925fc917dff612f226f45949df52edef5e"
+}
