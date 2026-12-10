@@ -203,7 +203,7 @@ struct SearchEdgeTests {
 
     // MARK: fuzz and its regressions
 
-    // clear-clause: project-files#8.1, project-files#8.2, project-files#8.3, project-files#8.4, project-files#8.5, project-files#8.6, project-files#8.7
+    // clear-clause: project-files#8.1, project-files#8.2, project-files#8.3, project-files#8.4, project-files#8.5, project-files#8.6, project-files#8.7, project-files#8.10
     @Test("project-files#8.5: fuzz, random bytes and random queries never crash and never break a clause (main clause 8.5)")
     func fuzz() async throws {
         let seed = AuditSeed.current()
@@ -222,7 +222,7 @@ struct SearchEdgeTests {
         #expect(answer.failure == .invalidPattern, "clause 8.4: \(q): expected .invalidPattern, got \(answer)")
     }
 
-    // clear-clause: project-files#8.1, project-files#8.2, project-files#8.3, project-files#8.4, project-files#8.5, project-files#8.6, project-files#8.7
+    // clear-clause: project-files#8.1, project-files#8.2, project-files#8.3, project-files#8.4, project-files#8.5, project-files#8.6, project-files#8.7, project-files#8.10
     @Test("project-files#8.4: regression, the fuzz run with CLEAR_SEED=11423326588240037892, whose iteration 190 gave results for )(1 with Ends With (main clause 8.4)")
     func regressionFuzzSeed() async throws {
         let seed: UInt64 = 11423326588240037892
@@ -234,7 +234,7 @@ struct SearchEdgeTests {
     }
 }
 
-/// One fuzz run of the searcher (8.1-8.7): `iterations` times, up to three files of random bytes and a random query.
+/// One fuzz run of the searcher (8.1-8.7, 8.10): `iterations` times, up to three files of random bytes and a random query.
 /// Returns the problems found and the queries made, in order. Recorded seeds depend on the order of the draws: keep it.
 func searchFuzz(seed: UInt64, iterations: Int = 200) async throws -> (problems: [String], queries: [ProjectSearchQuery]) {
     var g = SplitMix64(seed: seed)
@@ -244,6 +244,7 @@ func searchFuzz(seed: UInt64, iterations: Int = 200) async throws -> (problems: 
     let queryPool = ["a", "b", "t", "A", "1", "_", " ", "(", ")", "[", "]", "*", "+", "?", ".", "^", "$", "|", "\\", "\\b", "\\d", "(?", "{", "}", "é", "😀", "\u{FFFD}", "-"]
     var problems: [String] = []
     var queries: [ProjectSearchQuery] = []
+    var tooSlowAnswers = 0
     for iteration in 0..<iterations {
         let files: [ProjectFile] = try (0..<g.int(1...3)).map { i in
             try sandbox.writeBytes("f\(i).md", (0..<g.int(0...80)).map { _ in g.pick(bytePool) })
@@ -255,12 +256,21 @@ func searchFuzz(seed: UInt64, iterations: Int = 200) async throws -> (problems: 
         let text = (0..<g.int(0...5)).map { _ in g.pick(queryPool) }.joined()
         let q = ProjectSearchQuery(text: text, matchCase: g.chance(50), usesRegularExpression: regex, mode: g.pick(ProjectSearchMode.allCases))
         queries.append(q)
+        // A runaway regular expression takes 5 s to answer .tooSlow (8.10): after 6 of them (30 s) the later regular-expression
+        // queries are drawn but not searched, so a run stays within the spec's 60 s time_limit.
+        if regex, tooSlowAnswers >= 6 { continue }
+        let searchStart = ContinuousClock.now
         guard let answer = await searchBounded(q, files) else { problems.append("iteration \(iteration): no answer within 10 s for \(q)"); continue }
         // A regular expression must be valid on its own and with the mode around it (8.4); an empty query never throws (8.6).
         let mustThrow = !SearchOracle.isValidQuery(q)
         switch answer {
         case .failure(let error):
-            if !mustThrow || error != .invalidPattern { problems.append("iteration \(iteration): \(q) threw \(error)") }
+            // With Regular Expression on, a query that runs away is rightly stopped with .tooSlow (8.10); off, it never is.
+            // It must come after about 5 s (4.5 s or more): a quick .tooSlow is a problem.
+            let took = ContinuousClock.now - searchStart
+            if error == .tooSlow && regex && !text.isEmpty && took >= .milliseconds(4500) { tooSlowAnswers += 1 }
+            else if error == .tooSlow && regex && !text.isEmpty { problems.append("iteration \(iteration): \(q) threw .tooSlow after only \(took), 8.10 asks for about 5 s") }
+            else if !mustThrow || error != .invalidPattern { problems.append("iteration \(iteration): \(q) threw \(error)") }
         case .success(let results):
             if mustThrow { problems.append("iteration \(iteration): \(q) is invalid on its own or with the mode around it, but gave results") }
             if text.isEmpty && !results.isEmpty { problems.append("iteration \(iteration): empty query gave results") }
