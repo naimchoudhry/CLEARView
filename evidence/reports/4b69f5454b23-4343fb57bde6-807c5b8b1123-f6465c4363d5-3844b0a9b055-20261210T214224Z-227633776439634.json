@@ -1,0 +1,170 @@
+{
+  "spec": "evidence",
+  "tier": 2,
+  "clear": "0.5",
+  "command": "0.5.0",
+  "run": "20261210T214224Z-227633776439634",
+  "written_at": "2026-12-10T21:42:24Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "d187bb631dadacf3e77d124b7ece64fcb92100d2",
+  "fingerprints": {
+    "spec": "4b69f5454b23",
+    "contract": "4343fb57bde6",
+    "evidence": "807c5b8b1123",
+    "units": "f6465c4363d5",
+    "environment": "3844b0a9b055"
+  },
+  "seed": 227633776439634,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.4",
+      "result": "PASS",
+      "tests": 15,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "5.1",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "6.1",
+      "result": "PASS",
+      "tests": 35,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "6.2",
+      "result": "PASS",
+      "tests": 22,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "6.3",
+      "result": "PASS",
+      "tests": 13,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "6.4",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "7.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "7.2",
+      "result": "PASS",
+      "tests": 27,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "7.3",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 3,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "CV-11.md",
+    "CV-12.md",
+    "CV-13.md",
+    "CV-14.md"
+  ],
+  "verdict": "PASS",
+  "release": "ready"
+}
