@@ -1,0 +1,18 @@
+{
+  "spec": "viewer-window",
+  "clause": "5.13",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T00:25:43Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-9ac589832459",
+  "build": "1.4.2 (10)",
+  "files": [
+    "app/AppServices.swift",
+    "units/viewer-window/src/FinderRevealer.swift",
+    "units/viewer-window/src/ViewerModel+OtherApps.swift",
+    "units/viewer-window/src/ViewerSidebar.swift",
+    "units/viewer-window/src/ViewerWindowUnit.swift"
+  ],
+  "head": "a6d7fbf057ad795032597fccdcdbfa22a46e9b0f"
+}
