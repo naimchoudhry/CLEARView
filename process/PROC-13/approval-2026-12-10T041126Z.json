@@ -1,0 +1,11 @@
+{
+  "ticket": "PROC-13",
+  "delta": "clear/deltas/PROC-13-base-copy-loop.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T04:11:26Z",
+  "delta_blob": "18d8d2fa34fbb49f068d42bd4b4b470b8cc5599e",
+  "files": {},
+  "fingerprint": "15e3b7413676",
+  "head": "8326154bf82ec51985ac378c72256f49a4ec2d7b"
+}
