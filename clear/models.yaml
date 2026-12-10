@@ -3,7 +3,7 @@ qualify: { set: clear/qualification/, min: "45/50" }   # qualification set not b
 approved:
   - tool: "Claude Code (desktop app)"
     models: ["claude-opus-5-5"]
-    roles: [drafter, builder]
+    roles: [drafter, builder, toolsmith]
     data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
   - tool: "Claude Code (desktop app), separate sub-agent session"
     models: ["claude-sonnet-5-5"]

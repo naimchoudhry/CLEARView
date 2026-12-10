@@ -1,0 +1,17 @@
+{
+  "note": "PROC-1 to PROC-12 were approved with an approved_by line, before an approval was a record (PROC-14). Each stands as history while it has the hash below; an edit to one needs a recorded approval, like any other process delta.",
+  "deltas": {
+    "clear/deltas/PROC-1-adopt.md": "ac5a75447fd09c12748a21ff94f4b58855857496",
+    "clear/deltas/PROC-2-renumber.md": "15854c941df1db5098c3b84bbdc157edfc4280d9",
+    "clear/deltas/PROC-3-worktrees.md": "e6cd00576a1f25b34370f2b99d9b1ff431703ba9",
+    "clear/deltas/PROC-4-report-specs.md": "2acf8ddf84b83f4c92e8a1c51cf1b91ea1409127",
+    "clear/deltas/PROC-5-report-specs.md": "ea67108b17d15c2572a5054d5037817117437cd1",
+    "clear/deltas/PROC-6-pending-deltas.md": "853776ceec5859cde2831df99dc9dfe148324d37",
+    "clear/deltas/PROC-7-sandbox-stubs.md": "4c94a6f6a71c06f2504c81b4069ef44512bfa6ee",
+    "clear/deltas/PROC-8-records-note-stub.md": "89acf0b3ea9300946d7a7a178292b5b1dd9e3041",
+    "clear/deltas/PROC-9-todo.md": "2c8385e83533af3701e4c9fb2e0b76b1876a78ab",
+    "clear/deltas/PROC-10-clause-hand-checks.md": "620caf58bf7e0259849d14b618ebd1582e9cc078",
+    "clear/deltas/PROC-11-clear-0.4.md": "d436242adb7ea9130198e4767354e93ffde2b2dd",
+    "clear/deltas/PROC-12-runs-and-base-checks.md": "a1c2afe1961cab80a3ad8f73f706c64b666b9591"
+  }
+}

@@ -14,8 +14,11 @@ instead of re-reading source.
 | Source | `specs/*/requirements.md`, `specs/*/deltas/`, `units/*/contract/` | Drafter or a person | A delta that the spec owner approves |
 | Evidence | `units/*/tests/audit/`, `specs/*/findings/` | Auditor only | The auditor, from the spec and contracts alone |
 | Derived | `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`, `app/`, `Support/`, `CLEARView.xcodeproj/`, `install.sh`, `specs/*/design.md`, `specs/*/tasks.md`, and the user docs (`README.md`, `docs/`) | Builder or a person | Anything that passes the evidence |
-| Process | `clear/`, `.githooks/`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` | A person | The process owner, with a delta in `clear/deltas/` |
-| Records | the `clear-records` branch | `clear/bin/clear report`, `approve` and `handcheck` only; `approve` and `handcheck` are a person's, never an agent's, in Terminal or in CLEARView | Never rewritten |
+| Process | `clear/`, `.githooks/`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` | The toolsmith (`clear/roles/toolsmith.md`), or a person | A delta in `clear/deltas/` that the process owner approves with a record (`clear/bin/clear sign`) |
+| Records | the `clear-records` branch | `clear/bin/clear report`, `approve`, `handcheck` and `sign` only; `approve`, `handcheck` and `sign` are a person's, never an agent's, in Terminal or in CLEARView | Never rewritten |
+
+The auditor sandbox's stubs (`clear/sandbox/stubs/`) follow their contracts, so the drafter writes them with the
+contract they follow, and `clear/process` doesn't count them as process files (PROC-14).
 
 `vendor/` holds third-party code copied in unmodified. It changes only through an Add delta (or a supersede for a
 major upgrade) and a matching entry in `clear/dependencies.yaml`. Nobody edits a vendored file in place.
@@ -127,26 +130,38 @@ docs change with it (`clear/docs`).
 
 - Commit only when the owner asks. Role settings belong to one checkout, never the shared config: with
   `extensions.worktreeConfig` on, run `git config --worktree core.hooksPath .githooks`,
-  `git config --worktree clear.role <person|drafter|builder|auditor>`, `git config --worktree clear.tool …` and
-  `git config --worktree clear.model …`. Never set `clear.*` or `core.hooksPath` without `--worktree`.
+  `git config --worktree clear.role <person|drafter|builder|auditor|toolsmith>`, `git config --worktree clear.tool …`
+  and `git config --worktree clear.model …`. Never set `clear.*` or `core.hooksPath` without `--worktree`.
+- An agent never commits as a person (CLEAR 0.5, PROC-14). The person role is for what the owner does themselves,
+  such as a Decided line, and a person's commit names no model: the owner's checkout sets `clear.role person` and no
+  `clear.tool` or `clear.model`, so the hook writes `Tool: none` and `Model: none`. An agent commits in the role it
+  worked in, with a tool and model that `clear/models.yaml` approves for it:
+  `git -c clear.role=… -c clear.tool=… -c clear.model=… commit`.
 - One role per commit. `.githooks/prepare-commit-msg` writes the Role, Tool, Model and Session trailers from those
   settings; nobody types them. The builder never commits under `tests/audit/` or `findings/`.
 - `git worktree add` copies the role settings of the checkout it runs in, so a worktree made from the owner's
-  checkout starts as `person`, and the roles check lets `person` write anything. Before a new worktree's first
-  commit, set its own `clear.role`, `clear.tool` and `clear.model`, or give all three with each commit:
-  `git -c clear.role=… -c clear.tool=… -c clear.model=… commit`.
+  checkout starts as `person`, with no model, and the roles check lets `person` write anything. Before a new
+  worktree's first commit, set its own `clear.role`, `clear.tool` and `clear.model`, or give all three with each
+  commit: `git -c clear.role=… -c clear.tool=… -c clear.model=… commit`.
 
 ## Checks
 
-`clear/bin/clear check-pr` runs every check locally: ids, deltas, tags, roles, evidence, docs, hygiene, and
-approvals (report-only for now). It also lists, as a report only, the process deltas in `clear/deltas/` that the
-process owner hasn't signed. There is no CI, so run it before every merge. Only reports written by
-`clear/bin/clear report` to `clear-records` count, and only approvals written there by a person running
-`clear/bin/clear approve`. An approval in a chat is not a gate. A person holding two roles approves in each
-capacity, and at Tier 2 and 3 one approval may name several (`--as spec,product`); the record lists each. A small
-change may take Gate 1 and Gate 2 in one sitting at the end, with the delta, the evidence and the report side by
-side: five clauses or fewer, no contract change, and a change to no units but those its spec lists, as the deltas
-name no other expected set. Anything larger takes the gates in order (CLEAR 0.4, PROC-11).
+`clear/bin/clear check-pr` runs every check locally: ids, deltas, tags, roles, provenance, evidence, docs, hygiene
+and process, and approvals (report-only for now). There is no CI, so run it before every merge. Only reports written
+by `clear/bin/clear report` to `clear-records` count, and only approvals written there by a person running
+`clear/bin/clear approve`. An approval in a chat is not a gate. A person holding two roles approves in each capacity,
+and at Tier 2 and 3 one approval may name several (`--as spec,product`); the record lists each. A small change may
+take Gate 1 and Gate 2 in one sitting at the end, with the delta, the evidence and the report side by side: five
+clauses or fewer, no contract change, and a change to no units but those its spec lists, as the deltas name no other
+expected set. Anything larger takes the gates in order (CLEAR 0.4, PROC-11).
+
+Each commit made since PROC-14 has the Role, Tool, Model and Session trailers, a person's commit names no model, and
+an agent's tool and model are approved for its role in `clear/models.yaml` (`clear/provenance`). A commit is judged
+by the rules it was made under. Every process delta is approved by a record as it is now, and every process file a
+change touches is, as it is now, named on the `files:` line of a delta whose record holds it (`clear/process`). A
+correction to a signed delta, or to a file it names, waits for a new signature. PROC-1 to PROC-12 were approved with
+an `approved_by` line, before an approval was a record: each stands as history while it is as
+`clear/process-baseline.json` holds it, and an edit to one needs a record like any other (CLEAR 0.5, PROC-14).
 
 The checks come from the base: when a change edits `clear/bin/clear`, `check-pr` runs the base's copy, so a change
 can't choose the checks that judge it, and `--own` tries the change's own copy. Each report run adds a record of its
@@ -156,12 +171,13 @@ PASS and no run on the same fingerprints failed a test: a failure can't be re-ru
 code or the evidence. A failed hand check isn't a run: it stands until a person records a passing one (CLEAR 0.3,
 PROC-12).
 
-`clear/bin/clear todo` lists what remains to be done, worked out as `status` and `check-pr` work it out: the
-person's tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer,
-backlog), each with the `clear/bin/clear` arguments that carry it out. It prints the list and writes it to
-`clear/todo.json`, which isn't committed, for CLEARView's Tasks section. Run it again after a change; the app says
-when the list may be out of date. `clear/bin/clear sign <delta>` signs a process delta for the process owner: its
-`approved_by` becomes their git `user.name` and today's date.
+`clear/bin/clear todo` lists what remains to be done, worked out as `status` and `check-pr` work it out: the person's
+tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer, backlog), each
+with the `clear/bin/clear` arguments that carry it out. It prints the list and writes it to `clear/todo.json`, which
+isn't committed, for CLEARView's Tasks section. Run it again after a change; the app says when the list may be out of
+date. `clear/bin/clear sign <delta>` records the process owner's approval of a process delta on `clear-records`:
+their git `user.name`, the time, and the hash of the delta and of each file its `files:` line names. It edits no
+file, and a delta carries no `approved_by` line (CLEAR 0.5, PROC-14).
 
 CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to
 date, and a task's action once they have confirmed its command. An agent never approves, records a hand check or
@@ -177,11 +193,11 @@ non-zero and names the clause, file or commit at fault. A name that isn't a spec
 shape, each spec is judged on its own units' evidence, and it needs only git, Python's standard library and the
 Swift toolchain. Its version is pinned in `clear/VERSION`.
 
-Where it departs, and why: there is no CI, so `approve` and `handcheck` write a person's records, and `todo` writes
-`clear/todo.json` and `sign` signs a process delta for CLEARView's Tasks section (PROC-9). There is no `selftest`
-yet. Every change to the command is a process delta that says what was compared: the old and new command run on
-the same inputs, in a copy of the repository, so that the trial writes no real record. A change that could alter
-a verdict takes a new command version, which makes every report stale.
+Where it departs, and why: there is no CI, so `approve`, `handcheck` and `sign` write a person's records, and
+`todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-9, PROC-14). There is no `selftest` yet. Every
+change to the command is the toolsmith's, with a process delta that says what was compared: the old and new command
+run on the same inputs, in a copy of the repository, so that the trial writes no real record. A change that could
+alter a verdict takes a new command version, which makes every report stale.
 
 ## Auditing without CI
 

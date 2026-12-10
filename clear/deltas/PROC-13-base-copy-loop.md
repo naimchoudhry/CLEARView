@@ -1,7 +1,6 @@
 ---
 kind: clarify
 ticket: PROC-13
-approved_by: Naim Choudhry 2026-12-10
 ---
 Why: PROC-12 made `check-pr` run the base's copy of `clear/bin/clear` when a change edits it, so that a change can't
 choose the checks that judge it. To tell, `base_command` compared the base's copy with the working tree's, not with
