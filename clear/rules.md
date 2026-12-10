@@ -12,7 +12,7 @@ instead of re-reading source.
 | Zone | Paths | Written by | Changed by |
 |---|---|---|---|
 | Source | `specs/*/requirements.md`, `specs/*/deltas/`, `units/*/contract/` | Drafter or a person | A delta that the spec owner approves |
-| Evidence | `units/*/tests/audit/`, `specs/*/findings/` | Auditor only | The auditor, from the spec and contracts alone |
+| Evidence | `units/*/tests/audit/`, `specs/*/findings/`, `specs/*/observed/` | Auditor only | The auditor, from the spec and contracts alone, and on the built app for what it observes |
 | Derived | `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`, `app/`, `Support/`, `CLEARView.xcodeproj/`, `install.sh`, `specs/*/design.md`, `specs/*/tasks.md`, and the user docs (`README.md`, `docs/`) | Builder or a person | Anything that passes the evidence |
 | Process | `clear/`, `.githooks/`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` | The toolsmith (`clear/roles/toolsmith.md`), or a person | A delta in `clear/deltas/` that the process owner approves with a record (`clear/bin/clear sign`) |
 | Records | the `clear-records` branch | `clear/bin/clear report`, `approve`, `handcheck` and `sign` only; `approve`, `handcheck` and `sign` are a person's, never an agent's, in Terminal or in CLEARView | Never rewritten |
@@ -76,7 +76,12 @@ retire, move. One ticket that changes two specs has a delta file in each, under 
 `CV-<n>` (no tracker). A bug fix is an Add whose regression test cites the new clause and the violated one. A
 change with no delta (a refactor) must pass the existing evidence unchanged. A revert takes its delta with it. New
 third-party dependencies need a delta. A delta whose change users can see says `visible: true`, and the user
-docs change with it (`clear/docs`).
+docs change with it (`clear/docs`). A delta that adds or clarifies clauses has a `Product checks:` line, which
+`clear/deltas` requires once the delta changes: the clauses it expects to be checked on the built product, each as
+`<spec>#<id>` with why no test here can reach it, such as `viewer-window#7.1 (needs app: a second window)`, or
+`none`. It replaces the Hand checks paragraph of earlier deltas: a person checks the NOT RUN clauses the delta adds
+or clarifies, so Gate 1 sees what the change will cost them. A clause the delta adds or clarifies that its report
+leaves NOT RUN, and that the line doesn't name, shows on the Gate 2 task as unplanned (CLEAR 0.5, PROC-16).
 
 ## Tags
 
@@ -93,8 +98,29 @@ docs change with it (`clear/docs`).
 ## Tests
 
 - Evidence uses Swift Testing. Results are PASS, FAIL, NOT RUN (a declared need the runner lacks, with the reason;
-  blocks the release until it passes elsewhere or a named person checks it by hand) and BACKLOG (no evidence yet;
+  blocks the release until it passes elsewhere or is checked on the built product) and BACKLOG (no evidence yet;
   Tier 3 only, and never for Tier 0 or 1).
+- A NOT RUN clause is checked on the built product, on the build that will ship (CLEAR 0.5, PROC-16). A person
+  checks by hand the ones that the release's spec deltas add or clarify: the delta files that the release base
+  doesn't have, the base being the release tag of the highest version among those HEAD holds, other than one on
+  HEAD itself. The auditor observes the rest (`clear/roles/auditor-observe.md`). At Tier 2 the command then draws
+  one observed clause in ten for a person to check by hand, never fewer than three, or all of them when three or
+  fewer were observed: from the observations committed since the base, seeded by the latest commit since then that
+  touches the spec's `observed/` folder, so the auditor can't know the draw before it commits, and every run draws
+  the same. At Tier 3 there is no sample, and at Tier 0 and 1 a person checks every one. `clear/bin/clear todo`
+  lists the person's hand checks and the auditor's observations, and `status` says of each such clause whether a
+  person checked it, the auditor observed it, or it waits, and for whom.
+- An observation is a section of `specs/<spec>/observed/<version>-<build>.md`, whose front matter names the build
+  (`build: 1.4.2 (10)`): `## <clause> pass` or `fail`, the steps taken, what was seen (the text on screen where
+  that settles it), and the SHA-256 of any capture, which is kept outside the repository. It counts once the
+  auditor commits it, on a commit whose project file names that build. The command works its key out at the commit
+  that last changed its heading, by the hand-check rule below, over the files git keeps; no one types a key. It
+  lapses and is carried as a hand check is. `observed/` is in no fingerprint and no key, so writing it makes no
+  report stale.
+- A failed observation blocks the release until the code changes, which lapses it, or a person's passing hand
+  check made after it overrules it; the records keep both. A person's failed check of a clause drawn from the
+  observations voids every observation of that spec held by its seed or an earlier commit: the auditor makes them
+  all again, and a new sample is drawn. `clear/bin/clear handcheck` records the seed of the draw it answers.
 - A hand check belongs to one clause (PROC-10). It lapses when the clause's text changes, when a file tagged
   `clear-implements` with that clause changes, when a file with no tag changes in the spec's units or in the app
   shell, or when the Xcode project's settings change apart from its two version numbers. So tag every source file,
@@ -138,7 +164,7 @@ docs change with it (`clear/docs`).
   worked in, with a tool and model that `clear/models.yaml` approves for it:
   `git -c clear.role=… -c clear.tool=… -c clear.model=… commit`.
 - One role per commit. `.githooks/prepare-commit-msg` writes the Role, Tool, Model and Session trailers from those
-  settings; nobody types them. The builder never commits under `tests/audit/` or `findings/`.
+  settings; nobody types them. The builder never commits under `tests/audit/`, `findings/` or `observed/`.
 - `git worktree add` copies the role settings of the checkout it runs in, so a worktree made from the owner's
   checkout starts as `person`, with no model, and the roles check lets `person` write anything. Before a new
   worktree's first commit, set its own `clear.role`, `clear.tool` and `clear.model`, or give all three with each
@@ -179,12 +205,13 @@ code or the evidence. A failed hand check isn't a run: it stands until a person 
 PROC-12).
 
 `clear/bin/clear todo` lists what remains to be done, worked out as `status` and `check-pr` work it out: the person's
-tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer, backlog), each
-with the `clear/bin/clear` arguments that carry it out. It prints the list and writes it to `clear/todo.json`, which
-isn't committed, for CLEARView's Tasks section. Run it again after a change; the app says when the list may be out of
-date. `clear/bin/clear sign <delta>` records the process owner's approval of a process delta on `clear-records`:
-their git `user.name`, the time, and the hash of the delta and of each file its `files:` line names. It edits no
-file, and a delta carries no `approved_by` line (CLEAR 0.5, PROC-14).
+tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer, observations for
+the auditor, backlog), each with the `clear/bin/clear` arguments that carry it out, where the command carries it out.
+It prints the list and writes it to `clear/todo.json`, which isn't committed, for CLEARView's Tasks section. Run it
+again after a change; the app says when the list may be out of date. `clear/bin/clear sign <delta>` records the
+process owner's approval of a process delta on `clear-records`: their git `user.name`, the time, and the hash of the
+delta and of each file its `files:` line names. It edits no file, and a delta carries no `approved_by` line (CLEAR
+0.5, PROC-14).
 
 CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to
 date, and a task's action once they have confirmed its command. An agent never approves, records a hand check or
@@ -223,7 +250,8 @@ The auditor works in a sandbox made by `clear/bin/clear worktree auditor <spec�
 `clear/environment.md`, the specs and deltas, the contracts and the existing evidence, never the implementation.
 It may compile its tests there against stub implementations that only satisfy the contracts. A coordinating agent
 copies the evidence back, runs it, and returns only the results. The backward check is a fresh auditor session on
-a full, read-only checkout.
+a full, read-only checkout. The observing auditor is a fresh session in a worktree of its own, at the commit whose
+build it drives; it reads the specs and the tests that cite each clause, never the code (PROC-16).
 
 ## Project docs
 

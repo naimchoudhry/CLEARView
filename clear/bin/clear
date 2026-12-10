@@ -17,7 +17,8 @@ Needs only git, Python 3.9's standard library and the Swift toolchain. Run from 
                                       records a person's approval on clear-records; at Tier 2 and 3 one approval
                                       may name several capacities, such as --as spec,product (PROC-11)
   clear handcheck <spec>#<id> --result pass|fail --note TEXT
-                                      records a person's check by hand of a NOT RUN clause on clear-records
+                                      records a person's check by hand of a NOT RUN clause on clear-records, and
+                                      the sample it answers when the clause was drawn from observations (PROC-16)
   clear worktree auditor <spec>... --export DIR
                                       a sandbox for the evidence auditor: specs, contracts, evidence and stubs
   clear check-pr [--base REF] [--own] every check, and a summary. When the change edits this command, the base's
@@ -35,10 +36,16 @@ Needs only git, Python 3.9's standard library and the Swift toolchain. Run from 
                                       running (CLEAR 0.5, PROC-15)
 
 Results per clause: PASS; FAIL; NOT RUN (a test declares a need, `// clear-needs: …`, that this runner lacks; it
-blocks the release until it passes where the need is met, or a person records a hand check); BACKLOG (no evidence
-yet; allowed at Tier 3 only). What the runner provides comes from CLEAR_PROVIDES when it is set, otherwise from
-this Mac: `display` in a logged-in desktop session, `network` when www.apple.com answers. `app` (the running app)
-is never provided: those clauses are checked by hand.
+blocks the release until it passes where the need is met, or it is checked on the built product); BACKLOG (no
+evidence yet; allowed at Tier 3 only). What the runner provides comes from CLEAR_PROVIDES when it is set, otherwise
+from this Mac: `display` in a logged-in desktop session, `network` when www.apple.com answers. `app` (the running
+app) is never provided: those clauses are checked on the built product.
+
+Checks on the built product (CLEAR 0.5, PROC-16): a person checks by hand the NOT RUN clauses that the release's
+spec deltas add or clarify, and the auditor observes the rest, writing what it saw to specs/<spec>/observed/. The
+command keys each observation from the commit that holds it, and at Tier 2 draws one observed clause in ten, at
+least three, for a person to check by hand. A failed observation blocks until the code changes or a person's
+passing check overrules it. At Tier 0 and 1 a person checks every one.
 
 Every run has a time limit: CLEAR_TIME_LIMIT seconds, or two hours for evidence, report, check-pr and selftest and
 ten minutes for the rest. A run stopped by its limit, or by SIGTERM, SIGINT or SIGHUP, ends every process it
@@ -128,6 +135,23 @@ def delta_clauses(text):
     return {k: re.findall(r'"([^"]+)"', v) for k, v in re.findall(r"(\w+):\s*\[([^\]]*)\]", m.group(1))}
 
 
+def delta_adds(text):
+    """The clauses a delta adds or clarifies: those whose check on the built product, where no test can reach them,
+    a person makes for the release (PROC-16)."""
+    named = delta_clauses(text)
+    return sorted(set(named.get("add", [])) | set(named.get("clarify", [])), key=clause_order)
+
+
+PRODUCT_CHECKS = re.compile(r"^Product checks:(.*)$", re.M)
+
+
+def product_checks_line(spec, text):
+    """The clauses of spec that a delta's `Product checks:` line expects a check on the built product to settle, or
+    None when the delta has no such line, as none had before PROC-16."""
+    line = PRODUCT_CHECKS.search(text)
+    return None if not line else {cid for name, cid in REF.findall(line.group(1)) if name == spec}
+
+
 def clauses_in(text):
     """id -> {'text', 'tombstone', 'lines'}; also returns duplicate IDs."""
     result, duplicates, current = {}, [], None
@@ -175,7 +199,10 @@ def load_spec(name):
 
 def package_targets():
     """target name -> (path, dependencies) from units/Package.swift. A vendored product adds "vendor"."""
-    text = (UNITS / "Package.swift").read_text()
+    return targets_of((UNITS / "Package.swift").read_text())
+
+
+def targets_of(text):
     targets = {}
     for m in re.finditer(r'\.(?:target|testTarget)\(name: "(\w+)", dependencies: \[([^\]]*)\], path: "([^"]+)"', text):
         targets[m.group(1)] = (m.group(3), re.findall(r'"([\w-]+)"', m.group(2)))
@@ -237,7 +264,8 @@ def fingerprint_of(paths):
 def fingerprints(spec):
     s = load_spec(spec)
     rel = s["folder"].relative_to(ROOT).as_posix()
-    spec_files = [f for f in files_under(rel) if "/findings/" not in f and not f.endswith(("tasks.md", "design.md"))]
+    spec_files = [f for f in files_under(rel) if "/findings/" not in f and f"/{OBSERVED}/" not in f
+                  and not f.endswith(("tasks.md", "design.md"))]
     contract = [f for c in contract_closure(s["units"]) for f in files_under(f"units/{c}")]
     evidence, units = [], []
     for u in s["units"]:
@@ -307,6 +335,10 @@ def project_settings():
         text = (ROOT / PROJECT_FILE).read_text(errors="replace")
     except OSError:
         text = ""
+    return settings_of(text)
+
+
+def settings_of(text):
     return hashlib.sha1(VERSION_SETTING.sub(r"\1 = ;", text).encode()).hexdigest()[:12]
 
 
@@ -315,11 +347,17 @@ def clause_keys(spec):
     what could serve any clause: the files with no tag in the spec's units and in the app shell, and the project's
     settings. The contract is left out: a contract change counts through the tagged source that uses it."""
     s = load_spec(spec)
-    tagged, untagged, hashes = implemented_in()
+    return keys_of(spec, s["clauses"], s["units"], implemented_in(), project_settings())
+
+
+def keys_of(spec, clauses, units, implemented, settings):
+    """The key of each of a spec's live clauses, from its clauses, its units, implemented_in()'s answer and the
+    project's settings: clause_keys() on the working tree, view_keys() on git's view of a commit (PROC-16)."""
+    tagged, untagged, hashes = implemented
     listing = lambda files: "\n".join(f"{hashes[f]} {f}" for f in sorted(set(files)))
-    shared_key = listing(untagged["app"] + [f for u in s["units"] for f in untagged.get(u, [])]) + project_settings()
+    shared_key = listing(untagged["app"] + [f for u in units for f in untagged.get(u, [])]) + settings
     keys = {}
-    for cid, c in s["clauses"].items():
+    for cid, c in clauses.items():
         if c["tombstone"]:
             continue
         parts = [hashlib.sha1(c["text"].encode()).hexdigest(), listing(tagged.get((spec, cid), ())), shared_key]
@@ -343,6 +381,11 @@ def current_build():
         text = (ROOT / PROJECT_FILE).read_text(errors="replace")
     except OSError:
         return ""
+    return build_of(text)
+
+
+def build_of(text):
+    """The version and build that a project file's text names, such as "1.4.1 (9)", or "" when it names none."""
     found = dict(re.findall(r"(MARKETING_VERSION|CURRENT_PROJECT_VERSION) = ([^;]*);", text))
     if "MARKETING_VERSION" not in found:
         return ""
@@ -386,24 +429,412 @@ def made_on(check):
     return f" in {build}" if build == current_build() else f", carried from {build}"
 
 
-def hand_check_measure(clauses, checks):
-    """The measure of a spec's hand checks (CLEAR 0.4, PROC-11): how many of its clauses wait on a person, and of the
-    checks that stand, the build each was made on and, for one carried from an earlier build, how many of its
-    CARRY_LIMIT releases have passed."""
-    groups = {}
-    for cid in clauses:
-        check = checks.get(cid)
-        if check and check.get("result") == "pass":
-            key = (check.get("build") or "", check.get("releases", 0))
+def product_check_measure(gate):
+    """How a spec's clauses that only a check on the built product settles stand (CLEAR 0.4, PROC-11; CLEAR 0.5,
+    PROC-16): how many; those checked by a person and those observed, each by the build it was made on and, for one
+    carried from an earlier build, how many of its CARRY_LIMIT releases have passed; and those that failed or wait."""
+    def builds(made):
+        groups, now_build, parts = {}, current_build(), []
+        for item in made:
+            key = (item.get("build") or "", item.get("releases", 0))
             groups[key] = groups.get(key, 0) + 1
-    now_build, parts = current_build(), []
-    for (build, releases), n in sorted(groups.items(), key=lambda kv: (-kv[1], kv[0])):
-        if build == now_build:
-            parts.append(f"{n} made on {build}")
-        else:
-            parts.append(f"{n} carried from {build or 'a build not recorded'}, {releases} of {CARRY_LIMIT} "
+        for (build, releases), n in sorted(groups.items(), key=lambda kv: (-kv[1], kv[0])):
+            parts.append(f"{n} made on {build}" if build == now_build else
+                         f"{n} carried from {build or 'a build not recorded'}, {releases} of {CARRY_LIMIT} "
                          f"releases since")
-    return f"hand checks {len(clauses)}" + (f": {'; '.join(parts)}" if parts else "")
+        return "; ".join(parts)
+    person = [g["check"] for g in gate.values() if g["state"] == "person"]
+    observed = [g["observation"] for g in gate.values() if g["state"] == "observed"]
+    failed = sum(g["state"] == "failed" for g in gate.values())
+    waiting = sum(g["state"] == "waiting" for g in gate.values())
+    parts = ([f"by a person {len(person)} ({builds(person)})"] if person else []) + (
+        [f"observed {len(observed)} ({builds(observed)})"] if observed else []) + (
+        [f"failed {failed}"] if failed else []) + ([f"waiting {waiting}"] if waiting else [])
+    return f"product checks {len(gate)}" + (f": {', '.join(parts)}" if parts else "")
+
+
+def release_line(gate):
+    """What status says of the release: ready; or blocked by the clauses whose check failed, and waiting for a person
+    and for the auditor to check the rest on the built product (PROC-16)."""
+    failed = [cid for cid, g in gate.items() if g["state"] == "failed"]
+    person = [cid for cid, g in gate.items() if g["state"] == "waiting" and g["waits"] == "person"]
+    auditor = [cid for cid, g in gate.items() if g["state"] == "waiting" and g["waits"] == "auditor"]
+    parts = ([f"blocked by {', '.join(failed)}"] if failed else []) + (
+        [f"waits for a person: {', '.join(person)}"] if person else []) + (
+        [f"waits for the auditor: {', '.join(auditor)}"] if auditor else [])
+    return "; ".join(parts) or "ready"
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Checks on the built product (CLEAR 0.5, PROC-16): a person checks the NOT RUN clauses the release's deltas add or
+# change, the auditor observes the rest, and at Tier 2 a person checks a sample of the observations. The command
+# keys each observation from the commit that holds it, so no agent types a key
+# ---------------------------------------------------------------------------------------------------------------
+
+OBSERVED = "observed"
+OBSERVATION = re.compile(r"^## (\d+(?:\.\d+)+[a-z]?) (pass|fail)\s*$")
+OBSERVATION_FIELD = re.compile(r"^(Steps|Seen|Captures):\s*(.*)$")
+CAPTURE = re.compile(r"^[0-9a-f]{64}\s+\S")
+SAMPLE_SHARE, SAMPLE_LEAST = 10, 3  # at Tier 2, one observed clause in ten, and never fewer than three
+STATE_WORDS = {"person": "checked by a person", "observed": "observed", "failed": "failed"}
+_memo = {}  # what a run works out once: views, keys, observations, the release base, samples
+
+
+def memo(key, make):
+    if key not in _memo:
+        _memo[key] = make()
+    return _memo[key]
+
+
+def read_or_empty(path):
+    try:
+        return path.read_text(errors="replace")
+    except OSError:
+        return ""
+
+
+def live_clauses(spec):
+    return {cid for cid, c in load_spec(spec)["clauses"].items() if not c["tombstone"]}
+
+
+def state_words(g):
+    if g["state"] != "waiting":
+        return STATE_WORDS[g["state"]]
+    return "waits for " + ("a person" if g["waits"] == "person" else "the auditor")
+
+
+class View:
+    """The files git sees, by path, with the ID of each one's content: at a commit, its tree; with no commit, the
+    working tree's tracked files and the untracked ones git doesn't ignore, as they are now. A hand check's key reads
+    the working tree as it is, ignored files and all (PROC-10). An observation's key can be worked out only from
+    what git keeps, so both its sides are worked out on a View (PROC-16)."""
+
+    def __init__(self, commit=None):
+        self.commit, self.blobs = commit, {}
+        if commit:
+            for row in git("ls-tree", "-r", "-z", commit).split("\0"):
+                meta, _, path = row.partition("\t")
+                if path and meta.split()[1] == "blob":
+                    self.blobs[path] = meta.split()[2]
+        else:
+            paths = sorted({f for f in git("ls-files", "-z", "-co", "--exclude-standard").split("\0")
+                            if f and (ROOT / f).is_file()})
+            ids = git("hash-object", "--stdin-paths", input="\n".join(paths)).split() if paths else []
+            self.blobs = dict(zip(paths, ids))
+
+    def under(self, rel, exclude=()):
+        """files_under(), on this view."""
+        return sorted(f for f in self.blobs if f.startswith(rel + "/") and Path(f).name != ".DS_Store"
+                      and "/.build/" not in f and "/xcuserdata/" not in f
+                      and not any(f.startswith(e) for e in exclude))
+
+    def texts(self, paths):
+        """path -> its text, for each of paths that this view has."""
+        paths = [p for p in paths if p in self.blobs]
+        if not self.commit:
+            return {p: read_or_empty(ROOT / p) for p in paths}
+        data = subprocess.run(["git", "-C", str(ROOT), "cat-file", "--batch"], capture_output=True, check=True,
+                              input="\n".join(self.blobs[p] for p in paths).encode()).stdout
+        found, at = {}, 0
+        for p in paths:
+            end = data.index(b"\n", at)
+            size = int(data[at:end].split()[2])
+            found[p] = data[end + 1:end + 1 + size].decode("utf-8", errors="replace")
+            at = end + 1 + size + 1
+        return found
+
+
+def view_implemented(view):
+    """implemented_in()'s answer, worked out on a View."""
+    under = view.under
+    targets = targets_of(view.texts(["units/Package.swift"]).get("units/Package.swift", ""))
+    units = sorted({f.split("/")[1] for f in view.blobs
+                    if f.startswith("units/") and f.count("/") >= 3 and f.split("/")[2] == "src"})
+    areas = {"app": [f for f in under("app") + under("Support") + under("CLEARView.xcodeproj") if f != PROJECT_FILE]}
+    for unit in units:
+        areas[unit] = under(f"units/{unit}", exclude=(f"units/{unit}/tests/", f"units/{unit}/contract/"))
+        if any(path == f"{unit}/src" and "vendor" in deps for path, deps in targets.values()):
+            areas[unit] += under("vendor")
+    sources = view.texts(sorted({f for files in areas.values() for f in files if Path(f).suffix in SOURCE_EXT}))
+    tagged, untagged = {}, {}
+    for area, files in areas.items():
+        untagged[area] = []
+        for f in files:
+            refs = {ref for kind, value, _ in tags_of(sources.get(f, "")) if kind == "implements"
+                    for ref in REF.findall(value)}
+            for ref in refs:
+                tagged.setdefault(ref, set()).add(f)
+            if not refs:
+                untagged[area].append(f)
+    return tagged, untagged, {f: view.blobs[f] for files in areas.values() for f in files}
+
+
+def view_keys(spec, commit=None):
+    """clause_keys(), worked out on git's view of the files: at a commit, or in the working tree with none. An
+    observation stands while its clause's key in the working tree is still its key at the commit that holds it."""
+    def make():
+        view = memo(("view", commit), lambda: View(commit))
+        implemented = memo(("implemented", commit), lambda: view_implemented(view))
+        req = f"{spec_dirs()[spec].relative_to(ROOT).as_posix()}/requirements.md"
+        texts = view.texts([req, PROJECT_FILE])
+        clauses, _ = clauses_in(texts.get(req, ""))
+        units = front_matter(texts.get(req, "")).get("units") or []
+        return keys_of(spec, clauses, [units] if isinstance(units, str) else units, implemented,
+                       settings_of(texts.get(PROJECT_FILE, "")))
+    return memo(("keys", spec, commit), make)
+
+
+def build_at(commit):
+    """The build that the project file names at a commit."""
+    return memo(("build", commit), lambda: build_of(git("show", f"{commit}:{PROJECT_FILE}", check=False)))
+
+
+def commit_role(commit):
+    """The Role trailer of a commit, which .githooks/prepare-commit-msg writes from the committer's settings."""
+    def make():
+        found = re.search(r"^Role:\s*(\w+)", git("show", "-s", "--format=%B", commit, check=False), re.M)
+        return found.group(1) if found else ""
+    return memo(("role", commit), make)
+
+
+def commit_time(commit):
+    return memo(("time", commit), lambda: int(git("log", "-1", "--format=%ct", commit, check=False).strip() or 0))
+
+
+def is_ancestor(commit, of):
+    return subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", commit, of],
+                          capture_output=True).returncode == 0
+
+
+def epoch(at):
+    try:
+        return datetime.fromisoformat(str(at).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0
+
+
+def blame_of(rel):
+    """line number -> (the commit that last changed the line, that commit's time), or (None, 0) for a line that
+    isn't committed yet."""
+    lines, times, current = {}, {}, None
+    for line in git("blame", "--porcelain", "--", rel, check=False).splitlines():
+        header = re.match(r"^([0-9a-f]{40}) \d+ (\d+)", line)
+        if header:
+            current = (header.group(1), int(header.group(2)))
+        elif line.startswith("committer-time ") and current:
+            times[current[0]] = int(line.split()[1])
+        elif line.startswith("\t") and current:
+            sha, number = current
+            lines[number] = (None, 0) if set(sha) == {"0"} else (sha, times.get(sha, 0))
+    return lines
+
+
+def read_observations(spec):
+    """Every observation in the spec's observed/ folder: one for each `## <clause> pass|fail` heading of a file
+    there, with the build that the file's front matter names, its Steps, what was Seen and its Captures, and the
+    commit that last changed the heading's line, which holds it, with that commit's time."""
+    def add(entry, field, value):
+        value = value.strip()
+        if value and field == "Captures":
+            entry["Captures"].append(value)
+        elif value:
+            entry[field] = f"{entry[field]} {value}".strip()
+
+    def make():
+        folder, found = spec_dirs()[spec] / OBSERVED, []
+        for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+            rel, text = path.relative_to(ROOT).as_posix(), read_or_empty(path)
+            build, blame, entry, field = str(front_matter(text).get("build", "")).strip(), blame_of(rel), None, None
+            for number, line in enumerate(text.splitlines(), 1):
+                heading, named = OBSERVATION.match(line), OBSERVATION_FIELD.match(line)
+                if heading:
+                    commit, at = blame.get(number, (None, 0))
+                    entry, field = {"clause": heading.group(1), "result": heading.group(2), "build": build,
+                                    "file": rel, "line": number, "commit": commit, "time": at, "Steps": "",
+                                    "Seen": "", "Captures": []}, None
+                    found.append(entry)
+                elif entry is None:
+                    continue
+                elif line.startswith("#"):
+                    entry = None
+                elif named:
+                    field = named.group(1)
+                    add(entry, field, named.group(2))
+                elif field and line.strip():
+                    add(entry, field, line)
+                else:
+                    field = None
+        return found
+    return memo(("observations", spec), make)
+
+
+def observation_problem(o, live):
+    """Why an observation doesn't count, or None."""
+    if o["clause"] not in live:
+        return f"{o['clause']} isn't a live clause of the spec"
+    if not o["build"]:
+        return "its file names no build"
+    if not o["commit"]:
+        return "it isn't committed yet"
+    if commit_role(o["commit"]) != "auditor":
+        role = commit_role(o["commit"]) or "no role"
+        return f"{o['commit'][:9]}, which holds it, was committed as {role}, not as the auditor"
+    if build_at(o["commit"]) != o["build"]:
+        return f"it names {o['build']}, and the commit that holds it builds {build_at(o['commit']) or 'nothing'}"
+    if not o["Seen"]:
+        return "it doesn't say what was seen"
+    bad = [c for c in o["Captures"] if not CAPTURE.match(c)]
+    return f"a capture without its SHA-256: {bad[0][:40]}" if bad else None
+
+
+def observation_problems(spec):
+    live = live_clauses(spec)
+    return [f"{o['file']}:{o['line']} ({o['clause']}): {why}" for o in read_observations(spec)
+            for why in [observation_problem(o, live)] if why]
+
+
+def voided_by(spec):
+    """The seeds of the samples that a person's check failed: every observation of the spec that such a seed or an
+    earlier commit holds is void, so the auditor makes them all again, and a new sample is drawn."""
+    def make():
+        found = git("grep", "-l", "-e", '"sample"', RECORDS, "--", f"{spec}/handchecks/", check=False).splitlines()
+        seeds = set()
+        for name in found:
+            try:
+                record = json.loads(git("show", name, check=False))
+            except ValueError:
+                continue
+            if record.get("result") == "fail" and record.get("sample"):
+                seeds.add(record["sample"])
+        return sorted(seeds)
+    return memo(("voided", spec), make)
+
+
+def observed_checks(spec):
+    """clause -> the latest of its observations that stands: committed, on a commit whose project builds the build
+    the observation names; its clause's key at that commit is its key in the working tree now; carried into fewer
+    than CARRY_LIMIT releases since its build, which it gets as `releases`; and voided by no failed sample."""
+    def make():
+        found = read_observations(spec)
+        if not found:
+            return {}
+        live, now_keys, void, standing = live_clauses(spec), view_keys(spec), voided_by(spec), {}
+        for o in sorted(found, key=lambda o: (o["time"], o["file"], o["line"]), reverse=True):  # the latest first
+            if o["clause"] in standing or observation_problem(o, live):
+                continue
+            o["releases"] = releases_since(o["build"], "")
+            if o["releases"] >= CARRY_LIMIT or any(is_ancestor(o["commit"], seed) for seed in void):
+                continue
+            if view_keys(spec, o["commit"]).get(o["clause"]) == now_keys.get(o["clause"]):  # the costly part, last
+                standing[o["clause"]] = o
+        return standing
+    return memo(("observed", spec), make)
+
+
+def release_base():
+    """The release tag that the release being made follows: of the release tags (v*) on commits that HEAD holds,
+    the one of the highest version, leaving out those on HEAD itself, which name the release being made."""
+    def make():
+        held = set(git("tag", "--merged", "HEAD", "--list", "v*", check=False).split())
+        at_head = set(git("tag", "--points-at", "HEAD", "--list", "v*", check=False).split())
+        candidates = [t for t in held - at_head if version_of(t)]
+        return max(candidates, key=version_of) if candidates else None
+    return memo(("base",), make)
+
+
+def release_clauses():
+    """(spec, clause) for each clause that the release's spec deltas add or clarify: the delta files, committed or
+    not, that the release base doesn't have, or every delta file when there is no release tag."""
+    def make():
+        base = release_base()
+        known = set(git("ls-tree", "-r", "--name-only", base, "--", "specs", check=False).splitlines()
+                    if base else [])
+        named = set()
+        for name, folder in spec_dirs().items():
+            for d in sorted((folder / "deltas").glob("*.md")):
+                if d.relative_to(ROOT).as_posix() not in known:
+                    named |= {(name, cid) for cid in delta_adds(read_or_empty(d))}
+        return named
+    return memo(("release clauses",), make)
+
+
+def observation_sample(spec):
+    """(seed, clauses): at Tier 2, the clauses that a person checks by hand from the auditor's observations for this
+    release. Of the clauses whose standing observation passed and was committed since the release base, one in ten
+    is drawn, never fewer than three, or all of them when there are three or fewer. The seed is the latest commit
+    since the base that touches the spec's observed/ folder, so the auditor can't know the draw before the
+    observations are committed, and every run draws the same clauses."""
+    def make():
+        if load_spec(spec)["tier"] != 2:
+            return None, []
+        base = release_base()
+        pool = sorted((cid for cid, o in observed_checks(spec).items()
+                       if o["result"] == "pass" and not (base and is_ancestor(o["commit"], base))), key=clause_order)
+        folder = (spec_dirs()[spec] / OBSERVED).relative_to(ROOT).as_posix()
+        seed = git("log", "-1", "--format=%H", f"{base}..HEAD" if base else "HEAD", "--", folder,
+                   check=False).strip() if pool else ""
+        if not seed:
+            return None, []
+        k = len(pool) if len(pool) <= SAMPLE_LEAST else max(SAMPLE_LEAST, -(-len(pool) // SAMPLE_SHARE))
+        drawn = sorted(pool, key=lambda cid: hashlib.sha256(f"{seed} {spec}#{cid}".encode()).hexdigest())[:k]
+        return seed, sorted(drawn, key=clause_order)
+    return memo(("sample", spec), make)
+
+
+def product_checks(spec, ids):
+    """clause -> how it stands on the built product, for each of ids: its `state`, a `note` for the report, a `why`
+    for a task, whom it `waits` for, its standing hand `check` and `observation`, and the observation file the
+    auditor writes for the build (`path`). The states:
+    - failed: a person's hand check failed; or the auditor's observation failed, until the code changes, which lapses
+      it, or until a person's passing check made after it overrules it. Either blocks the release.
+    - person: a person's passing hand check stands, made after the draw for a clause drawn from the observations.
+    - observed: the auditor's passing observation stands, at Tier 2 or 3, for a clause the release's deltas don't add
+      or change and that wasn't drawn.
+    - waiting: for a person, for a clause the release's deltas add or change, one drawn, or any at Tier 0 or 1; else
+      for the auditor."""
+    s, checks, standing = load_spec(spec), hand_checks(spec), observed_checks(spec)
+    named, (seed, drawn) = release_clauses(), observation_sample(spec)
+    build = current_build()
+    path = (spec_dirs()[spec] / OBSERVED / f"{re.sub(r'[^0-9A-Za-z.]+', '-', build).strip('-') or 'build'}.md")
+    problems, live = {}, live_clauses(spec)
+    for o in read_observations(spec):
+        why = observation_problem(o, live)
+        if why:
+            problems[o["clause"]] = f"Observed in {o['file']}, and it doesn't count: {why}"
+    observed_before = {o["clause"] for o in read_observations(spec)}
+    checked_before = set(git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/", check=False).split())
+    gate = {}
+    for cid in ids:
+        h, o = checks.get(cid), standing.get(cid)
+        g = {"state": "waiting", "waits": "auditor", "check": h, "observation": o, "note": "", "why": "",
+             "path": path.relative_to(ROOT).as_posix()}
+        if h and h["result"] == "fail":
+            g.update(state="failed", note=f"hand check failed ({h['by']}): {h['note']}",
+                     why="The last hand check failed")
+        elif o and o["result"] == "fail" and not (h and epoch(h["at"]) >= o["time"]):
+            g.update(state="failed", note=f"observed failing by the auditor in {o['build']}: {o['Seen']}",
+                     why=f"The auditor saw it fail in {o['build']}: {o['Seen']} Fix the code, or check it by hand to "
+                         f"overrule the observation")
+        elif h and (cid not in drawn or epoch(h["at"]) >= commit_time(seed)):
+            g.update(state="person", note=f"checked by hand by {h['by']} on {h['at'][:10]}{made_on(h)}")
+        elif o and o["result"] == "pass" and cid not in drawn and s["tier"] >= 2 and (spec, cid) not in named:
+            g.update(state="observed", note=f"observed by the auditor{made_on(o)}")
+        elif cid in drawn:
+            g.update(waits="person", note="drawn from the auditor's observations for a person to check",
+                     why=f"Drawn for a person to check from the auditor's observations of this release: {len(drawn)} "
+                         f"of them, seeded by {seed[:9]}")
+        elif s["tier"] <= 1 or (spec, cid) in named:
+            words = (f"at Tier {s['tier']} a person checks every one" if s["tier"] <= 1 else
+                     "the release's deltas add or change it, so a person checks it")
+            g.update(waits="person", note=words, why=words[:1].upper() + words[1:])
+        else:
+            g.update(note="the auditor observes it on the built product",
+                     why=problems.get(cid) or ("Checked before its clause, its tagged files or the app changed, or 5 "
+                                               "releases ago, or voided by a failed sample"
+                                               if cid in observed_before | checked_before else
+                                               "Not checked on the built product yet"))
+        gate[cid] = g
+    return gate
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -416,10 +847,15 @@ def all_clauses():
 
 def tags_in(path):
     try:
-        lines = (ROOT / path).read_text(errors="replace").splitlines()
+        text = (ROOT / path).read_text(errors="replace")
     except OSError:
         return []
-    return [(m.group(1), m.group(2), n) for n, line in enumerate(lines, 1) for m in [TAG.search(line)] if m]
+    return tags_of(text)
+
+
+def tags_of(text):
+    return [(m.group(1), m.group(2), n) for n, line in enumerate(text.splitlines(), 1)
+            for m in [TAG.search(line)] if m]
 
 
 def audit_test_sources(unit):
@@ -718,10 +1154,14 @@ def hand_checks(spec):
 
 
 def by_hand(report):
-    """The clauses of a report that wait on a person: NOT RUN, or PASS as checked by hand, which only a hand check
-    that still stands backs, as a clause's key moves with its text, its tagged files and the app (PROC-9, PROC-10)."""
+    """The clauses of a report that only a check on the built product settles: NOT RUN; PASS as checked by hand or
+    as observed; FAIL as a hand check or an observation failed. How each stands is worked out again from the records
+    and the observations as they are now, as a clause's key moves with its text, its tagged files and the app
+    (PROC-9, PROC-10, PROC-16): product_checks()."""
+    notes = lambda c: str(c.get("notes") or "")
     return [c.get("id") for c in report.get("clauses", []) if c.get("result") == "NOT RUN"
-            or c.get("result") == "PASS" and str(c.get("notes") or "").startswith("checked by hand")]
+            or c.get("result") == "PASS" and notes(c).startswith(("checked by hand", "observed by the auditor"))
+            or c.get("result") == "FAIL" and notes(c).startswith(("hand check failed", "observed failing"))]
 
 
 def evaluate(spec, run, provides):
@@ -729,7 +1169,8 @@ def evaluate(spec, run, provides):
     s = load_spec(spec)
     tests = audit_tests(spec)
     results, durations, built, out, hung = run
-    checks = hand_checks(spec)
+    live_ids = [cid for cid, c in s["clauses"].items() if not c["tombstone"]]
+    gate = {}  # product_checks(), worked out at the first clause that needs it
     rows = []
     for cid, c in sorted(s["clauses"].items(), key=lambda kv: clause_order(kv[0])):
         if c["tombstone"]:
@@ -765,14 +1206,15 @@ def evaluate(spec, run, provides):
             rows.append((cid, "FAIL", len(mine), c["lines"], notes))
         elif "notrun" in kinds:
             reasons = "; ".join(sorted({why for k, why in outcome.values() if k == "notrun"}))
-            check = checks.get(cid)
-            if check and check["result"] == "pass":
-                rows.append((cid, "PASS", len(mine), c["lines"],
-                             f"checked by hand by {check['by']} on {check['at'][:10]}{made_on(check)} ({reasons})"))
-            elif check:
-                rows.append((cid, "FAIL", len(mine), c["lines"], f"hand check failed ({check['by']}): {check['note']}"))
+            gate = gate or product_checks(spec, live_ids)
+            g = gate[cid]
+            if g["state"] in ("person", "observed"):
+                rows.append((cid, "PASS", len(mine), c["lines"], f"{g['note']} ({reasons})"))
+            elif g["state"] == "failed":
+                rows.append((cid, "FAIL", len(mine), c["lines"], g["note"]))
             else:
-                rows.append((cid, "NOT RUN", len(mine), c["lines"], reasons))
+                who = "a person" if g["waits"] == "person" else "the auditor"
+                rows.append((cid, "NOT RUN", len(mine), c["lines"], f"{reasons}; waits for {who}: {g['note']}"))
         elif live == 0:
             rows.append((cid, "BACKLOG", len(mine), c["lines"], "every test is disabled"))
         else:
@@ -793,10 +1235,16 @@ def verdict_of(rows, tier):
 
 
 def release_of(rows):
-    not_run = [r[0] for r in rows if r[1] == "NOT RUN"]
+    """What the release waits for: nothing, or the NOT RUN clauses, each to pass where its needs are met or to be
+    checked on the built product, by a person or by the auditor (PROC-16)."""
+    not_run = [r for r in rows if r[1] == "NOT RUN"]
     if not not_run:
         return "ready"
-    return f"blocked until {', '.join(not_run)} pass where their needs are met, or a person checks them by hand"
+    person = [r[0] for r in not_run if "; waits for a person:" in r[4]]
+    auditor = [r[0] for r in not_run if r[0] not in person]
+    parts = ([f"a person checks {', '.join(person)}"] if person else []) + (
+        [f"the auditor observes {', '.join(auditor)}"] if auditor else [])
+    return f"blocked until {' and '.join(parts)} on the built product, or they pass where their needs are met"
 
 
 def print_rows(spec, tier, seed, provides, rows):
@@ -854,10 +1302,10 @@ def report_key(fp):
 
 
 def failed_tests(report):
-    """The clauses whose tests failed in a report's run. A failed hand check isn't a run: it stands until a person
-    records a passing one (PROC-10)."""
+    """The clauses whose tests failed in a report's run. A failed hand check or observation isn't a run: it stands
+    until the code changes or a person records a passing check (PROC-10, PROC-16)."""
     return [c.get("id") for c in report.get("clauses", []) if c.get("result") == "FAIL"
-            and not str(c.get("notes") or "").startswith("hand check failed")]
+            and not str(c.get("notes") or "").startswith(("hand check failed", "observed failing"))]
 
 
 def judged(spec, fp=None):
@@ -914,11 +1362,15 @@ def cmd_status(a):
         line += (f"  changed: {', '.join(changed)}" if changed else "") + (f"  {note}" if note else "")
         not_run = by_hand(report)
         if state != "STALE" and not_run:
-            checked = hand_checks(spec)
-            waiting = [cid for cid in not_run if checked.get(cid, {}).get("result") != "pass"]
-            line += f"  release: {'ready' if not waiting else 'waits for ' + ', '.join(waiting)}"
-            line += f"  {hand_check_measure(not_run, checked)}"
+            gate = product_checks(spec, not_run)
+            line += f"  release: {release_line(gate)}  {product_check_measure(gate)}"
         print(line)
+        if a.spec and state != "STALE" and not_run:
+            for cid in not_run:
+                g = gate[cid]
+                print(f"  {cid:8} {state_words(g)}: {g['note']}")
+            for problem in observation_problems(spec):
+                print(f"  not counted: {problem}")
 
 
 def check_ids(base):
@@ -1123,9 +1575,15 @@ def cmd_handcheck(a):
     record = {"spec": spec, "clause": cid, "result": a.result, "by": by, "at": now(), "note": a.note, "key": key,
               "build": current_build(), "files": sorted(implemented_in()[0].get((spec, cid), ())),
               "head": git("rev-parse", "HEAD", check=False).strip()}
+    seed, drawn = observation_sample(spec)
+    if cid in drawn:  # a check of a clause drawn from the auditor's observations, which a failure voids (PROC-16)
+        record["sample"] = seed
     path = f"{spec}/handchecks/{cid}/{key}-{record['at'].replace(':', '')}.json"
     commit = write_record(path, json.dumps(record, indent=2) + "\n", f"Hand check {spec}#{cid}: {a.result}, by {by}")
     print(f"Written   {RECORDS}:{path} ({commit[:9]})")
+    if "sample" in record and a.result == "fail":
+        print(f"{a.clause} was drawn from the auditor's observations of {spec} (seed {seed[:9]}), so they don't "
+              f"count any more: the auditor makes them all again, and a new sample is drawn (PROC-16).")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1151,8 +1609,9 @@ def todo_inputs(base):
               PROCESS_BASELINE]
     paths = [p for p in paths if (ROOT / p).exists()]
     files = sorted({f for p in paths for f in ([p] if (ROOT / p).is_file() else files_under(p))})
+    branch = git("symbolic-ref", "--short", "-q", "HEAD", check=False).strip()  # observations count once committed
     refs = {name: git("rev-parse", "--verify", "-q", f"refs/heads/{name}", check=False).strip() or None
-            for name in (base, RECORDS)}
+            for name in dict.fromkeys([base, RECORDS] + ([branch] if branch else []))}
     return {"paths": paths, "fingerprint": fingerprint_of(files), "refs": refs}
 
 
@@ -1188,7 +1647,7 @@ def todo_tasks(base):
         verdict = report.get("verdict", "?") if report else ""
         state[name] = (load_spec(name), fp, report, moved, verdict, judgement == "CURRENT", note)
 
-    gate1, gate2, checks, process, reports, findings, backlog = [], [], [], [], [], [], []
+    gate1, gate2, checks, process, reports, findings, observe, backlog = [], [], [], [], [], [], [], []
     for (spec, ticket), delta in sorted(deltas.items()):
         s, fp, report, moved, verdict, current, _ = state[spec]
         given = approvals_for(spec, ticket)
@@ -1209,6 +1668,12 @@ def todo_tasks(base):
             mine = [g for g in given if g.get("gate") == 2 and "evidence" in capacities(g)]
             if not any(g.get("evidence") == fp["evidence"] for g in mine):
                 why = "The evidence changed since the Gate 2 approval" if mine else "No Gate 2 approval"
+                text = (ROOT / delta).read_text(errors="replace")
+                planned, product = product_checks_line(spec, text), set(by_hand(report))
+                unplanned = [cid for cid in delta_adds(text) if cid in product and cid not in (planned or ())]
+                if planned is not None and unplanned:
+                    why += (f"; unplanned product checks: {', '.join(unplanned)}, which the delta's Product checks "
+                            f"line doesn't name")
                 gate2.append(todo_task("person", "gate2", f"gate2 {ticket} {spec}", f"Gate 2 for {ticket} ({spec})",
                                        f"{ticket} ({spec})", why, spec=spec, ticket=ticket,
                                        command=f"clear/bin/clear approve {ticket} --spec {spec} --as evidence --gate 2",
@@ -1219,16 +1684,18 @@ def todo_tasks(base):
         s, fp, report, moved, verdict, current, note = state[spec]
         live = {cid for cid, c in s["clauses"].items() if not c["tombstone"]}
         if current:
-            checked = hand_checks(spec)
-            for cid in by_hand(report):
-                if checked.get(cid, {}).get("result") == "pass":
+            product = by_hand(report)
+            gate = product_checks(spec, product)
+            for cid in product:
+                g = gate[cid]
+                if g["state"] in ("person", "observed"):
                     continue
-                if cid in checked:
-                    why = "The last hand check failed"
-                elif git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/", check=False).strip():
-                    why = "Checked before its clause, its tagged files or the app changed, or 5 releases ago"
-                else:
-                    why = "Not checked by hand yet"
+                if g["state"] == "waiting" and g["waits"] == "auditor":
+                    observe.append(todo_task("agent", "observe", f"observe {spec}#{cid}",
+                                             f"Observation of {spec}#{cid}", f"{spec}#{cid}", g["why"], spec=spec,
+                                             clause=cid, path=g["path"]))
+                    continue
+                why = g["why"]
                 checks.append(todo_task("person", "handcheck", f"handcheck {spec}#{cid}", f"Hand check of {spec}#{cid}",
                                         f"{spec}#{cid}", why, spec=spec, clause=cid,
                                         command=f'clear/bin/clear handcheck {spec}#{cid} --result pass '
@@ -1277,7 +1744,7 @@ def todo_tasks(base):
             continue
         findings.append(todo_task("agent", "findings", f"findings {c}", f"Answer {spec}'s findings for {name}",
                                   f"{spec}, {name}", "Not answered in a delta", spec=spec, ticket=name, path=c))
-    return gate1 + gate2 + checks + process + reports + findings + backlog
+    return gate1 + gate2 + checks + process + reports + findings + observe + backlog
 
 
 def cmd_todo(a):
@@ -1405,7 +1872,7 @@ def cmd_worktree(a):
 # ---------------------------------------------------------------------------------------------------------------
 
 ROLE_PATHS = {
-    "auditor": (r"^units/[^/]+/tests/audit/", r"^specs/.+/findings/"),
+    "auditor": (r"^units/[^/]+/tests/audit/", r"^specs/.+/findings/", r"^specs/.+/observed/"),
     "drafter": (r"^specs/.+/requirements\.md$", r"^specs/.+/deltas/", r"^units/[^/]+/contract/",
                 r"^clear/sandbox/stubs/"),
     "builder": (r"^units/[^/]+/src/", r"^units/[^/]+/tests/unit/", r"^app/", r"^specs/.+/(design|tasks)\.md$",
@@ -1528,6 +1995,11 @@ def check_deltas(changed):
                     named.add(cid)
                     if cid not in s["clauses"]:
                         problems.append(f"{d.relative_to(ROOT)}: names clause {cid}, which {name} doesn't have")
+            if d.relative_to(ROOT).as_posix() in changed and delta_adds(text) and \
+                    product_checks_line(name, text) is None:
+                problems.append(f"{d.relative_to(ROOT)}: no Product checks line: name the clauses it expects to be "
+                                f"checked on the built product, each with why no test can reach it, or say none "
+                                f"(PROC-16)")
         for cid in sorted(set(s["clauses"]) - named, key=clause_order):
             problems.append(f"{name}: clause {cid} isn't named by any delta")
     return problems
@@ -1692,7 +2164,8 @@ def cmd_check_pr(a):
               "clear/interface": check_interface(ROOT / "clear/bin/clear")}
     touched = sorted({c.split("/")[1] for c in changed if c.startswith("units/") and c.count("/") > 1})
     specs = sorted(n for n, folder in spec_dirs().items() if set(load_spec(n)["units"]) & set(touched)
-                   or any(c.startswith(folder.relative_to(ROOT).as_posix() + "/") for c in changed)
+                   or any(c.startswith(folder.relative_to(ROOT).as_posix() + "/") and f"/{OBSERVED}/" not in c
+                          for c in changed)
                    or any(c.startswith("vendor/") for c in changed) and any(unit_uses_vendor(u) for u in load_spec(n)["units"]))
     seed = random.getrandbits(48)
     provides = runner_provides()
@@ -1942,21 +2415,22 @@ class Lab:
             return status, sink.read(), peak, stopped_on, len(seen), left
 
 
-def selftest_spec_delta(lab, ticket, visible):
+def selftest_spec_delta(lab, ticket, visible, product=True):
     return (f"---\nkind: add\nclauses: {{ add: [\"{lab.new}\"] }}\nticket: {ticket}\ntier: {lab.tier}\n"
-            f"emergency: false\nvisible: {'true' if visible else 'false'}\n---\n{SELFTEST_WHY}\n")
+            f"emergency: false\nvisible: {'true' if visible else 'false'}\n---\n{SELFTEST_WHY}\n"
+            + ("\nProduct checks: none.\n" if product else ""))
 
 
 def selftest_process_delta(ticket, files):
     return f"---\nkind: process\nticket: {ticket}\nfiles: [{', '.join(files)}]\n---\n{SELFTEST_WHY}\n"
 
 
-def selftest_clause(lab, ticket=None, visible=False):
+def selftest_clause(lab, ticket=None, visible=False, product=True):
     """A new clause in the selftest's spec, with a delta that adds it when a ticket is given."""
     lab.edit(f"{lab.spec_dir}/requirements.md", append=f"\n- [{lab.new}] THE selftest SHALL make a change no one "
                                                        f"keeps.\n")
     if ticket:
-        lab.edit(f"{lab.spec_dir}/deltas/{ticket}-add.md", text=selftest_spec_delta(lab, ticket, visible))
+        lab.edit(f"{lab.spec_dir}/deltas/{ticket}-add.md", text=selftest_spec_delta(lab, ticket, visible, product))
 
 
 def selftest_good_change(lab):
@@ -1987,6 +2461,10 @@ def selftest_bad_changes(lab):
         selftest_clause(lab)
         lab.commit("drafter", "SELFTEST-3: a clause with no delta, in a clone")
 
+    def delta_without_product_checks(lab):
+        selftest_clause(lab, "SELFTEST-16", product=False)
+        lab.commit("drafter", "SELFTEST-16: a delta with no Product checks line, in a clone")
+
     def tag_citing_nothing(lab):
         lab.edit("app/SelftestBad.swift", text=f"// clear-implements: {SELFTEST_SPEC}#{lab.new}\n")
         lab.commit("builder", "SELFTEST-4: a tag citing no clause, in a clone")
@@ -1994,6 +2472,11 @@ def selftest_bad_changes(lab):
     def auditor_writes_app(lab):
         lab.edit("app/SelftestAuditor.swift", text=f"// clear-implements: {SELFTEST_SPEC}#{lab.first}\n")
         lab.commit("auditor", "SELFTEST-5: the auditor writing app code, in a clone")
+
+    def builder_observes(lab):
+        lab.edit(f"{lab.spec_dir}/{OBSERVED}/selftest.md", text=f"---\nbuild: selftest\n---\n## {lab.first} pass\n"
+                                                              f"Seen: a line clear selftest writes in a clone.\n")
+        lab.commit("builder", "SELFTEST-11: the builder writing an observation, in a clone")
 
     def person_names_model(lab):
         lab.edit("README.md", append="\nA line from clear selftest, in a clone.\n")
@@ -2034,8 +2517,10 @@ def selftest_bad_changes(lab):
     return [
         ("clear/ids", "a clause ID used twice", clause_twice),
         ("clear/deltas", "a clause with no delta", clause_without_delta),
+        ("clear/deltas", "a delta with no Product checks line", delta_without_product_checks),
         ("clear/tags", "an app file citing a clause the spec doesn't have", tag_citing_nothing),
         ("clear/roles", "the auditor writing app code", auditor_writes_app),
+        ("clear/roles", "the builder writing an observation", builder_observes),
         ("clear/provenance", "a person's commit naming a model", person_names_model),
         ("clear/docs", "a visible delta with no README change", visible_without_readme),
         ("clear/hygiene", "a conflict marker in README.md", conflict_marker),
@@ -2123,6 +2608,54 @@ def selftest_steps(lab):
                          + " here, approve, sign and check-pr in the other steps, and selftest is this run"
                          if not bad else " · ".join(bad))
 
+    def observed(lab):
+        """A clause of the spec checked on the built product, followed through an observation the builder commits,
+        which doesn't count, one the auditor commits, a failed one, a person's check that overrules it, and a change
+        to an app file tagged with the clause, which lapses both (PROC-16)."""
+        lab.start("observed")
+
+        def stands(cid):
+            out = lab.must("status", spec)
+            line = next((l for l in out.splitlines() if l.startswith(f"  {cid} ")), "")
+            return line[2 + len(cid):].split(":", 1)[0].strip() if line else "not listed"
+
+        product = re.findall(r"^  (\d+(?:\.\d+)+[a-z]?) ", lab.must("status", spec), re.M)
+        tagged = {}
+        for f in sorted((lab.path / "app").rglob("*.swift")):
+            for kind, value, _ in tags_of(f.read_text(errors="replace")):
+                for ref in REF.findall(value) if kind == "implements" else []:
+                    tagged.setdefault(ref, f.relative_to(lab.path).as_posix())
+        cid = next((c for c in product if (spec, c) in tagged), None)
+        if not cid:
+            return False, f"no clause of {spec} checked on the built product has an app file tagged with it"
+        rel, build = tagged[(spec, cid)], build_of((lab.path / PROJECT_FILE).read_text(errors="replace"))
+        observation = f"{lab.spec_dir}/{OBSERVED}/{re.sub(r'[^0-9A-Za-z.]+', '-', build).strip('-')}.md"
+        lab.edit(rel, append="\n// A line clear selftest adds in a clone.\n")
+        lab.commit("builder", "SELFTEST-12: a change to an app file, in a clone")
+        got = [stands(cid)]
+        entry = (f"## {cid} pass\nSteps: none; clear selftest writes this in a clone.\n"
+                 f"Seen: nothing, as no one looked.\n")
+        lab.edit(observation, text=f"---\nbuild: {build}\n---\n{entry}")
+        lab.commit("builder", "SELFTEST-13: an observation the builder wrote, in a clone")
+        got.append(stands(cid))
+        lab.edit(observation, append=f"\n{entry}")
+        lab.commit("auditor", "SELFTEST-13: an observation, in a clone")
+        got.append(stands(cid))
+        lab.edit(observation, append=f"\n## {cid} fail\nSeen: a failure clear selftest makes up, in a clone.\n")
+        lab.commit("auditor", "SELFTEST-14: a failed observation, in a clone")
+        got.append(stands(cid))
+        lab.must("handcheck", f"{spec}#{cid}", "--result", "pass", "--note", "clear selftest, in a clone")
+        got.append(stands(cid))
+        lab.edit(rel, append="// Another line clear selftest adds in a clone.\n")
+        lab.commit("builder", "SELFTEST-15: another change to the app file, in a clone")
+        got.append(stands(cid))
+        want = ["waits for the auditor", "waits for the auditor", "observed", "failed", "checked by a person",
+                "waits for the auditor"]
+        return got == want, (f"{spec}#{cid}, tagged in {rel}: changed, {got[0]}; the builder's observation, "
+                             f"{got[1]}; the auditor's pass, {got[2]}; its fail, {got[3]}; a person's pass, "
+                             f"{got[4]}; the file changed again, {got[5]}"
+                             + ("" if got == want else f" (wanted: {', '.join(want)})"))
+
     def bad(check, what, make, number):
         def step(lab):
             found, out = selftest_judge(lab, f"bad-{number}", make)
@@ -2167,14 +2700,15 @@ def selftest_steps(lab):
              ("runs", runs)]
             + [(check, bad(check, what, make, n))
                for n, (check, what, make) in enumerate(selftest_bad_changes(lab), 1)]
-            + [("copy of itself", copy), ("stopped testing", stopped)])
+            + [("observed", observed), ("copy of itself", copy), ("stopped testing", stopped)])
 
 
 def cmd_selftest(a):
     """Shows, in a clone of the repository, that this command does what CLEAR 0.5 asks of it (PROC-15): its
-    interface; each check passing a good change and rejecting a bad one; each subcommand it lists running; and a
-    run past its time limit, a run stopped while it builds and one stopped while the test runner's helpers run, and
-    check-pr against a copy of itself each leaving nothing running. Its changes, approvals and signatures stay in
+    interface; each check passing a good change and rejecting a bad one; each subcommand it lists running; a clause
+    checked on the built product standing as observed, failed, checked by a person and lapsed as it should (PROC-16);
+    and a run past its time limit, a run stopped while it builds and one stopped while the test runner's helpers run,
+    and check-pr against a copy of itself each leaving nothing running. Its changes, approvals and signatures stay in
     the clone."""
     started, me, failed = time.monotonic(), Path(__file__).resolve(), []
 
