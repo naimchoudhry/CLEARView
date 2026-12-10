@@ -1647,6 +1647,12 @@ def todo_action(action, args, note=None):
     return {"action": action, "args": args, **({} if note is None else {"note": note})}
 
 
+def and_words(items):
+    """"a", "a and b", "a, b and c"."""
+    items = [str(i) for i in items]
+    return ", ".join(items[:-1]) + " and " + items[-1] if len(items) > 1 else "".join(items)
+
+
 def todo_tasks(base):
     """The person's tasks, then an agent's, as PROC-9 lists them."""
     changed = change_files(base)
@@ -1662,11 +1668,11 @@ def todo_tasks(base):
         fp = fingerprints(name)
         judgement, report, moved, note = judged(name, fp)
         verdict = report.get("verdict", "?") if report else ""
-        state[name] = (load_spec(name), fp, report, moved, verdict, judgement == "CURRENT", note)
+        state[name] = (load_spec(name), fp, report, moved, verdict, judgement, note)
 
     gate1, gate2, checks, process, reports, findings, observe, backlog = [], [], [], [], [], [], [], []
     for (spec, ticket), delta in sorted(deltas.items()):
-        s, fp, report, moved, verdict, current, _ = state[spec]
+        s, fp, report, moved, verdict, judgement, _ = state[spec]
         given = approvals_for(spec, ticket)
         intent = f"{fp['spec']}-{fp['contract']}"
         for role in GATE1_ROLES[s["tier"]]:
@@ -1681,7 +1687,7 @@ def todo_tasks(base):
                                    path=delta, command=f"clear/bin/clear approve {ticket} --spec {spec} --as {role} --gate 1",
                                    actions=[todo_action("approve", ["approve", ticket, "--spec", spec, "--as", role,
                                                                     "--gate", "1"])]))
-        if s["tier"] <= 2 and current:
+        if s["tier"] <= 2 and judgement == "CURRENT":
             mine = [g for g in given if g.get("gate") == 2 and "evidence" in capacities(g)]
             if not any(g.get("evidence") == fp["evidence"] for g in mine):
                 why = "The evidence changed since the Gate 2 approval" if mine else "No Gate 2 approval"
@@ -1698,9 +1704,13 @@ def todo_tasks(base):
                                                                         "evidence", "--gate", "2"])]))
 
     for spec in sorted(specs):
-        s, fp, report, moved, verdict, current, note = state[spec]
+        s, fp, report, moved, verdict, judgement, note = state[spec]
         live = {cid for cid, c in s["clauses"].items() if not c["tombstone"]}
-        if current:
+        # Blocked by its checks on the built product or by clauses without evidence, and not by a failed test: its
+        # checks are listed as a current spec's are, so that a person sees the one that overrules a failed
+        # observation (PROC-19).
+        held = judgement == "BLOCKED" and not note
+        if judgement == "CURRENT" or held:
             product = by_hand(report)
             gate = product_checks(spec, product)
             for cid in product:
@@ -1722,10 +1732,26 @@ def todo_tasks(base):
                                                                       "--note"], "Checked by hand in the running app"),
                                                  todo_action("fail", ["handcheck", f"{spec}#{cid}", "--result", "fail",
                                                                       "--note"], "")]))
-        else:
+        if held:
+            # A new report would be blocked too while one of those checks fails, or while a clause it needs at Tier 0
+            # to 2 has no evidence; once neither holds, it is run again (PROC-19).
+            still = [cid for cid in product if gate[cid]["state"] == "failed"]
+            lacking = [c.get("id") for c in report.get("clauses", []) if c.get("result") == "BACKLOG"] \
+                if s["tier"] <= 2 else []
+            rerun, blocks, one = not still and not lacking, [], len(still) == 1
+            if still:
+                blocks.append(f"{and_words(still)} {'fails' if one else 'fail'} on the built product until the code "
+                              f"changes or a person's passing hand check overrules {'it' if one else 'them'}")
+            if lacking:
+                blocks.append(f"{and_words(lacking)} {'has' if len(lacking) == 1 else 'have'} no evidence")
+            why = (f"Its report says {verdict}, and none of those clauses fails on the built product now, so a new "
+                   f"report wouldn't be blocked" if rerun else
+                   f"Its report says {verdict}, and a new one would be blocked too: {'; '.join(blocks)}")
+        elif judgement != "CURRENT":
             why = ("No report yet" if not report else f"Changed since its report: {', '.join(moved)}" if moved
                    else note[:1].upper() + note[1:] if note else f"Its report says {verdict}")
             rerun = not note  # a run that failed a test can't be cleared by running again (PROC-12)
+        if judgement != "CURRENT":
             reports.append(todo_task("agent", "report", f"report {spec}", f"A report for {spec}", spec, why, spec=spec,
                                      command=f"clear/bin/clear report {spec}" if rerun else None,
                                      actions=[todo_action("run", ["report", spec])] if rerun else None))
@@ -2629,8 +2655,18 @@ def selftest_steps(lab):
     def observed(lab):
         """A clause of the spec checked on the built product, followed through an observation the builder commits,
         which doesn't count, one the auditor commits, a failed one, a person's check that overrules it, and a change
-        to an app file tagged with the clause, which lapses both (PROC-16)."""
+        to an app file tagged with the clause, which lapses both (PROC-16); and, with a report that the failed
+        observation blocks, what `todo` lists before and after the person's check (PROC-19)."""
         lab.start("observed")
+
+        def listed(cid):
+            """(whether todo lists the clause's hand check, whether it offers to run the spec's report)"""
+            lab.must("todo")
+            tasks = json.loads((lab.path / TODO_FILE).read_text()).get("tasks", [])
+            mine = [t for t in tasks if t.get("spec") == spec]
+            return (any(t.get("kind") == "handcheck" and t.get("clause") == cid for t in mine),
+                    any(t.get("kind") == "report" and any(a.get("action") == "run" for a in t.get("actions") or [])
+                        for t in mine))
 
         def stands(cid):
             out = lab.must("status", spec)
@@ -2662,17 +2698,27 @@ def selftest_steps(lab):
         lab.edit(observation, append=f"\n## {cid} fail\nSeen: a failure clear selftest makes up, in a clone.\n")
         lab.commit("auditor", "SELFTEST-14: a failed observation, in a clone")
         got.append(stands(cid))
+        reported, _ = lab.clear("report", spec)
+        verdict = re.search(r"verdict (.+?)(?:  |$)", lab.must("status", spec).splitlines()[0])
+        verdict = verdict.group(1) if verdict else f"no verdict (status {reported})"
+        blocked = listed(cid)
         lab.must("handcheck", f"{spec}#{cid}", "--result", "pass", "--note", "clear selftest, in a clone")
         got.append(stands(cid))
+        overruled = listed(cid)
         lab.edit(rel, append="// Another line clear selftest adds in a clone.\n")
         lab.commit("builder", "SELFTEST-15: another change to the app file, in a clone")
         got.append(stands(cid))
         want = ["waits for the auditor", "waits for the auditor", "observed", "failed", "checked by a person",
                 "waits for the auditor"]
-        return got == want, (f"{spec}#{cid}, tagged in {rel}: changed, {got[0]}; the builder's observation, "
-                             f"{got[1]}; the auditor's pass, {got[2]}; its fail, {got[3]}; a person's pass, "
-                             f"{got[4]}; the file changed again, {got[5]}"
-                             + ("" if got == want else f" (wanted: {', '.join(want)})"))
+        said = lambda c, r: f"{'its hand check' if c else 'no hand check'} and {'a run' if r else 'no run'}"
+        lists = blocked == (True, False) and overruled == (False, True) and verdict == f"BLOCKED by {cid}"
+        return got == want and lists, (
+            f"{spec}#{cid}, tagged in {rel}: changed, {got[0]}; the builder's observation, {got[1]}; the auditor's "
+            f"pass, {got[2]}; its fail, {got[3]}, and a report {verdict}, with todo listing {said(*blocked)}; a "
+            f"person's pass, {got[4]}, with {said(*overruled)}; the file changed again, {got[5]}"
+            + ("" if got == want else f" (wanted: {', '.join(want)})")
+            + ("" if lists else f" (wanted: a report BLOCKED by {cid}, its hand check and no run, then no hand "
+                                f"check and a run)"))
 
     def bad(check, what, make, number):
         def step(lab):

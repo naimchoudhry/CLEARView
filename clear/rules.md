@@ -230,10 +230,13 @@ PROC-12).
 tasks (approvals, hand checks, process deltas to sign) and an agent's (reports, findings to answer, observations for
 the auditor, backlog), each with the `clear/bin/clear` arguments that carry it out, where the command carries it out.
 It prints the list and writes it to `clear/todo.json`, which isn't committed, for CLEARView's Tasks section. Run it
-again after a change; the app says when the list may be out of date. `clear/bin/clear sign <delta>` records the
-process owner's approval of a process delta on `clear-records`: their git `user.name`, the time, and the hash of the
-delta and of each file its `files:` line names. It edits no file, and a delta carries no `approved_by` line (CLEAR
-0.5, PROC-14).
+again after a change; the app says when the list may be out of date. A spec's hand checks and observations are listed
+while its report is current, and also while the report is blocked not by a failed test but by checks on the built
+product or by clauses without evidence, so that a person sees the hand check that overrules a failed observation.
+Such a report is offered to run again only once a new one wouldn't be blocked (PROC-19).
+`clear/bin/clear sign <delta>` records the process owner's approval of a process delta on `clear-records`: their git
+`user.name`, the time, and the hash of the delta and of each file its `files:` line names. It edits no file, and a
+delta carries no `approved_by` line (CLEAR 0.5, PROC-14).
 
 CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to
 date, and a task's action once they have confirmed its command. An agent never approves, records a hand check or
