@@ -379,7 +379,7 @@ processes inherit its sandbox, in which `git`, `python3` and `swift` refuse to s
 
 ### Built under CLEAR
 
-CLEARView follows CLEAR 0.4 (`clear/rules.md`). Each feature has a spec of numbered clauses
+CLEARView follows CLEAR 0.5 (`clear/rules.md`). Each feature has a spec of numbered clauses
 (`specs/<feature>/requirements.md`, changed only through deltas in `specs/<feature>/deltas/`) and a unit in the
 `units/` Swift package with a narrow contract, an implementation, and audit tests written by an independent auditor
 from the spec and contract alone. `app/` only wires the units together. `clear/bin/clear` runs the checks and the
@@ -387,7 +387,7 @@ evidence, reports each spec's verdict, and lists what remains to be done (`clear
 
 ```
 app/                         App entry, window, menus and wiring (no feature logic)
-specs/                       One spec per feature: requirements.md (clauses), deltas/, findings/
+specs/                       One spec per feature: requirements.md (clauses), deltas/, findings/, observed/
 ├── project-files/           Which files a folder lists, in what order, the project's name, reading, watching and searching files
 ├── markdown-view/           Rendering a document: its look, zoom, images, links and finding text
 ├── viewer-window/           The windows: opening, the sidebar, tabs, the title, both searches, live updates and editing
@@ -419,5 +419,8 @@ clear/bin/clear status
 clear/bin/clear evidence
 ```
 
-The evidence can't run clauses that need the running app. A person checks those by hand before a release, from the
-list in [docs/hand-checks.md](docs/hand-checks.md).
+The evidence can't run clauses that need the running app, so they are checked on the installed app before a release.
+A person checks by hand the ones that the release's changes add or clarify, from the list in
+[docs/hand-checks.md](docs/hand-checks.md). The auditor observes the others and writes down what it did and saw, in
+`specs/<feature>/observed/`, and in the Tier 2 specs a person also checks a sample of what it observed.
+`clear/bin/clear todo` lists both, and `clear/bin/clear status <spec>` says which is which.

@@ -25,6 +25,15 @@ Since CLEAR 0.4 (PROC-10 and PROC-11), a check belongs to its clause, and a new 
 stale: one that hasn't lapsed is carried into the next release, for 5 releases at most. `clear/bin/clear todo` and
 CLEARView's Tasks section list the checks to do again, and `clear/bin/clear status` counts each spec's.
 
+Since CLEAR 0.5 (PROC-16), a person checks by hand only the clauses that a release's spec deltas add or clarify, and,
+in the Tier 2 specs (evidence, project-files, viewer-window and web-content-safety), one in ten of the clauses the
+auditor observed, three at least, which `clear/bin/clear` draws once the observations are committed. The auditor
+observes the rest in the installed app, and writes down what it did and saw in `specs/<spec>/observed/`. If a drawn
+clause fails your check, that spec's observations no longer count, and the auditor makes them all again.
+`clear/bin/clear todo` lists your checks and the auditor's, and `clear/bin/clear status <spec>` says of each clause
+whether a person checked it, the auditor observed it, or it waits. The list below is 1.4.2's, from before that
+change; the next release's lists only your share.
+
 CV-15 (1.4.2) stops a regular-expression project search that keeps matching one line for 5 seconds, as some
 expressions can for ever: the sidebar says "Search took too long" in red (viewer-window#12.13, project-files#8.10),
 and a newer search stops an older one at once, even in the middle of a line (project-files#8.11). Version History
