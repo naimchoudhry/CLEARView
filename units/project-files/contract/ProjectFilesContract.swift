@@ -168,8 +168,11 @@ nonisolated public struct ProjectSearchFileResult: Hashable, Sendable, Identifia
 nonisolated public enum ProjectSearchError: Error, Hashable, Sendable {
     /// Regular Expression is on and the text isn't a valid ICU regular expression (project-files#8.4).
     case invalidPattern
-    /// The searching task was cancelled (project-files#8.8).
+    /// The searching task was cancelled (project-files#8.8), also while a line was being matched (#8.11).
     case cancelled
+    /// Regular Expression is on and matching one line went on for 5 seconds without finishing, so the search was
+    /// stopped (project-files#8.10).
+    case tooSlow
 }
 
 /// Searches the text of files (project-files, Requirement 8). Searching runs off the main actor.

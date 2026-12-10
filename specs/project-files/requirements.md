@@ -1,5 +1,5 @@
 ---
-clear: 1.3
+clear: 0.4
 spec: project-files
 tier: 2
 owners:
@@ -355,3 +355,33 @@ word character is a letter or a number, of any script, or `_`.
   - Example: `/tmp/P` holding `README.md`, `docs/guide.md` and `notes.txt`; searching `README.md` and
     `docs/guide.md` for "a" → `/tmp/P` holds the same items, each with the same size, contents, modification date
     and permissions.
+
+- [8.10] WHILE Regular Expression is on, WHEN a search has been matching one line for 5 seconds without finishing,
+  THE Project_Searcher SHALL stop the search and throw `.tooSlow`.
+  - Must not: go on matching much past the 5 seconds, or return the results it found before it stopped.
+  - Example: `a.md` holding "x", query "^+?é" (a lazy repeat of `^`, then "é") → throws `.tooSlow` after about 5
+    seconds; ICU on its own never finishes this match.
+  - Example: `a.md` holding a line of 40 "a"s, query "(a+)+b" → throws `.tooSlow` after about 5 seconds.
+  - Example: `a.md` holding "é", then `b.md` holding "x", query "^+?é" → throws `.tooSlow`, though `a.md`'s match,
+    [0..<1], was found at once.
+  - Example: a line of "abcdefghij " 90,910 times, 1,000,010 characters, query "a\\w+" → its 90,910 matches, in
+    well under a second.
+  - Example: query "^+?é" with Regular Expression off → "x" holds no match, found at once, and "a ^+?é b" holds
+    [2..<6].
+  - Decided: 2026-12-09. ICU (`NSRegularExpression`) can go on matching for ever, as probes for this change and for
+    Markdown Studio's MS-3 found, and a search stuck in such a match never finished. The viewer searches as the query
+    is typed (viewer-window#12.4), so each runaway query held a processor until the app quit, and enough of them
+    stopped the app's other work off the main actor. The owner asked (2026-12-09) for Markdown Studio's 5-second limit
+    (its MS-3) to be ported here. Each line is matched on its own (8.4), and an ordinary line takes far less than a
+    second, so 5 seconds on one line can only be a runaway match. With Regular Expression off nothing can run away
+    (8.2).
+
+- [8.11] WHEN the task searching is cancelled while a line is being matched, THE Project_Searcher SHALL stop
+  matching it, search no further, and throw `.cancelled` within a second, as 8.8 asks.
+  - Must not: go on matching a line, or read or search another file, once the task is cancelled.
+  - Example: `a.md` holding "x", query "^+?é" with Regular Expression on, in a task cancelled 0.5 seconds after the
+    search starts → throws `.cancelled` within a second of the cancellation, not `.tooSlow` 5 seconds after the
+    start.
+  - Decided: 2026-12-09. The searcher looked for cancellation only between files and lines, so a search stuck in
+    one line's match went on after the viewer had cancelled it for a newer one (viewer-window#12.4), and held a
+    processor until the app quit. 8.8 already asked it to stop; 8.11 says when (CV-15).

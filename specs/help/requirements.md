@@ -1,5 +1,5 @@
 ---
-clear: 0.3
+clear: 0.4
 spec: help
 tier: 3
 owners:
@@ -179,11 +179,13 @@ search), THE Version_History (the Version History window and page).
 
 - [4.9] SUPERSEDED by 4.10 on 2026-12-09 (delta CV-14)
 
-- [4.10] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
+- [4.10] SUPERSEDED by 4.11 on 2026-12-09 (delta CV-15)
+
+- [4.11] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
   **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first, each
   listing what the release brought.
-  - Example: `versionHistoryMarkdown(currentVersion: "1.4.1 (9)")` starts with "# Version History\n\nYou're using
-    CLEARView **1.4.1 (9)**.\n\n## 1.4.1 — December 2026".
-  - Example: the release headings run "## 1.4.1 — December 2026", "## 1.4 — December 2026", "## 1.3 — December
-    2026", "## 1.2.2 — December 2026", "## 1.2.1 — December 2026", "## 1.2 — December 2026", "## 1.1.2 — December
-    2026", "## 1.1 — December 2026", then "## 1.0 — December 2026".
+  - Example: `versionHistoryMarkdown(currentVersion: "1.4.2 (10)")` starts with "# Version History\n\nYou're using
+    CLEARView **1.4.2 (10)**.\n\n## 1.4.2 — December 2026".
+  - Example: the release headings run "## 1.4.2 — December 2026", "## 1.4.1 — December 2026", "## 1.4 — December
+    2026", "## 1.3 — December 2026", "## 1.2.2 — December 2026", "## 1.2.1 — December 2026", "## 1.2 —
+    December 2026", "## 1.1.2 — December 2026", "## 1.1 — December 2026", then "## 1.0 — December 2026".

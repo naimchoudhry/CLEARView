@@ -1,5 +1,5 @@
 ---
-clear: 0.3
+clear: 0.4
 spec: viewer-window
 tier: 2
 owners:
@@ -980,6 +980,20 @@ sidebar's Search section.
     (delta CV-11): 12.1, with the Evidence section, only for a CLEAR project, as the owner asked, and second, before
     Search, as the owner then asked. 2026-12-08 (delta CV-12): 12.11, with the Tasks section after Evidence, which
     the owner chose over a page in a tab or a window of its own.
+
+- [12.13] WHEN the project search is stopped for running too long (project-files#8.10), THE Viewer SHALL show
+  "Search took too long" in red in place of the summary, and no results.
+  - Must not: keep the results or summary of an earlier search, or show "No matches".
+  - Example: the searcher throws `.tooSlow` → `projectSearchError` is "Search took too long", `projectSearchResults`
+    is [] and `projectSearchSummary` is ""; a search that then finishes → `projectSearchError` nil.
+  - Example: `setProjectSearch` with "^+?é" (its search held back), then with "cat" (returns) → the results are
+    "cat"'s; when the first search then throws `.tooSlow`, they are still "cat"'s, with no error (12.4).
+  - Example: in the running app, with a folder open, Regular Expression on and "^+?é" in the search field → about
+    5 seconds later, "Search took too long" in red where the summary was, and no results. (Checked by hand in the
+    running app.)
+  - Decided: 2026-12-09. A search stuck in a runaway match never ended, and the results of the search before it
+    stayed, with no word of what had happened (project-files#8.10). The owner asked (2026-12-09) for Markdown
+    Studio's 5-second limit (its MS-3) to be ported here; the words are those of Markdown Studio's find bar.
 
 ### Requirement 13: Find bar
 
