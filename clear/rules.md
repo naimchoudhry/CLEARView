@@ -118,7 +118,11 @@ outside the repository, and none of its code is kept.
   touches the spec's `observed/` folder, so the auditor can't know the draw before it commits, and every run draws
   the same. At Tier 3 there is no sample, and at Tier 0 and 1 a person checks every one. `clear/bin/clear todo`
   lists the person's hand checks and the auditor's observations, and `status` says of each such clause whether a
-  person checked it, the auditor observed it, or it waits, and for whom.
+  person checked it, the auditor observed it, or it waits, and for whom. A report's row for each such clause says
+  the same, for a tool to show, in `product_check`: `by`, whose check its result rests on, `person` or `auditor`, or
+  null while it waits; `waits`, whom it waits for, or null; and `observation`, the file that holds the auditor's
+  standing observation of it, or null. `todo`'s hand check of the clause names that file as its `path`, so the
+  person can see what the auditor did and saw (PROC-18).
 - An observation is a section of `specs/<spec>/observed/<version>-<build>.md`, whose front matter names the build
   (`build: 1.4.2 (10)`): `## <clause> pass` or `fail`, the steps taken, what was seen (the text on screen where
   that settles it), and the SHA-256 of any capture, which is kept outside the repository. It counts once the
@@ -206,10 +210,11 @@ versions, its subcommands and its checks. Tools outside the repository, CLEARVie
 (CLEAR 0.5, PROC-15). `capabilities` and `clear/todo.json` both have format 1: a new field keeps the number, as a
 reader ignores the fields it doesn't know, and a change that would break a reader takes a new one. The interface is
 CLEAR's: of this command's subcommands only `tags` is the project's own, and no tool outside the repository relies on
-it. The delta that moves `clear:` in `clear/VERSION` takes that version's interface with it: it lists each of its
-subcommands as present or left out, with the reason for each one left out, and the command's list of required ones
-changes to match. Of those CLEAR 0.5 names, this command leaves out `examples`, `matrix` and `qualify`, for the
-reasons PROC-17 gives (CLEAR 0.5, PROC-17).
+it. A report's `product_check` is the project's own too (PROC-18): a tool may show it where a report has it, and
+works without it. The delta that moves `clear:` in `clear/VERSION` takes that version's interface with it: it lists
+each of its subcommands as present or left out, with the reason for each one left out, and the command's list of
+required ones changes to match. Of those CLEAR 0.5 names, this command leaves out `examples`, `matrix` and `qualify`,
+for the reasons PROC-17 gives (CLEAR 0.5, PROC-17).
 
 The checks come from the base: when a change edits `clear/bin/clear`, `check-pr` runs the base's copy, so a change
 can't choose the checks that judge it, and `--own` tries the change's own copy. The base's copy finds that it is the

@@ -837,6 +837,20 @@ def product_checks(spec, ids):
     return gate
 
 
+def product_check(g):
+    """What a report row says of how its clause, one whose tests came back NOT RUN, stands on the built product, for
+    a tool to show without reading the words of its notes (PROC-18): `by`, whose check its result rests on, "person"
+    for a person's hand check or "auditor" for the auditor's observation, or None while it waits; `waits`, whom it
+    waits for, "person" or "auditor", or None; and `observation`, the path of the file that holds the auditor's
+    observation of it that stands, or None. They are this project's own, not CLEAR 0.5's interface."""
+    if g["state"] == "failed":
+        by = "person" if g["check"] and g["check"]["result"] == "fail" else "auditor"
+    else:
+        by = {"person": "person", "observed": "auditor"}.get(g["state"])
+    return {"by": by, "waits": g["waits"] if g["state"] == "waiting" else None,
+            "observation": g["observation"]["file"] if g["observation"] else None}
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # Tags and evidence sources
 # ---------------------------------------------------------------------------------------------------------------
@@ -1165,7 +1179,8 @@ def by_hand(report):
 
 
 def evaluate(spec, run, provides):
-    """One row per live clause: (id, result, tests, lines, notes)."""
+    """One row per live clause: (id, result, tests, lines, notes), and for a clause whose tests came back NOT RUN,
+    how it stands on the built product, as product_check() gives it (PROC-18)."""
     s = load_spec(spec)
     tests = audit_tests(spec)
     results, durations, built, out, hung = run
@@ -1209,12 +1224,13 @@ def evaluate(spec, run, provides):
             gate = gate or product_checks(spec, live_ids)
             g = gate[cid]
             if g["state"] in ("person", "observed"):
-                rows.append((cid, "PASS", len(mine), c["lines"], f"{g['note']} ({reasons})"))
+                rows.append((cid, "PASS", len(mine), c["lines"], f"{g['note']} ({reasons})", product_check(g)))
             elif g["state"] == "failed":
-                rows.append((cid, "FAIL", len(mine), c["lines"], g["note"]))
+                rows.append((cid, "FAIL", len(mine), c["lines"], g["note"], product_check(g)))
             else:
                 who = "a person" if g["waits"] == "person" else "the auditor"
-                rows.append((cid, "NOT RUN", len(mine), c["lines"], f"{reasons}; waits for {who}: {g['note']}"))
+                rows.append((cid, "NOT RUN", len(mine), c["lines"], f"{reasons}; waits for {who}: {g['note']}",
+                             product_check(g)))
         elif live == 0:
             rows.append((cid, "BACKLOG", len(mine), c["lines"], "every test is disabled"))
         else:
@@ -1250,7 +1266,7 @@ def release_of(rows):
 def print_rows(spec, tier, seed, provides, rows):
     print(f"AUDIT  {spec}   Tier {tier}   seed {seed}   runner provides: {', '.join(sorted(provides)) or 'nothing'}")
     print(f"{'Clause':8}{'Result':9}{'Tests':>6}{'Lines':>6}  Notes")
-    for cid, state, n, lines, note in rows:
+    for cid, state, n, lines, note, *_ in rows:
         print(f"{cid:8}{state:9}{n:>6}{lines:>6}  {note[:300]}")
     print(f"Verdict   {verdict_of(rows, tier)}")
     print(f"Release   {release_of(rows)}")
@@ -1453,7 +1469,8 @@ def write_report(spec, seed, run, provides, run_id):
         "written_at": now(),
         "written_by": "clear/bin/clear report (local, unsigned)", "head": git("rev-parse", "HEAD", check=False).strip(),
         "fingerprints": fp, "seed": seed, "provides": sorted(provides),
-        "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4]} for r in rows],
+        "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4],
+                     **({"product_check": r[5]} if len(r) > 5 else {})} for r in rows],
         "findings": sorted(p.name for p in folder.glob("*.md")) if folder.exists() else [],
         "verdict": verdict_of(rows, s["tier"]), "release": release_of(rows),
     }
@@ -1696,8 +1713,9 @@ def todo_tasks(base):
                                              clause=cid, path=g["path"]))
                     continue
                 why = g["why"]
+                seen = g["observation"]["file"] if g["observation"] else None  # the auditor's, beside it (PROC-18)
                 checks.append(todo_task("person", "handcheck", f"handcheck {spec}#{cid}", f"Hand check of {spec}#{cid}",
-                                        f"{spec}#{cid}", why, spec=spec, clause=cid,
+                                        f"{spec}#{cid}", why, spec=spec, clause=cid, path=seen,
                                         command=f'clear/bin/clear handcheck {spec}#{cid} --result pass '
                                                 f'--note "Checked by hand in the running app"',
                                         actions=[todo_action("pass", ["handcheck", f"{spec}#{cid}", "--result", "pass",
