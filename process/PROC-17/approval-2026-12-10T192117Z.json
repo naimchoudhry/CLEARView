@@ -1,0 +1,18 @@
+{
+  "ticket": "PROC-17",
+  "delta": "clear/deltas/PROC-17-clear-0.5.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T19:21:17Z",
+  "delta_blob": "160478b8c12426f8fa5d07e55f7b2794f5638c48",
+  "files": {
+    "clear/VERSION": "390dd290417fc360fa42e709c380284b178f6d07",
+    "clear/roles/auditor-evidence.md": "4e1ed343ba4d1cb5778dce0294070fa50db0c29e",
+    "clear/roles/builder.md": "afd8576fa9c4eaf1912b96c5e5a8f1ea98ed1ac0",
+    "clear/roles/drafter.md": "7e9f52f6a0b1da8d14ef3d2e7bc968eefa4764cf",
+    "clear/roles/toolsmith.md": "2fd975e988554b3c97488e16fedad044ae51ae43",
+    "clear/rules.md": "5dc4ebf588baab9aac21a5bcfb4ce87fe22c768e"
+  },
+  "fingerprint": "00f09e387dfc",
+  "head": "1ae158be2c7ade5374ad2232e16509104e7bdcdb"
+}
