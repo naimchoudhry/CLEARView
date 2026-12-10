@@ -1,0 +1,22 @@
+{
+  "spec": "viewer-window",
+  "clause": "15.9",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T00:25:45Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-b763b3196e26",
+  "build": "1.4.2 (10)",
+  "files": [
+    "app/AppServices.swift",
+    "units/viewer-window/src/ViewerMessages.swift",
+    "units/viewer-window/src/ViewerModel+OpenedTree.swift",
+    "units/viewer-window/src/ViewerModel+Opening.swift",
+    "units/viewer-window/src/ViewerModel+OtherApps.swift",
+    "units/viewer-window/src/ViewerModel+Reading.swift",
+    "units/viewer-window/src/ViewerWindowUnit.swift",
+    "units/viewer-window/src/ViewerWindowView.swift",
+    "units/viewer-window/src/XcodeEditor.swift"
+  ],
+  "head": "a6d7fbf057ad795032597fccdcdbfa22a46e9b0f"
+}
