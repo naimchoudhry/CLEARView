@@ -1,3 +1,4 @@
+// clear-implements: viewer-window#12.14
 // clear-implements: viewer-window#15.1
 // clear-implements: viewer-window#15.2
 // clear-implements: viewer-window#15.3
@@ -27,9 +28,11 @@ struct ViewerEvidenceList: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let message):
             ContentUnavailableView(message.title, systemImage: "exclamationmark.triangle", description: Text(message.text))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .read(let index) where index.specs.isEmpty:
             ContentUnavailableView("No Specs", systemImage: "checkmark.diamond",
                                    description: Text("No folder in specs holds a requirements.md."))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .read(let index):
             VStack(spacing: 0) {
                 if let note = ViewerEvidenceLabels.recordsNote(index.records) {
@@ -102,7 +105,7 @@ private struct EvidenceIndexList: View {
     private var selectionBinding: Binding<EvidenceRowID?> {
         let listed = selection.flatMap { row in row.holders.allSatisfy(model.expandedEvidence.contains) ? row : nil }
         return Binding(get: { listed }, set: { row in
-            if NSEvent.modifierFlags.contains(.command) {
+            if isCommandClick {
                 // ⌘-clicking the selected row deselects it: that row is the one to open.
                 if let opened = row ?? listed {
                     model.openEvidenceInNewTab(opened.row)
@@ -206,7 +209,7 @@ private struct EvidenceClauseRow: View {
                                        symbol: check.symbol)
         if let path = check.observation {
             Button {
-                if NSEvent.modifierFlags.contains(.command) {
+                if isCommandClick {
                     model.openObservationInNewTab(clause.id, in: path)
                 } else {
                     model.showObservation(clause.id, in: path)

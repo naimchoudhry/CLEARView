@@ -1,3 +1,4 @@
+// clear-implements: viewer-window#12.14
 // clear-implements: viewer-window#16.4
 // clear-implements: viewer-window#16.5
 // clear-implements: viewer-window#16.7
@@ -12,6 +13,7 @@
 // clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.20
 // clear-implements: viewer-window#16.21
+// clear-implements: viewer-window#16.22
 import AppKit
 import EvidenceContract
 import ProjectFilesContract
@@ -43,6 +45,7 @@ struct ViewerTasksList: View {
                     Button("Refresh") { model.refreshTasks() }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .noList:
             VStack(spacing: 0) {
                 TasksListNote(list: nil, model: model)
@@ -206,8 +209,8 @@ private struct ChosenAction: Identifiable {
 }
 
 /// A section for each kind with tasks, each under its title with its count. A click shows a task in the current tab,
-/// and ⌘-click or a double-click in a new tab; Up and Down only select, and Return shows the selected task (16.5,
-/// 16.7). The selected task is marked with a light tint, not the table's own selection (16.7). A task's buttons and
+/// the selected one too, and ⌘-click or a double-click in a new tab; Up and Down only select, and Return shows the
+/// selected task (16.5, 16.7). The selected task is marked with a light tint, not the table's own selection (16.7). A task's buttons and
 /// menu items ask first, in a sheet, and the model carries out what the person confirms (16.11–16.13).
 private struct TaskGroupsList: View {
     let list: EvidenceTaskList
@@ -216,6 +219,8 @@ private struct TaskGroupsList: View {
     @State private var selection: String?
     /// The task the last plain click showed, and when: a double-click's first click.
     @State private var lastClick: (id: String, time: Date)?
+    /// The task a click selected, and so showed, and when: that click's end then shows nothing more.
+    @State private var clickSelected: (id: String, time: Date)?
     /// Whether the list has keyboard focus, which any click in it gives it, as the Files list's (16.7).
     @FocusState private var isListFocused: Bool
     /// The action whose sheet is shown.
@@ -229,7 +234,7 @@ private struct TaskGroupsList: View {
             ForEach(ViewerTaskLabels.groups(list)) { group in
                 Section {
                     ForEach(group.tasks) { task in
-                        TaskRow(task: task, model: model) { index in choose(task, index) }
+                        TaskRow(task: task, model: model, clicked: { clicked(task) }) { index in choose(task, index) }
                             .background(TasksListNoHighlight())
                             .tag(task.id)
                             .listRowBackground(selectionTint(task))
@@ -303,7 +308,7 @@ private struct TaskGroupsList: View {
     /// A click shows the task it selects; Up and Down only select (16.7).
     private var selectionBinding: Binding<String?> {
         Binding(get: { selection }, set: { id in
-            if NSEvent.modifierFlags.contains(.command) {
+            if isCommandClick {
                 // ⌘-clicking the selected task deselects it: that task is the one to open.
                 if let opened = (id ?? selection).flatMap(task(withID:)) {
                     model.openTaskInNewTab(opened)
@@ -314,8 +319,25 @@ private struct TaskGroupsList: View {
             selection = id
             guard let task = id.flatMap(task(withID:)), Self.isClick else { return }
             lastClick = (task.id, Date())
+            clickSelected = (task.id, Date())
             model.showTask(task)
         })
+    }
+
+    /// The end of a click on a task anywhere but on its buttons. A click on the selected task, which the list doesn't
+    /// report as its selection stays as it was, shows the task as a click that selects one does, so that one Up or
+    /// Down selected shows too (16.22). A click that selected the task has shown it already, and a double-click's
+    /// second click and a ⌘-click are the list's (16.5).
+    private func clicked(_ task: EvidenceTask) {
+        guard let event = NSApp.currentEvent, event.clickCount == 1, !isCommandClick else { return }
+        if let made = clickSelected, made.id == task.id, Date().timeIntervalSince(made.time) < 1 {
+            clickSelected = nil
+            return
+        }
+        clickSelected = nil
+        guard selection == task.id else { return }
+        lastClick = (task.id, Date())
+        model.showTask(task)
     }
 
     /// The selected task's mark: a light tint of the accent colour while the list has keyboard focus in the active
@@ -368,17 +390,22 @@ private struct TaskGroupsList: View {
 private struct TaskRow: View {
     let task: EvidenceTask
     let model: any ViewerModeling
+    /// Told of the end of each click on the task anywhere but on its buttons (16.22).
+    let clicked: () -> Void
     let choose: (Int) -> Void
 
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(ViewerTaskLabels.title(task))
-                    .lineLimit(2)
-                Text(task.why)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
+                Group {
+                    Text(ViewerTaskLabels.title(task))
+                        .lineLimit(2)
+                    Text(task.why)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                }
+                .simultaneousGesture(TapGesture().onEnded { clicked() })
                 if let command = task.command {
                     HStack(spacing: 4) {
                         Text(command)
@@ -386,6 +413,7 @@ private struct TaskRow: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .help(command)
+                            .simultaneousGesture(TapGesture().onEnded { clicked() })
                         Spacer(minLength: 0)
                         CopyCommandButton(command: command)
                     }
@@ -394,8 +422,17 @@ private struct TaskRow: View {
             }
         } icon: {
             Image(systemName: ViewerTaskLabels.symbol(task.kind))
+                .simultaneousGesture(TapGesture().onEnded { clicked() })
         }
         .labelStyle(FirstLineIconLabelStyle())
+        // A click on the row's empty space is one on the task too. Its buttons stand in front of this, so that a click
+        // on one does only what the button does (16.22).
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            Color.clear
+                .contentShape(Rectangle())
+                .simultaneousGesture(TapGesture().onEnded { clicked() })
+        }
     }
 
     @ViewBuilder private var actions: some View {

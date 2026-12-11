@@ -22,9 +22,10 @@ eye that opens the observation (#16.21); and a hand check's sheet shows its step
 (#16.19, in place of #16.12, with evidence#1.5). In the Evidence list, a clause checked on the built app says who
 checked it, or whom it waits for, and Observed opens the observation (#15.19 and #15.20, with evidence#2.5). The
 evidence unit reads the new parts of `clear/todo.json` (evidence#6.5, in place of #6.1), and Version History gains
-1.5 (help#4.12, in place of #4.11).
+1.5 (help#4.12, in place of #4.11). Two faults the auditor found in 1.5 (11) are fixed in it: the sidebar keeps its
+pill at the top whatever its section shows (#12.14), and a click on the selected task shows it (#16.22).
 
-Your checks for 1.5 are CV-16's seven, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
+Your checks for 1.5 are CV-16's nine, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
 todo` draws from the auditor's observations: each shows its steps in its sheet, and the sections after it hold the
 steps of every check made by hand up to 1.4.2, under its clause.
 
@@ -75,7 +76,7 @@ check counts.
 
 ### CV-16: new in 1.5
 
-These seven checks are new in 1.5, and only a person makes them: four here, and #16.18, #16.19 and #16.20, which take
+These nine checks are new in 1.5, and only a person makes them: six here, and #16.18, #16.19 and #16.20, which take
 the place of #16.2, #16.12 and #16.14, under "Tasks" below. Your other checks for 1.5 are those that `clear/bin/clear
 todo` draws from the auditor's observations, each under its clause in the sections below. In CLEARView, each check's
 sheet shows its steps, as its tests give them.
@@ -110,7 +111,7 @@ git -C "$d" init -q && git -C "$d" add -A && git -C "$d" commit -q -m "A demo wh
 **viewer-window#15.19: who checked a clause on the built app**
 - Check: in CLEARView's own folder, choose Evidence and open viewer-window. Each clause checked on the built app
   shows, after its result, in grey, "By hand" with a pointing hand where a person checked it, "Observed" with an eye
-  where the auditor observed it, or "Waits for a person" with an hourglass, as CV-16's seven do until you record
+  where the auditor observed it, or "Waits for a person" with an hourglass, as CV-16's nine do until you record
   them. A clause checked without the app, such as 15.7, shows nothing there.
 - Check: hold the pointer over each: "Checked by a person on the built product"; "Observed by the auditor on the
   built product, in specs/viewer-window/observed/1.5-11.md. Click to see the observation."; and "Not checked on the
@@ -145,10 +146,32 @@ git -C "$d" init -q && git -C "$d" add -A && git -C "$d" commit -q -m "A demo wh
 **viewer-window#16.21: the auditor's observation of a hand check**
 - Check: in CLEARView's own folder, choose Tasks. Under Hand checks, each check drawn from the auditor's observations
   shows, after Passed… and Failed…, a plain button with an eye, not filled with a colour, as Run… isn't, whose help
-  tag reads "Show the auditor's observation of" and its clause, such as viewer-window#1.3; CV-16's seven show none.
+  tag reads "Show the auditor's observation of" and its clause, such as viewer-window#1.3; CV-16's nine show none.
   Click it: the current tab shows the observation file at the clause's heading, with the find bar holding it.
 - Check: Control-click the same check: its menu ends with Show Observation, which does the same. With VoiceOver on,
   the button reads "Observation".
+- Seen: not tried yet.
+
+**viewer-window#12.14: the pill at the top of the sidebar**
+- Check: make a CLEAR project with no specs, with the command below, and open it in CLEARView. Choose Evidence: the
+  pill stays at the top of the sidebar, where Files and Tasks put it, and "No Specs" stands in the middle of the
+  space under it. Make the window taller and shorter: the pill stays at the top. Delete `~/Desktop/NoSpecsDemo`
+  afterwards.
+- Check: in CLEARView's own folder, choose each of the four parts in turn: the pill stays at the top.
+- Seen: not tried yet.
+
+```bash
+mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDemo/clear/rules.md
+```
+
+**viewer-window#16.22: clicking the selected task**
+- Check: in CLEARView's own folder, choose Tasks and click a task, then press Down: the next task is selected, and
+  the tab still shows what the click showed. Click the selected task's title: the current tab shows what it is
+  about. Open the README in the tab, then click the same task's why, its symbol, and the space beside its title:
+  each shows the task again.
+- Check: with that task still selected, click its copy button, then one of its action buttons and Cancel in the
+  sheet: each does only what the button does, and the tab still shows the README.
+- Check: ⌘-click the selected task: it opens in a new tab, and the first tab shows what it showed before.
 - Seen: not tried yet.
 
 ### Opening

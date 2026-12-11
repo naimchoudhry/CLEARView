@@ -16,6 +16,7 @@
 // clear-implements: viewer-window#12.9
 // clear-implements: viewer-window#12.10
 // clear-implements: viewer-window#12.12
+// clear-implements: viewer-window#12.14
 import AppKit
 import ProjectFilesContract
 import SwiftUI
@@ -41,7 +42,16 @@ struct ViewerSidebar: View {
                 ProjectSearchSection(model: model)
             }
         }
+        // The control stays at the top of the sidebar whatever its section shows, a message as much as a list (12.12).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
+}
+
+/// Whether the click being handled was made with ⌘ held, as the click itself says, not the keyboard's state as the
+/// list handles it: the same for a person's ⌘-click, and true too for one that a tool makes, holding ⌘ only in the
+/// click (10.4, 15.6, 16.5).
+@MainActor var isCommandClick: Bool {
+    (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.command)
 }
 
 /// Symbols for the sections in one pill across the sidebar, as Xcode's navigator bar has its tools: each in the
@@ -175,7 +185,7 @@ private struct ViewerFileList: View {
 
     private var selection: Binding<String?> {
         Binding(get: { model.selection }, set: { path in
-            if NSEvent.modifierFlags.contains(.command) {
+            if isCommandClick {
                 // ⌘-clicking the selected row deselects it: that row is the one to open.
                 if let path = path ?? model.selection { model.openInNewTab(path) }
                 return

@@ -6,6 +6,7 @@
 // clear-implements: viewer-window#16.16
 // clear-implements: viewer-window#16.17
 // clear-implements: viewer-window#16.19
+// clear-implements: viewer-window#16.23
 import EvidenceContract
 import Foundation
 
@@ -82,7 +83,9 @@ extension ViewerModel {
     }
 
     /// Puts a run of the project's `clear/bin/clear` after those asked for before it, so that one runs at a time, in
-    /// the order they were asked for (16.13). A refresh joins the one that hasn't finished, if there is one.
+    /// the order they were asked for (16.13). A refresh joins the one that hasn't finished, if there is one: one of
+    /// this window's, as each window has a model of its own, and never an action's own refresh, which runs in the
+    /// action's turn (16.23).
     func enqueue(_ request: ClearRequest, in root: URL) -> Task<Void, Never> {
         if case .refresh = request, let refreshJob {
             return refreshJob.task
