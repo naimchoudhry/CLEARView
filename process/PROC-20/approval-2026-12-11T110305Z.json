@@ -1,0 +1,14 @@
+{
+  "ticket": "PROC-20",
+  "delta": "clear/deltas/PROC-20-stopping-and-ending.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-11T11:03:05Z",
+  "delta_blob": "e96167801924392d9f1dabbdf68a861db7586c3e",
+  "files": {
+    "clear/bin/clear": "e58a5022aa75fa9aba2a400eb8236b237a9f79c2",
+    "clear/rules.md": "1371bac30ced6e8a9dcdaee401a4b2b27bcba02a"
+  },
+  "fingerprint": "c21a47e357ab",
+  "head": "2f4352faafc744d2ce0d1c0290e08b5c0246edf3"
+}
