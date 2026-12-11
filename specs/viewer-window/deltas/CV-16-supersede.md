@@ -1,6 +1,6 @@
 ---
 kind: supersede
-clauses: { supersede: ["16.2", "16.12", "16.14"], add: ["15.19", "15.20", "16.17", "16.18", "16.19", "16.20", "16.21"] }
+clauses: { supersede: ["16.2", "16.12", "16.14"], add: ["15.19", "15.20", "16.17", "16.18", "16.19", "16.20", "16.21", "12.14", "16.22", "16.23"] }
 ticket: CV-16
 tier: 2
 emergency: false
@@ -48,13 +48,17 @@ clause rows); the auditor's tests for the new clauses, and those of 16.2, 16.12 
 with the fake clear runners of the evidence answering `capabilities`; evidence (its CV-16 delta); help (Version
 History's 1.5 entry and the Guide's Tasks and Evidence sections, help CV-16-supersede); README (What's new, and the
 Tasks and Evidence sections); the app's version, 1.5 (11); and `docs/hand-checks.md`, whose Tasks demo still writes
-an `approved_by` line, which PROC-14 replaced with a signature record.
+an `approved_by` line, which PROC-14 replaced with a signature record. With the answers to the observations below:
+the sidebar's stack and its lists' clicks (12.14, 16.22, and ⌘ read from the click), and the auditor's tests of
+12.14, 16.22 and 16.23.
 
-Product checks: viewer-window#15.19, viewer-window#15.20, viewer-window#16.17, viewer-window#16.18, viewer-window#16.19, viewer-window#16.20, viewer-window#16.21 (needs app: each is about what the window shows).
+Product checks: viewer-window#15.19, viewer-window#15.20, viewer-window#16.17, viewer-window#16.18, viewer-window#16.19, viewer-window#16.20, viewer-window#16.21, viewer-window#12.14, viewer-window#16.22 (needs app: each is about what the window shows, or what a click in it does).
 Each needs the running app: 15.19 the labels' symbols and colours in a clause row; 15.20 the observation file shown
 at its heading; 16.17 the note and "No todo" on the Tasks list's line; 16.18 an observation's row with its eye; 16.19
 the sheet's steps and the Sign sheet's detail; 16.20 the Observations section after Reports; 16.21 the eye after a
-hand check's buttons. The line is one line, as `clear/bin/clear` reads only the line that starts `Product checks:`.
+hand check's buttons; 12.14 where the sidebar's control is drawn; 16.22 what a click on the selected task shows.
+16.23 is the model's, which the auditor's tests reach. The line is one line, as `clear/bin/clear` reads only the
+line that starts `Product checks:`.
 
 Settled on the trial (CLEAR 0.5, PROC-17): the owner looked at `trial/CV-16`, installed beside the released app as
 CLEARView Trial, under the bundle ID `com.example.CLEARView.trial`, in three demo projects (one with observations,
@@ -99,6 +103,23 @@ Backward check (`findings/CV-16.md`), answered (2026-12-10):
   does too, after spaces and tabs, which a CommonMark heading drops; the code and the auditor's oracle follow, with
   an Example. The command also takes other white space there, such as a no-break space: for such a heading, the
   Viewer shows the file with the clause alone in the find bar.
+
+Observed on the built app (`observed/1.5-11.md`), answered (2026-12-11), with what the auditor saw fail:
+- 12.12, the pill drawn in the middle of the sidebar for Evidence in a project with no specs: a bug fix, so an Add,
+  12.14. The section's message now fills the space under the control, which the sidebar keeps at its top.
+- 16.5, a click on a task that Up or Down selected showing nothing: a bug fix, so an Add, 16.22. A click on a task's
+  text or symbol now shows the selected task too; one on its buttons does what the button does.
+- 16.9, refreshes that don't join: each window joins its own, and an action's refresh is part of its run. 16.23 says
+  so, with no change to the app.
+- 10.4, 15.6 and 16.5, ⌘-click showing the file in the current tab: the lists asked the keyboard whether ⌘ was down
+  as they handled the click, and the auditor's tool holds ⌘ only in the click it sends. They now read ⌘ from the
+  click itself, the same for a person's ⌘-click. No clause changes.
+- 16.13, Record Pass in 6.8 seconds, and a test helper left running after Stop: both came from `clear/bin/clear`,
+  which read its own `ps` fifty times as each run ended, and which a stop to its process group reached together with
+  its `swift test`. PROC-20 fixes the command; no clause changes.
+- 16.10 and view-options#1.1, the allowed project and the zoom not remembered after a relaunch: this Mac has kept no
+  app's settings since 9 December, when the person's hand checks of both had passed, and the code that keeps them
+  hasn't changed since 1.4.2. No clause or code changes; they're checked again once the Mac keeps settings.
 
 Open questions for Gate 1:
 - viewer-window holds 124 live clauses with this delta, past the 40 or so at which `clear/rules.md` says to split a

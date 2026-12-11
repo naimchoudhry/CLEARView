@@ -995,6 +995,16 @@ sidebar's Search section.
     stayed, with no word of what had happened (project-files#8.10). The owner asked (2026-12-09) for Markdown
     Studio's 5-second limit (its MS-3) to be ported here; the words are those of Markdown Studio's find bar.
 
+- [12.14] THE sidebar's control (12.12) SHALL stay at the top of the sidebar whatever its section shows: a list, or a
+  message in its place, such as the Evidence section's for a project with no specs, which SHALL stand in the middle
+  of the space under the control.
+  - Example: in the running app, in a CLEAR project with no specs, choosing Evidence shows the pill at the top of the
+    sidebar, as choosing Files or Tasks does, and "No Specs" in the middle of the space under it. (Checked by hand in
+    the running app.)
+  - Decided: 2026-12-11 (delta CV-16). The auditor saw the pill drawn in the middle of the sidebar there, just above
+    "No Specs" (12.12, observed on 1.5 (11)): the message took only its own height, and the sidebar centred the two.
+    A bug fix, so an Add.
+
 ### Requirement 13: Find bar
 
 Each tab has a find bar, which searches the tab's page (markdown-view, Requirement 6). The window shows the current
@@ -1988,3 +1998,28 @@ runner under the test's control.
     "Plain" is 16.11's word for Run…: a button not filled with a colour. The backward check asked what it means
     (2026-12-10).
 
+- [16.22] WHEN the user clicks the selected task, as one that Up or Down selected (16.7), THE Viewer SHALL show what
+  it is about in the current tab, as a click on a task does (16.5), though the click leaves the selection as it was.
+  - Must not: show a task for a click on one of its buttons, which does only what the button does (16.4, 16.11,
+    16.21).
+  - Example: in the running app, in a demo CLEAR project with tasks, selecting a task with Down and then clicking its
+    title shows what it is about in the current tab; once another file is shown, clicking the still selected task's
+    title shows it again. (Checked by hand in the running app.)
+  - Decided: 2026-12-11 (delta CV-16). The auditor saw a click on a task that Up or Down had selected show nothing
+    (16.5, observed on 1.5 (11)): the list tells of a click only when it changes the selection. A bug fix, so an Add.
+
+- [16.23] THE Viewer SHALL join a refresh (16.9) only to another of its own window's: each window runs its project's
+  `clear/bin/clear` one at a time on its own (16.13), and a refresh asked for in one window SHALL join none that runs
+  or waits in another. The refresh that follows an action's run (16.13) SHALL be part of that action's turn: it SHALL
+  join no other refresh, and no other SHALL join it, so that a refresh asked for while the action runs or waits runs
+  in a turn of its own after the action's, unless it joins another refresh of the window (16.9).
+  - Example: two models opened on `/tmp/P`, sharing a clear runner that allows it: `refreshTasks()` on each before
+    either run ends → the runner ran ["todo"] twice, once for each.
+  - Example: with a clear runner that allows `/tmp/P`: `perform` of an approve action, then `refreshTasks()` before
+    its run ends → the runner ran the action's arguments, then ["todo"], then ["todo"] again; `refreshTasks()` twice
+    before the action's run ends → the same, ["todo"] twice in all.
+  - Decided: 2026-12-11 (delta CV-16). The auditor saw two windows on one project each run a refresh at once, and a
+    Refresh asked for while an action ran come after that action's own refresh (16.9, observed on 1.5 (11)), and read
+    16.9 as asking that they join. 16.9 joins a refresh to another of its window's, as each window has a viewer model
+    of its own, and 16.13 makes an action's refresh part of its run, the task still "Running…" during it; this clause
+    says so. The app's behaviour doesn't change.
