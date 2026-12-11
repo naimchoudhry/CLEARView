@@ -1,8 +1,8 @@
-// clear-implements: evidence#6.1
+// clear-implements: evidence#6.5
 import Foundation
 
 /// A JSON value, read strictly as RFC 8259 writes JSON: `JSONSerialization` and `JSONDecoder` both take a trailing
-/// comma, which isn't JSON (evidence#6.1).
+/// comma, which isn't JSON (evidence#6.5).
 nonisolated enum JSONValue {
     case null
     case bool(Bool)

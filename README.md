@@ -22,6 +22,23 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 
 ## What's new
 
+### 1.5
+
+- **Asks a project's command what it can do.** Before it runs a project's `clear/bin/clear`, CLEARView now asks it
+  `clear capabilities` and runs only what it lists, as CLEAR 0.5 asks of a tool. When it lists no `todo`, the Tasks
+  list says "No todo" in place of an alert; when it lacks what a task runs, such as `approve`, an alert says so and
+  nothing runs. A command from before CLEAR 0.5, which can't say what it can do, runs as before, with a note under
+  the list's line.
+- **The auditor's observations.** Under CLEAR 0.5 the auditor checks some clauses on the built app and writes down
+  what it did and saw. The Tasks list shows those it has still to observe under Observations, with nothing for you to
+  do, and a hand check drawn from them shows an eye that opens the observation.
+- **A hand check's steps.** Passed… and Failed… now show what to do, under Steps: the auditor's observation, or the
+  steps of the tests that wait for the check.
+- **Who checked a clause on the built app.** In the Evidence list, a clause checked on the built app says "By hand",
+  "Observed" or "Waits for a person" after its result; click "Observed" to see the observation.
+- **Sign… says what it records.** Its sheet says that signing records your approval of the delta, and of the files it
+  names, as they are now, and, for a delta changed since it was signed, who signed it and when.
+
 ### 1.4.2
 
 - **A search that runs too long stops.** With Regular Expression on, a project search whose expression keeps
@@ -155,35 +172,41 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
   folder keeps the folder icon.
 - **The evidence, clause by clause.** In a CLEAR project the sidebar's Evidence section lists each spec, its clauses
   and the audit tests tagged with each clause, found as `clear/bin/clear` finds them. Each spec shows its Gate 2
-  state (current, lapsed since its evidence changed, or none), each clause its result in the spec's newest report
-  on the `clear-records` branch, and each clause that no test checks is flagged "No tests". A test shows its first
-  comment line, and what it needs when it's disabled. Click a test to show its file at the test, in Swift's colours,
-  with links to the oracle and fixture files it uses, updated as it's saved; Open in Xcode opens it there. Click a
-  clause to show its spec at that clause. When the records can't be read, a line above the specs says why: no git
-  repository, no `clear-records` branch, or that it can't be read. The list is read again when you come back to the
-  window. Evidence is the auditor's, so CLEARView never changes it, and offers no Edit in Markdown Studio for it.
+  state (current, lapsed since its evidence changed, or none), each clause its result in the spec's newest report on
+  the `clear-records` branch, and each clause that no test checks is flagged "No tests". A clause checked on the
+  built app says after its result who checked it, "By hand" or "Observed", or whom it waits for, such as "Waits for a
+  person"; click "Observed" to see the auditor's observation. A test shows its first comment line, and what it needs
+  when it's disabled. Click a test to show its file at the test, in Swift's colours, with links to the oracle and
+  fixture files it uses, updated as it's saved; Open in Xcode opens it there. Click a clause to show its spec at that
+  clause. When the records can't be read, a line above the specs says why: no git repository, no `clear-records`
+  branch, or that it can't be read. The list is read again when you come back to the window. Evidence is the
+  auditor's, so CLEARView never changes it, and offers no Edit in Markdown Studio for it.
 - **What remains to be done.** In a CLEAR project the sidebar's Tasks section shows the list that `clear/bin/clear
   todo` writes, in a section for each kind: Gate 1 and Gate 2, the approvals that are missing or have lapsed; Hand
-  checks to record; To sign, the process deltas to sign; then Reports to write, Findings to answer and Backlog, the
-  clauses with no evidence. Each task names what it's about, such as `markdown-view#4.2` under Hand checks, and
-  shows why it's outstanding and the command that clears it, cut in the middle when it doesn't fit, with a button
-  (and a Copy Command menu item) that copies it for Terminal; the button shows a checkmark for a moment once it has.
-  Click a task to show its clause in its spec, its delta or file, or its spec in the Evidence list; the task is
-  marked with a light tint. After a click, Up and Down select the task above or below and Return shows it. A line
-  above the list says whether it's up to date, worked out from the files and branches the command recorded, with a
-  Refresh button that runs the command again; an allowed project's list brings itself up to date when you come back
-  to it. In a folder with no `.git`, such as a download from GitHub, the line says "No git repository" instead,
-  and nothing runs, as `clear/bin/clear` needs a git clone of the project.
-- **Check tasks off.** Under each task are buttons for what can be done about it, also in its shortcut menu:
-  Approve… for a Gate 1 or Gate 2 approval and Passed… for a hand check, in green, Failed… for a hand check, in red,
-  Sign… for a process delta, in the app's coral, and Run… for a report; the … says that each asks first. Each first
-  shows the exact command and where it will run, with a note field for a hand check, so you still look before you
-  approve; Record Failure waits for your note. While the command runs, the task shows Running… with Stop, and one
-  waiting its turn Waiting…, as one command runs at a time; then the list is brought up to date, and an alert shows
-  the end of the output of a command that failed. CLEARView runs a project's `clear/bin/clear` only once you've
-  allowed that project, which it asks the first time; Don't Run This Project's clear, in the shortcut menu of the
-  line above the list, takes it back, and stops a command that runs there. Closing the window, or opening another
-  folder in it, stops its command too.
+  checks to record; To sign, the process deltas to sign; then Reports to write, Observations, the clauses the auditor
+  has still to observe on the built app, Findings to answer and Backlog, the clauses with no evidence. A hand check
+  drawn from the auditor's observations shows an eye that opens the observation. Each task names what it's about,
+  such as `markdown-view#4.2` under Hand checks, and shows why it's outstanding and the command that clears it, cut
+  in the middle when it doesn't fit, with a button (and a Copy Command menu item) that copies it for Terminal; the
+  button shows a checkmark for a moment once it has. Click a task to show its clause in its spec, its delta or file,
+  or its spec in the Evidence list; the task is marked with a light tint. After a click, Up and Down select the task
+  above or below and Return shows it. A line above the list says whether it's up to date, worked out from the files
+  and branches the command recorded, with a Refresh button that runs the command again; an allowed project's list
+  brings itself up to date when you come back to it. In a folder with no `.git`, such as a download from GitHub, the
+  line says "No git repository" instead, and nothing runs, as `clear/bin/clear` needs a git clone of the project.
+  When the project's command has no `todo`, the line says "No todo"; one from before CLEAR 0.5 runs as before, with a
+  note under the line.
+- **Check tasks off.** Under each task are buttons for what can be done about it, also in its shortcut menu: Approve…
+  for a Gate 1 or Gate 2 approval and Passed… for a hand check, in green, Failed… for a hand check, in red, Sign… for
+  a process delta, in the app's coral, and Run… for a report; the … says that each asks first. Each first shows the
+  exact command and where it will run, with a note field and the steps to take for a hand check, and what signing
+  records for a process delta, so you still look before you approve; Record Failure waits for your note. While the
+  command runs, the task shows Running… with Stop, and one waiting its turn Waiting…, as one command runs at a time;
+  then the list is brought up to date, and an alert shows the end of the output of a command that failed. Before each
+  run CLEARView asks the command what it can do, and runs only what it lists: when it lacks what a task runs, an
+  alert says so. CLEARView runs a project's `clear/bin/clear` only once you've allowed that project, which it asks
+  the first time; Don't Run This Project's clear, in the shortcut menu of the line above the list, takes it back, and
+  stops a command that runs there. Closing the window, or opening another folder in it, stops its command too.
 - **Folder pages.** Click a folder in the sidebar to show its page in the current tab: its files, each with the
   opening sentences of its first paragraph (up to about 200 characters), then the folders inside it, each with a
   line from its README, or else what it holds. Every name is a link to the file or folder. In a CLEAR project, the
@@ -370,12 +393,14 @@ so the list comes back as soon as the command has run again.
 
 Refresh and a task's actions run the project's own `clear/bin/clear` through the evidence unit's runner, which runs
 only in a folder the person has allowed, kept by its real path in the app's defaults. It starts the script with
-`posix_spawn` in the project's folder, in a process group of its own, with no input, none of the app's open files
-and every signal at its default, reading its output and errors together as they come, off the main actor; it won't
-run a `clear/bin/clear` that is, or sits in, a link. Stop sends the group SIGTERM, then SIGKILL after 5 seconds, so
+`posix_spawn` in the project's folder, in a process group of its own, with no input, none of the app's open files and
+every signal at its default, reading its output and errors together as they come, off the main actor; it won't run a
+`clear/bin/clear` that is, or sits in, a link. Stop sends the group SIGTERM, then SIGKILL after 5 seconds, so
 whatever the script started ends too. Each window's model runs one command at a time, in the order they were asked
-for, and refreshes the list after an action. The app runs outside the App Sandbox for this: a sandboxed app's child
-processes inherit its sandbox, in which `git`, `python3` and `swift` refuse to start.
+for, and refreshes the list after an action. Each run comes after one of `clear/bin/clear capabilities`, whose answer
+the evidence unit reads: the model runs only what it lists, or, when it lists nothing or can't be read, runs as
+before. The app runs outside the App Sandbox for this: a sandboxed app's child processes inherit its sandbox, in
+which `git`, `python3` and `swift` refuse to start.
 
 ### Built under CLEAR
 

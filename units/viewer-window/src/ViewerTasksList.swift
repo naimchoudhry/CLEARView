@@ -1,4 +1,3 @@
-// clear-implements: viewer-window#16.2
 // clear-implements: viewer-window#16.4
 // clear-implements: viewer-window#16.5
 // clear-implements: viewer-window#16.7
@@ -6,12 +5,16 @@
 // clear-implements: viewer-window#16.9
 // clear-implements: viewer-window#16.10
 // clear-implements: viewer-window#16.11
-// clear-implements: viewer-window#16.12
 // clear-implements: viewer-window#16.13
-// clear-implements: viewer-window#16.14
 // clear-implements: viewer-window#16.15
+// clear-implements: viewer-window#16.17
+// clear-implements: viewer-window#16.18
+// clear-implements: viewer-window#16.19
+// clear-implements: viewer-window#16.20
+// clear-implements: viewer-window#16.21
 import AppKit
 import EvidenceContract
+import ProjectFilesContract
 import SwiftUI
 import ViewerWindowContract
 
@@ -73,6 +76,25 @@ private struct TasksListNote: View {
     let model: any ViewerModeling
 
     var body: some View {
+        VStack(spacing: 0) {
+            line
+            if holdsRepository, let note = ViewerTaskLabels.capabilitiesNote(model.clearCapabilities) {
+                // The command doesn't say what it can do, so it runs as before (16.17).
+                // No fixedSize here: measured at no width, a fixed height would be one letter a line, and the
+                // window would be clipped from the top to fit it.
+                Text(verbatim: note.text)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(4)
+                    .help(note.help)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 4)
+            }
+        }
+    }
+
+    private var line: some View {
         HStack(spacing: 6) {
             if !holdsRepository {
                 EvidenceStateLabel(label: ViewerTaskLabels.noRepositoryNote, symbol: "info.circle")
@@ -86,19 +108,17 @@ private struct TasksListNote: View {
                 Spacer(minLength: 4)
                 ProgressView()
                     .controlSize(.small)
+            } else if let lacking = model.tasksLack {
+                // The project's command has no `todo`: the list stays as it was read (16.17).
+                EvidenceStateLabel(label: ViewerTaskLabels.lackNote(lacking), symbol: "questionmark.circle")
+                Spacer(minLength: 4)
+                refreshButton
             } else {
                 let note = ViewerTaskLabels.listNote(list)
                 EvidenceStateLabel(label: note, symbol: note.tone == .warning ? "exclamationmark.triangle.fill"
                                                                               : list == nil ? "info.circle" : "checkmark.circle")
                 Spacer(minLength: 4)
-                Button {
-                    model.refreshTasks()
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .buttonStyle(.borderless)
-                .help("Refresh the list with \(ViewerTaskLabels.listCommand)")
-                .accessibilityLabel("Refresh")
+                refreshButton
             }
         }
         .frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
@@ -111,6 +131,17 @@ private struct TasksListNote: View {
                 Button("Don't Run This Project's clear") { model.setClearAllowed(false) }
             }
         }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            model.refreshTasks()
+        } label: {
+            Image(systemName: "arrow.clockwise")
+        }
+        .buttonStyle(.borderless)
+        .help("Refresh the list with \(ViewerTaskLabels.listCommand)")
+        .accessibilityLabel("Refresh")
     }
 }
 
@@ -164,7 +195,7 @@ private struct CopyCommandButton: View {
     }
 }
 
-/// An action of a task that the person chose, to confirm before it runs (16.12).
+/// An action of a task that the person chose, to confirm before it runs (16.19).
 private struct ChosenAction: Identifiable {
     let task: EvidenceTask
     let action: EvidenceTaskAction
@@ -230,6 +261,9 @@ private struct TaskGroupsList: View {
                         }
                     }
                 }
+                if let observation = ViewerTaskLabels.observation(of: task, in: model.state) {
+                    Button("Show Observation") { model.showObservation(observation.clause, in: observation.path) }
+                }
             }
         } primaryAction: { ids in
             guard let task = ids.first.flatMap(task(withID:)) else { return }
@@ -247,13 +281,23 @@ private struct TaskGroupsList: View {
         .sheet(item: $confirming, onDismiss: carryOutConfirmed) { choice in
             TaskConfirmationSheet(confirmation: ViewerTaskLabels.confirmation(choice.action, of: choice.task,
                                                                               inFolder: folderName),
-                                  tint: ViewerTaskLabels.actionTint(choice.action.kind)) { note in
+                                  tint: ViewerTaskLabels.actionTint(choice.action.kind),
+                                  steps: steps(for: choice)) { note in
                 confirmed = (choice, note)
                 confirming = nil
             } cancel: {
                 confirming = nil
             }
         }
+    }
+
+    /// What reads the steps that the sheet of `choice` shows: a hand check's pass or fail, or nil for any other
+    /// action (16.19). Made here, not in the sheet's arguments, which Swift 6.3's type checker can't settle.
+    private func steps(for choice: ChosenAction) -> (() async -> ViewerTaskSteps)? {
+        guard ViewerTaskLabels.showsSteps(choice.action, of: choice.task) else { return nil }
+        let model = model
+        let task = choice.task
+        return { await model.taskSteps(task) }
     }
 
     /// A click shows the task it selects; Up and Down only select (16.7).
@@ -284,7 +328,7 @@ private struct TaskGroupsList: View {
         }
     }
 
-    /// The opened folder's name, which the sheet names as where the command runs (16.12).
+    /// The opened folder's name, which the sheet names as where the command runs (16.19).
     private var folderName: String {
         if case .open(let tree) = model.state { tree.root.lastPathComponent } else { "" }
     }
@@ -319,7 +363,7 @@ private struct TaskGroupsList: View {
 }
 
 /// A task: its kind's symbol, what it is, why it is outstanding, and the command that clears it, cut in the middle
-/// when it doesn't fit, with a button that copies it (16.2, 16.4); under them, a button for each of its actions, or,
+/// when it doesn't fit, with a button that copies it (16.18, 16.4); under them, a button for each of its actions, or,
 /// while one of them runs or waits, "Running…" with Stop, or "Waiting…" (16.11, 16.13).
 private struct TaskRow: View {
     let task: EvidenceTask
@@ -374,10 +418,22 @@ private struct TaskRow: View {
                 .padding(.top, 2)
         } else {
             let known = task.actions.indices.filter { ViewerTaskLabels.actionTitle(task.actions[$0].kind) != nil }
-            if !known.isEmpty {
+            let observation = ViewerTaskLabels.observation(of: task, in: model.state)
+            if !known.isEmpty || observation != nil {
                 HStack(spacing: 6) {
                     ForEach(known, id: \.self) { index in
                         TaskActionButton(kind: task.actions[index].kind) { choose(index) }
+                    }
+                    if let observation {
+                        // The auditor's observation of the hand check's clause (16.21).
+                        Button {
+                            model.showObservation(observation.clause, in: observation.path)
+                        } label: {
+                            Image(systemName: "eye")
+                        }
+                        .controlSize(.small)
+                        .help("Show the auditor's observation of \(observation.spec)#\(observation.clause)")
+                        .accessibilityLabel("Observation")
                     }
                 }
                 .padding(.top, 2)
@@ -423,19 +479,24 @@ private struct FilledButtonStyle: ButtonStyle {
 
 /// What the Viewer asks before it carries out an action: the task, what will run and where, the note that goes after
 /// the command for a hand check, and Cancel and the confirming button, the default, which waits for a note of one
-/// line (16.12).
+/// line (16.19).
 private struct TaskConfirmationSheet: View {
     let confirmation: ViewerTaskConfirmation
-    /// The confirming button's colour, as the action's button has it, or nil for the accent colour (16.11, 16.12).
+    /// The confirming button's colour, as the action's button has it, or nil for the accent colour (16.11, 16.19).
     let tint: Color?
+    /// Reads the steps a hand check's pass or fail shows, or nil for an action that shows none (16.19).
+    let steps: (() async -> ViewerTaskSteps)?
     let confirm: (String?) -> Void
     let cancel: () -> Void
     @State private var note: String
+    /// The steps once read.
+    @State private var readSteps: ViewerTaskSteps?
 
-    init(confirmation: ViewerTaskConfirmation, tint: Color?, confirm: @escaping (String?) -> Void,
-         cancel: @escaping () -> Void) {
+    init(confirmation: ViewerTaskConfirmation, tint: Color?, steps: (() async -> ViewerTaskSteps)?,
+         confirm: @escaping (String?) -> Void, cancel: @escaping () -> Void) {
         self.confirmation = confirmation
         self.tint = tint
+        self.steps = steps
         self.confirm = confirm
         self.cancel = cancel
         _note = State(initialValue: confirmation.note ?? "")
@@ -449,8 +510,18 @@ private struct TaskConfirmationSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: confirmation.title)
                 .font(.headline)
-            Text(verbatim: confirmation.text)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: confirmation.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail = confirmation.detail {
+                    Text(verbatim: detail)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if steps != nil {
+                stepsView
+            }
             Text(verbatim: confirmation.command)
                 .font(.body.monospaced())
                 .textSelection(.enabled)
@@ -477,6 +548,50 @@ private struct TaskConfirmationSheet: View {
         }
         .padding(20)
         .frame(width: 560)
+        .task {
+            if let steps {
+                readSteps = await steps()
+            }
+        }
+    }
+
+    /// The steps to take, under "Steps", or "Reading the steps…" until they have been read; nothing when there are
+    /// none (16.19).
+    @ViewBuilder private var stepsView: some View {
+        switch readSteps {
+        case nil:
+            HStack(spacing: 6) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Reading the steps…")
+                    .foregroundStyle(.secondary)
+            }
+        case .none?:
+            EmptyView()
+        case .observation(let text)?:
+            stepsBox(["The auditor's observation:", text])
+        case .tests(let paragraphs)?:
+            stepsBox(paragraphs)
+        }
+    }
+
+    private func stepsBox(_ paragraphs: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Steps")
+                .font(.subheadline.weight(.semibold))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                        Text(verbatim: paragraph)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .textSelection(.enabled)
+            }
+            .frame(maxHeight: 220)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -544,8 +659,8 @@ private struct TasksListNoHighlight: NSViewRepresentable {
     }
 }
 
-/// How the Tasks list groups, marks and words the list and its actions, writes a command, and copies one (16.2,
-/// 16.4, 16.10 to 16.12, 16.14, 16.15).
+/// How the Tasks list groups, marks and words the list and its actions, writes a command, and copies one (16.18,
+/// 16.4, 16.10 to 16.19, 16.20, 16.15).
 enum ViewerTaskLabels {
     /// The command that writes the list (16.15).
     static let listCommand = "clear/bin/clear todo"
@@ -556,18 +671,18 @@ enum ViewerTaskLabels {
         text: "No git repository",
         help: "The opened folder holds no .git, so clear/bin/clear can't list what remains to be done", tone: .quiet)
 
-    /// Whether a note can go after an action's command: it holds more than white space, on one line (16.12, 16.13).
+    /// Whether a note can go after an action's command: it holds more than white space, on one line (16.19, 16.13).
     static func takesNote(_ note: String) -> Bool {
         !note.allSatisfy(\.isWhitespace) && !note.contains(where: \.isNewline)
     }
 
     /// The sections' titles, in their order: the person's kinds, then an agent's, then the kinds the Viewer doesn't
-    /// know (16.14).
-    private static let sectionTitles = ["Gate 1", "Gate 2", "Hand checks", "To sign", "Reports", "Findings", "Backlog",
-                                        "Other"]
+    /// know (16.20).
+    private static let sectionTitles = ["Gate 1", "Gate 2", "Hand checks", "To sign", "Reports", "Observations",
+                                        "Findings", "Backlog", "Other"]
 
     /// A section for each kind with tasks, in `sectionTitles`' order, each holding its tasks in the list's order
-    /// (16.14).
+    /// (16.20).
     static func groups(_ list: EvidenceTaskList) -> [ViewerTaskGroup] {
         sectionTitles.compactMap { title in
             let tasks = list.tasks.filter { sectionTitle($0.kind) == title }
@@ -575,7 +690,7 @@ enum ViewerTaskLabels {
         }
     }
 
-    /// The title of the section that lists a task of `kind` (16.14).
+    /// The title of the section that lists a task of `kind` (16.20).
     private static func sectionTitle(_ kind: EvidenceTaskKind) -> String {
         switch kind {
         case .gate1: "Gate 1"
@@ -583,6 +698,7 @@ enum ViewerTaskLabels {
         case .handCheck: "Hand checks"
         case .processDelta: "To sign"
         case .report: "Reports"
+        case .observe: "Observations"
         case .findings: "Findings"
         case .backlog: "Backlog"
         case .other: "Other"
@@ -590,12 +706,12 @@ enum ViewerTaskLabels {
     }
 
     /// What a task's row names under its kind's section: its subject, or its what when it has no subject or one that
-    /// holds nothing but white space (16.2).
+    /// holds nothing but white space (16.18).
     static func title(_ task: EvidenceTask) -> String {
         if let subject = task.subject, !subject.allSatisfy(\.isWhitespace) { subject } else { task.what }
     }
 
-    /// The symbol of a task's kind (16.2).
+    /// The symbol of a task's kind (16.18).
     static func symbol(_ kind: EvidenceTaskKind) -> String {
         switch kind {
         case .gate1: "checkmark.seal"
@@ -603,6 +719,7 @@ enum ViewerTaskLabels {
         case .handCheck: "hand.point.up.left"
         case .processDelta: "signature"
         case .report: "doc.text.magnifyingglass"
+        case .observe: "eye"
         case .findings: "exclamationmark.bubble"
         case .backlog: "tray"
         case .other: "circle"
@@ -639,7 +756,7 @@ enum ViewerTaskLabels {
 
     /// An action's colour, for its button and its sheet's confirming button: green for an approval and a hand check
     /// that passed, red for one that failed, and nil for the others, whose confirming button, the default, is in the
-    /// accent colour (16.11, 16.12). Both are the same in light and Dark Mode, dark enough for a white title: the
+    /// accent colour (16.11, 16.19). Both are the same in light and Dark Mode, dark enough for a white title: the
     /// sidebar's own green and red in light mode.
     static func actionTint(_ kind: EvidenceTaskActionKind) -> Color? {
         switch kind {
@@ -662,7 +779,7 @@ enum ViewerTaskLabels {
     static let green = Color(red: 0, green: 157 / 255, blue: 42 / 255)
     private static let red = Color(red: 209 / 255, green: 29 / 255, blue: 1 / 255)
 
-    /// What the Viewer asks before it runs `action` of `task` in the folder named `folderName` (16.12).
+    /// What the Viewer asks before it runs `action` of `task` in the folder named `folderName` (16.19).
     static func confirmation(_ action: EvidenceTaskAction, of task: EvidenceTask,
                              inFolder folderName: String) -> ViewerTaskConfirmation {
         let runs = "CLEARView will run this in \(folderName)"
@@ -673,17 +790,90 @@ enum ViewerTaskLabels {
             ("\(runs), with your note after it. It records that the hand check failed: say what you saw.",
              "Record Failure")
         case .sign:
-            ("\(runs). It signs the delta with your name, as git's user.name gives it, and today's date.", "Sign")
+            ("\(runs). It records your approval of the delta, and of the files it names, as they are now, with your "
+                + "name, as git's user.name gives it.", "Sign")
         case .run: ("\(runs). It runs the evidence and records the report, which can take a few minutes.", "Run")
         case .other: ("\(runs).", "Run")
         }
         return ViewerTaskConfirmation(title: task.what, text: text, command: commandLine(action.arguments),
-                                      confirmTitle: confirmTitle, note: action.note)
+                                      confirmTitle: confirmTitle, note: action.note,
+                                      detail: action.kind == .sign ? task.why : nil)
+    }
+
+    /// Whether the sheet of `action` shows steps: a hand check's pass or fail (16.19).
+    static func showsSteps(_ action: EvidenceTaskAction, of task: EvidenceTask) -> Bool {
+        task.kind == .handCheck && (action.kind == .pass || action.kind == .fail)
+    }
+
+    /// Whether `subcommand`, as `capabilities` lists it, covers `arguments`: its words, split at spaces, are their
+    /// first words, each the same (16.17).
+    static func covers(_ subcommand: String, arguments: [String]) -> Bool {
+        let words = subcommand.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        guard !subcommand.isEmpty, words.count <= arguments.count else { return false }
+        return Array(arguments.prefix(words.count)) == words
+    }
+
+    /// The subcommand that the command lacks for `arguments`, their first, when what it lists covers them not; nil
+    /// when a listed subcommand covers them, or it lists nothing, or what it lists can't be read (16.17).
+    static func lacking(_ arguments: [String], in capabilities: EvidenceCapabilities) -> String? {
+        guard case .lists(let subcommands) = capabilities,
+              !subcommands.contains(where: { covers($0, arguments: arguments) }) else { return nil }
+        return arguments.first ?? ""
+    }
+
+    /// The line while the project's command lacks `subcommand` (16.17).
+    static func lackNote(_ subcommand: String) -> ViewerEvidenceLabel {
+        ViewerEvidenceLabel(text: "No \(subcommand)",
+                            help: "This project's clear/bin/clear has no \(subcommand), so CLEARView can't bring this "
+                                + "list up to date",
+                            tone: .quiet)
+    }
+
+    /// What the alert says when the command lacks the subcommand of an action (16.17).
+    static func lacksActionText(_ subcommand: String) -> String {
+        "This project's clear/bin/clear has no \(subcommand), so CLEARView can't carry out this task."
+    }
+
+    /// The note under the line while what the command listed last is nothing, or can't be read (16.17).
+    static func capabilitiesNote(_ capabilities: EvidenceCapabilities?) -> ViewerEvidenceLabel? {
+        let help: String
+        switch capabilities {
+        case nil, .lists?: return nil
+        case .listsNothing?: help = "clear/bin/clear capabilities didn't succeed, as in a command from before CLEAR 0.5"
+        case .unreadable(let why)?: help = why
+        }
+        return ViewerEvidenceLabel(text: "This project's clear/bin/clear doesn't say what it can do, so CLEARView runs "
+                                       + "it as before.", help: help, tone: .quiet)
+    }
+
+    /// The observation a hand check's path names, while the tree lists it, with the clause it is of (16.21).
+    static func observation(of task: EvidenceTask, in state: ViewerState)
+        -> (spec: String, clause: String, path: String)? {
+        guard task.kind == .handCheck, let spec = task.spec, let clause = task.clause, let path = task.path,
+              case .open(let tree) = state, lists(path, in: tree.items) else { return nil }
+        return (spec, clause, path)
+    }
+
+    /// Whether the tree's items list the file at `path`, looked for folder by folder.
+    private static func lists(_ path: String, in items: [ProjectItem]) -> Bool {
+        var items = items
+        let names = path.split(separator: "/")
+        for (index, _) in names.enumerated() {
+            let prefix = names[...index].joined(separator: "/")
+            if index == names.count - 1 {
+                return items.contains { if case .file(let file) = $0 { file.relativePath == prefix } else { false } }
+            }
+            guard let folder = items.lazy.compactMap({ item -> ProjectFolder? in
+                if case .folder(let folder) = item, folder.relativePath == prefix { folder } else { nil }
+            }).first else { return false }
+            items = folder.items
+        }
+        return false
     }
 
     /// "clear/bin/clear", then each argument after a space: as it is when it isn't empty, holds only the ASCII letters
     /// and digits and `@%+=:,./#_-`, and doesn't start with `#` or `=`; otherwise between single quotes, with each `'`
-    /// in it written `'\''` (16.12).
+    /// in it written `'\''` (16.19).
     static func commandLine(_ arguments: [String]) -> String {
         (["clear/bin/clear"] + arguments.map(shellWord)).joined(separator: " ")
     }

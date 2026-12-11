@@ -1,16 +1,16 @@
 // clear-implements: evidence#5.1
-// clear-implements: evidence#6.1
 // clear-implements: evidence#6.2
 // clear-implements: evidence#6.3
+// clear-implements: evidence#6.5
 import EvidenceContract
 import Foundation
 
 /// The remaining tasks list that `clear/bin/clear todo` writes to `clear/todo.json`, read as it is written: the reader
-/// works out no task (evidence#6.1), only whether what the list was worked out from has changed since (evidence#6.2).
+/// works out no task (evidence#6.5), only whether what the list was worked out from has changed since (evidence#6.2).
 nonisolated enum TasksList {
     static let path = "clear/todo.json"
 
-    /// The list in `folder`, or nil when it holds no `clear/todo.json` (evidence#6.1).
+    /// The list in `folder`, or nil when it holds no `clear/todo.json` (evidence#6.5).
     static func read(in folder: ProjectFolder) throws(EvidenceError) -> EvidenceTaskList? {
         guard folder.isFile("clear/rules.md") else { throw .notACLEARProject }
         guard FileManager.default.fileExists(atPath: folder.url(of: path).path(percentEncoded: false)) else {
@@ -57,7 +57,7 @@ nonisolated enum TasksList {
         return EvidenceTaskList(writtenAt: writtenAt, tasks: tasks, isOutOfDate: isOutOfDate(list["inputs"], in: folder))
     }
 
-    /// A task as written: its five strings, the others where they are strings (evidence#6.1), and its actions
+    /// A task as written: its five strings, the others where they are strings (evidence#6.5), and its actions
     /// (evidence#6.3).
     private static func task(_ entry: JSONValue, number: Int) throws(EvidenceError) -> EvidenceTask {
         guard case .object(let fields) = entry else {
@@ -132,6 +132,7 @@ nonisolated enum TasksList {
         case "handcheck": .handCheck
         case "process": .processDelta
         case "report": .report
+        case "observe": .observe
         case "findings": .findings
         case "backlog": .backlog
         default: .other(text)

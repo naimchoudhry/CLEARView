@@ -2,6 +2,7 @@
 // clear-implements: evidence#2.2
 // clear-implements: evidence#2.3
 // clear-implements: evidence#2.4
+// clear-implements: evidence#2.5
 import EvidenceContract
 import Foundation
 
@@ -60,7 +61,8 @@ nonisolated struct Records {
         for clause in newest.json["clauses"] as? [[String: Any]] ?? [] {
             guard let id = clause["id"] as? String, results[id] == nil,
                   let result = clause["result"] as? String else { continue }
-            results[id] = EvidenceResult(outcome: outcome(result), notes: clause["notes"] as? String ?? "")
+            results[id] = EvidenceResult(outcome: outcome(result), notes: clause["notes"] as? String ?? "",
+                                         productCheck: productCheck(clause["product_check"]))
         }
         return SpecReport(report: EvidenceReport(verdict: newest.json["verdict"] as? String ?? "",
                                                  writtenAt: newest.writtenAt),
@@ -96,6 +98,22 @@ nonisolated struct Records {
     private static func json(_ file: GitTreeEntry, _ repository: GitRepository) throws -> [String: Any]? {
         let data = try repository.object(file.id).data
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    /// How a clause's check on the built product stands, from its row's `product_check` object, or nil without one
+    /// (evidence#2.5).
+    private static func productCheck(_ value: Any?) -> EvidenceProductCheck? {
+        guard let object = value as? [String: Any] else { return nil }
+        func checker(_ name: String) -> EvidenceChecker? {
+            switch object[name] as? String {
+            case nil: nil
+            case "person": .person
+            case "auditor": .auditor
+            case let word?: .other(word)
+            }
+        }
+        return EvidenceProductCheck(checkedBy: checker("by"), waitsFor: checker("waits"),
+                                    observation: object["observation"] as? String)
     }
 
     private static func outcome(_ result: String) -> EvidenceOutcome {

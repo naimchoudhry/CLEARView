@@ -2,9 +2,10 @@
 // clear-implements: viewer-window#16.9
 // clear-implements: viewer-window#16.10
 // clear-implements: viewer-window#16.11
-// clear-implements: viewer-window#16.12
 // clear-implements: viewer-window#16.13
 // clear-implements: viewer-window#16.16
+// clear-implements: viewer-window#16.17
+// clear-implements: viewer-window#16.19
 import EvidenceContract
 import Foundation
 
@@ -41,7 +42,7 @@ extension ViewerModel {
         guard ViewerTaskLabels.actionTitle(action.kind) != nil else { return Task {} }
         var arguments = action.arguments
         if action.note != nil {
-            // The note field's text goes last, and only one that the sheet's confirming button takes (16.12, 16.13).
+            // The note field's text goes last, and only one that the sheet's confirming button takes (16.19, 16.13).
             guard let note, ViewerTaskLabels.takesNote(note) else { return Task {} }
             arguments.append(note)
         }
@@ -125,8 +126,43 @@ extension ViewerModel {
         return job
     }
 
-    /// Runs `clear/bin/clear todo`, then reads the list again; an alert says why when the run doesn't succeed (16.9).
+    /// Asks the project's `clear/bin/clear` what it can do, and keeps what it lists: whether `arguments` may run, or the
+    /// subcommand it lacks for them, or nil when the run was stopped (16.17). A command that can't be run at all runs
+    /// the arguments, as it did before, so that their run says why.
+    private func ask(about arguments: [String], in root: URL) async -> CapabilitiesAnswer? {
+        let ran: Result<EvidenceClearRun, EvidenceError>
+        do throws(EvidenceError) {
+            ran = .success(try await clear.run(["capabilities"], in: root))
+        } catch {
+            ran = .failure(error)
+        }
+        guard !Task.isCancelled, !hasClosed else { return nil }
+        switch ran {
+        case .success(let run):
+            let listed = evidenceReader.capabilities(status: run.status, output: run.output)
+            clearCapabilities = listed
+            return ViewerTaskLabels.lacking(arguments, in: listed).map(CapabilitiesAnswer.lacks) ?? .runs
+        case .failure(.stopped):
+            return nil
+        case .failure:
+            return .runs
+        }
+    }
+
+    /// Asks the command what it can do, then runs `clear/bin/clear todo`, when it can, and reads the list again; an
+    /// alert says why when the run doesn't succeed (16.9), and the line, when the command has no `todo` (16.17).
     private func refresh(in root: URL) async {
+        switch await ask(about: ["todo"], in: root) {
+        case nil:
+            return
+        case .lacks(let subcommand)?:
+            // The list stays as it was read; the refresh counts as one that ended with its alert (16.16, 16.17).
+            tasksLack = subcommand
+            lastRefreshFailed = true
+            return
+        case .runs?:
+            tasksLack = nil
+        }
         let ran: Result<EvidenceClearRun, EvidenceError>
         do throws(EvidenceError) {
             ran = .success(try await clear.run(["todo"], in: root))
@@ -153,17 +189,35 @@ extension ViewerModel {
     /// run didn't succeed or couldn't start, but not when it was stopped (16.13).
     private func carryOut(_ arguments: [String], in root: URL, generation: Int) async {
         let clear = clear
-        let run = Task { () -> Result<EvidenceClearRun, EvidenceError> in
+        let run = Task { [weak self] () -> ActionRun in
+            // First what the command can do, then the action, only when it can: Stop stops either (16.13, 16.17).
+            guard let self else { return .stopped }
+            switch await ask(about: arguments, in: root) {
+            case nil: return .stopped
+            case .lacks(let subcommand)?: return .lacks(subcommand)
+            case .runs?: break
+            }
             do throws(EvidenceError) {
-                return .success(try await clear.run(arguments, in: root))
+                return .ran(.success(try await clear.run(arguments, in: root)))
             } catch {
-                return .failure(error)
+                return .ran(.failure(error))
             }
         }
         actionRun = run
-        let ran = await run.value
+        let outcome = await run.value
         guard generation == clearGeneration, !Task.isCancelled, !hasClosed else { return }
         actionRun = nil
+        let ran: Result<EvidenceClearRun, EvidenceError>
+        switch outcome {
+        case .stopped:
+            // It was stopped before the action ran, so the list hasn't changed.
+            return
+        case .lacks(let subcommand):
+            alert = ViewerMessages.cantCarryOutTask(ViewerTaskLabels.lacksActionText(subcommand))
+            return
+        case .ran(let result):
+            ran = result
+        }
         switch ran {
         case .success(let run) where run.status == 0:
             break
@@ -207,4 +261,18 @@ extension ViewerModel {
 enum ClearRequest {
     case refresh
     case action(EvidenceTask.ID, [String])
+}
+
+/// What the command's capabilities say of arguments about to run: they run, or it lacks their subcommand (16.17).
+enum CapabilitiesAnswer {
+    case runs
+    case lacks(String)
+}
+
+/// How a task's action ended: it ran, or the command lacks its subcommand, or it was stopped before it ran (16.13,
+/// 16.17).
+enum ActionRun {
+    case ran(Result<EvidenceClearRun, EvidenceError>)
+    case lacks(String)
+    case stopped
 }

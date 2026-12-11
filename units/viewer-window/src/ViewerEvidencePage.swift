@@ -4,6 +4,7 @@
 // clear-implements: viewer-window#15.5
 // clear-implements: viewer-window#15.8
 // clear-implements: viewer-window#15.15
+// clear-implements: viewer-window#15.19
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -117,6 +118,36 @@ enum ViewerEvidenceLabels {
     static func flag(_ clause: EvidenceClause) -> ViewerEvidenceLabel? {
         guard clause.tests.isEmpty else { return nil }
         return ViewerEvidenceLabel(text: "No tests", help: "No audit test is tagged with this clause", tone: .warning)
+    }
+
+    /// Who checked a clause on the built product, or whom it waits for, from its report's row; nil when the row says
+    /// neither, or has no product check (15.19).
+    static func productCheck(_ clause: EvidenceClause) -> ViewerProductCheckLabel? {
+        guard let check = clause.result?.productCheck else { return nil }
+        switch check.checkedBy {
+        case .person?:
+            return ViewerProductCheckLabel(text: "By hand", help: "Checked by a person on the built product",
+                                           symbol: "hand.point.up.left", observation: nil)
+        case .auditor?:
+            let help = check.observation.map {
+                "Observed by the auditor on the built product, in \($0). Click to see the observation."
+            } ?? "Observed by the auditor on the built product"
+            return ViewerProductCheckLabel(text: "Observed", help: help, symbol: "eye", observation: check.observation)
+        case .other(let word)?:
+            return ViewerProductCheckLabel(text: "By \(word)", help: "Checked by \(word) on the built product",
+                                           symbol: "circle", observation: nil)
+        case nil:
+            let whom: String
+            switch check.waitsFor {
+            case .person?: whom = "a person"
+            case .auditor?: whom = "the auditor"
+            case .other(let word)?: whom = word
+            case nil: return nil
+            }
+            return ViewerProductCheckLabel(text: "Waits for \(whom)",
+                                           help: "Not checked on the built product yet: it waits for \(whom)",
+                                           symbol: "hourglass", observation: nil)
+        }
     }
 
     /// What a disabled test needs, in name order, or "Not run" when it names nothing (15.5).

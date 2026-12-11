@@ -1,6 +1,7 @@
 // clear-implements: evidence#1.2
 // clear-implements: evidence#1.3
 // clear-implements: evidence#1.4
+// clear-implements: evidence#1.5
 import Foundation
 import EvidenceContract
 
@@ -50,10 +51,50 @@ nonisolated enum AuditTests {
             let attributes = window[attribute.start...].components(separatedBy: "func ").first ?? ""
             let test = EvidenceTest(name: attribute.name, file: file, line: k + 1, function: function(in: window),
                                     needs: needs, isDisabled: attributes.contains(".disabled("),
-                                    comment: comment(above: k, in: lines))
+                                    comment: comment(above: k, in: lines), steps: steps(in: attributes))
             found.append(TaggedTest(test: test, refs: refs(in: clauseTag.value)))
         }
         return found
+    }
+
+    /// A disabled test's steps: the rest of the string its `.disabled(` holds first, with its escapes read, after
+    /// "NOT RUN: needs " and its needs, which end at the first ": " outside parentheses; or nil (evidence#1.5).
+    static func steps(in attributes: String) -> String? {
+        guard let found = attributes.range(of: ".disabled(") else { return nil }
+        var rest = attributes[found.upperBound...].drop(while: \.isWhitespace)
+        guard rest.first == "\"" else { return nil }
+        rest = rest.dropFirst()
+        var text = ""
+        var closed = false
+        while let character = rest.first {
+            rest = rest.dropFirst()
+            if character == "\"" {
+                closed = true
+                break
+            } else if character == "\\" {
+                guard let escaped = rest.first, !escaped.isNewline else { break }
+                text.append(escaped)
+                rest = rest.dropFirst()
+            } else {
+                text.append(character)
+            }
+        }
+        let prefix = "NOT RUN: needs "
+        guard closed, text.hasPrefix(prefix) else { return nil }
+        var depth = 0
+        var index = text.index(text.startIndex, offsetBy: prefix.count)
+        while index < text.endIndex {
+            switch text[index] {
+            case "(": depth += 1
+            case ")": depth = max(depth - 1, 0)
+            case ":" where depth == 0 && text[text.index(after: index)...].hasPrefix(" "):
+                let steps = String(text[text.index(index, offsetBy: 2)...])
+                return steps.isEmpty ? nil : steps
+            default: break
+            }
+            index = text.index(after: index)
+        }
+        return nil
     }
 
     /// The leftmost `clear-<kind>: <value>` in a line, as `clear/bin/clear`'s `TAG` finds it.

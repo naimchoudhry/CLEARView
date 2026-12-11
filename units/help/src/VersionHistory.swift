@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.11
+// clear-implements: help#4.12
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,14 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.5 — December 2026
+
+    - **Asks a project's command what it can do:** Before it runs a project's `clear/bin/clear`, CLEARView now asks it what it can do, with `clear capabilities`, and runs only what it lists. When it lists no `todo`, the Tasks list says No todo, with no alert; when it lacks what a task runs, an alert says so, and nothing runs. A command from before CLEAR 0.5, which can't say what it can do, runs as before, with a note under the line.
+    - **The auditor's observations:** Under CLEAR 0.5 the auditor checks some clauses on the built app and writes down what it did and saw. The Tasks list shows those it has still to observe under Observations, with nothing for you to do, and a hand check drawn from them shows an eye that opens the observation.
+    - **A hand check's steps:** Passed… and Failed… now show what to do, under Steps: the auditor's observation, or the steps of the tests that wait for the check.
+    - **Who checked a clause on the built app:** In the Evidence list, a clause checked on the built app says By hand, Observed or Waits for a person after its result. Click Observed to see the observation.
+    - **Sign… says what it records:** Its sheet says that signing records your approval of the delta, and of the files it names, as they are now, and, for a delta changed since it was signed, who signed it and when.
+
     ## 1.4.2 — December 2026
 
     - **A search that runs too long stops:** With Regular Expression on, a project search whose expression keeps matching one line for 5 seconds, as some expressions can for ever, now stops and says Search took too long, in red where the summary goes. Before, such a search never finished, and kept a processor busy until CLEARView quit.

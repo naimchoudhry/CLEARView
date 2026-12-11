@@ -2,8 +2,9 @@
 // clear-implements: viewer-window#10.4
 // clear-implements: viewer-window#15.1
 // clear-implements: viewer-window#16.5
-// clear-implements: viewer-window#16.14
 // clear-implements: viewer-window#16.16
+// clear-implements: viewer-window#16.17
+// clear-implements: viewer-window#16.20
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -82,7 +83,7 @@ extension ViewerModel {
 
     /// Reads the opened project's remaining tasks list, showing that it is reading only until it has first been read,
     /// and then what it read last until the newest reading is in; in a folder with no git repository, it reads no list,
-    /// and stops what runs and drops what waits (16.14, 16.16).
+    /// and stops what runs and drops what waits (16.20, 16.16).
     @discardableResult func readTasks() -> Task<Void, Never> {
         guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
         tasksTask?.cancel()
@@ -143,6 +144,8 @@ extension ViewerModel {
         tasksNumber += 1
         tasks = .notRead
         lastRefreshFailed = false
+        clearCapabilities = nil
+        tasksLack = nil
         watchTasksWhileShown()
     }
 

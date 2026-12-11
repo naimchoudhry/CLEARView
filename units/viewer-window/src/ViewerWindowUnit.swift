@@ -16,12 +16,15 @@
 // clear-implements: viewer-window#15.8
 // clear-implements: viewer-window#15.9
 // clear-implements: viewer-window#15.15
-// clear-implements: viewer-window#16.2
+// clear-implements: viewer-window#15.19
+// clear-implements: viewer-window#15.20
 // clear-implements: viewer-window#16.4
 // clear-implements: viewer-window#16.11
-// clear-implements: viewer-window#16.12
-// clear-implements: viewer-window#16.14
 // clear-implements: viewer-window#16.15
+// clear-implements: viewer-window#16.17
+// clear-implements: viewer-window#16.18
+// clear-implements: viewer-window#16.19
+// clear-implements: viewer-window#16.20
 import AppKit
 import EvidenceContract
 import Foundation
@@ -165,6 +168,14 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
         ViewerEvidenceLabels.flag(clause)
     }
 
+    public static func evidenceProductCheckLabel(_ clause: EvidenceClause) -> ViewerProductCheckLabel? {
+        ViewerEvidenceLabels.productCheck(clause)
+    }
+
+    public static func clauseObservation(_ clause: String, in text: String) -> ViewerClauseObservation? {
+        ViewerObservations.observation(of: clause, in: text)
+    }
+
     public static func evidenceTestNote(_ test: EvidenceTest) -> String? {
         ViewerEvidenceLabels.testNote(test)
     }
@@ -202,6 +213,18 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
         ViewerTaskLabels.commandLine(arguments)
     }
 
+    public static func clearCovers(_ subcommand: String, arguments: [String]) -> Bool {
+        ViewerTaskLabels.covers(subcommand, arguments: arguments)
+    }
+
+    public static func tasksLackNote(_ subcommand: String) -> ViewerEvidenceLabel {
+        ViewerTaskLabels.lackNote(subcommand)
+    }
+
+    public static func clearCapabilitiesNote(_ capabilities: EvidenceCapabilities?) -> ViewerEvidenceLabel? {
+        ViewerTaskLabels.capabilitiesNote(capabilities)
+    }
+
     public static func copyCommand(_ command: String, to pasteboard: NSPasteboard) {
         ViewerTaskLabels.copy(command, to: pasteboard)
     }
@@ -228,8 +251,8 @@ final class NothingRevealed: ViewerFileRevealing {
     func reveal(_ url: URL) {}
 }
 
-/// For a model that reads no evidence: it finds no repository, so no records and no tasks list (16.14), no specs and
-/// no evidence file.
+/// For a model that reads no evidence: it finds no repository, so no records and no tasks list (16.20), no specs and
+/// no evidence file, and reads no command's capabilities.
 nonisolated struct NoEvidence: EvidenceReading {
     func index(of folder: URL) async throws(EvidenceError) -> EvidenceIndex {
         EvidenceIndex(specs: [], records: .noRepository)
@@ -245,6 +268,10 @@ nonisolated struct NoEvidence: EvidenceReading {
 
     func holdsRepository(_ folder: URL) async -> Bool {
         false
+    }
+
+    func capabilities(status: Int32, output: String) -> EvidenceCapabilities {
+        .listsNothing
     }
 }
 

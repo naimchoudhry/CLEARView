@@ -1,6 +1,7 @@
 // clear-implements: viewer-window#8.4
 // clear-implements: viewer-window#12.12
 // clear-implements: viewer-window#15.1
+// clear-implements: viewer-window#16.17
 import EvidenceContract
 import Foundation
 import Observation
@@ -26,6 +27,10 @@ final class ViewerModel: ViewerModeling {
     var runningTask: EvidenceTask.ID?
     var waitingTasks: [EvidenceTask.ID] = []
     var clearPermissionQuestion: String?
+    /// What the project's `clear/bin/clear capabilities` listed last since the folder was opened (16.17).
+    var clearCapabilities: EvidenceCapabilities?
+    /// The subcommand the last refresh found the project's command lacks, until one finds it (16.17).
+    var tasksLack: String?
     /// The refreshes of the list that run or wait for their turn, the one after an action's run included (16.9).
     var refreshesUnderWay = 0
     /// Counts the changes to which projects are allowed, so that what shows `isClearAllowed` shows it anew (16.10).
@@ -90,7 +95,7 @@ final class ViewerModel: ViewerModeling {
     /// would refresh it again, without end (16.16).
     @ObservationIgnored var lastRefreshFailed = false
     /// The run of the task whose action runs, which Stop cancels (16.13).
-    @ObservationIgnored var actionRun: Task<Result<EvidenceClearRun, EvidenceError>, Never>?
+    @ObservationIgnored var actionRun: Task<ActionRun, Never>?
     /// What asked to run while the Viewer asks whether the project is allowed (16.10).
     @ObservationIgnored var askedToRun: [ClearRequest] = []
     @ObservationIgnored var openedURL: URL?

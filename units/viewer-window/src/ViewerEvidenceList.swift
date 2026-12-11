@@ -8,6 +8,8 @@
 // clear-implements: viewer-window#15.12
 // clear-implements: viewer-window#15.13
 // clear-implements: viewer-window#15.15
+// clear-implements: viewer-window#15.19
+// clear-implements: viewer-window#15.20
 import AppKit
 import EvidenceContract
 import SwiftUI
@@ -177,9 +179,11 @@ private struct EvidenceClauseRow: View {
 
     private var label: some View {
         HStack(spacing: 6) {
+            // The ID is never cut: the statement gives way to the labels after it.
             Text(clause.id)
                 .fontWeight(.semibold)
                 .monospacedDigit()
+                .fixedSize()
             Text(clause.statement)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -188,8 +192,32 @@ private struct EvidenceClauseRow: View {
                 EvidenceStateLabel(label: flag, symbol: "exclamationmark.triangle.fill")
             }
             EvidenceStateLabel(label: ViewerEvidenceLabels.result(clause), symbol: nil)
+            if let check = ViewerEvidenceLabels.productCheck(clause) {
+                productCheck(check)
+            }
         }
         .tag(EvidenceRowID(row: .clause(spec: spec, id: clause.id), holders: [spec]))
+    }
+
+    /// Who checked the clause on the built product, or whom it waits for, after its result (15.19); "Observed" shows
+    /// the auditor's observation, in a new tab for ⌘-click (15.20).
+    @ViewBuilder private func productCheck(_ check: ViewerProductCheckLabel) -> some View {
+        let label = EvidenceStateLabel(label: ViewerEvidenceLabel(text: check.text, help: check.help, tone: .quiet),
+                                       symbol: check.symbol)
+        if let path = check.observation {
+            Button {
+                if NSEvent.modifierFlags.contains(.command) {
+                    model.openObservationInNewTab(clause.id, in: path)
+                } else {
+                    model.showObservation(clause.id, in: path)
+                }
+            } label: {
+                label
+            }
+            .buttonStyle(.plain)
+        } else {
+            label
+        }
     }
 }
 
