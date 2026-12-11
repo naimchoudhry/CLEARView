@@ -982,11 +982,19 @@ class Stopped(BaseException):
 _stopping, _written = [], []  # why the run was stopped, once it is; the records it has written
 
 
+def read_ps(fields):
+    """The lines ps prints with these fields, pid first, but for that ps's own: it runs under this command, so a
+    reading of the command's tree that kept it would always find a new process there (PROC-20)."""
+    proc = subprocess.Popen(["ps", "-axww", "-o", fields], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            text=True)
+    out, _ = proc.communicate()
+    return [line for line in out.splitlines() if line.split(None, 1)[:1] != [str(proc.pid)]]
+
+
 def processes():
     """pid -> (its parent's pid, its command line), from one reading of ps."""
     rows = {}
-    for line in subprocess.run(["ps", "-axww", "-o", "pid=,ppid=,command="], capture_output=True,
-                               text=True).stdout.splitlines():
+    for line in read_ps("pid=,ppid=,command="):
         parts = line.split(None, 2)
         if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
             rows[int(parts[0])] = (int(parts[1]), parts[2] if len(parts) > 2 else "")
@@ -997,8 +1005,7 @@ def process_table():
     """(pid -> (its parent's pid, its command line), the pids still running), from one reading of ps. A process that
     is ending (E), or has ended and waits to be reaped (Z), doesn't run."""
     rows, alive = {}, set()
-    for line in subprocess.run(["ps", "-axww", "-o", "pid=,ppid=,stat=,command="], capture_output=True,
-                               text=True).stdout.splitlines():
+    for line in read_ps("pid=,ppid=,stat=,command="):
         f = line.split(None, 3)
         if len(f) >= 3 and f[0].isdigit() and f[1].isdigit():
             rows[int(f[0])] = (int(f[1]), f[3] if len(f) > 3 else "")
@@ -1025,18 +1032,20 @@ def kill_tree(pid, itself=True):
     found, parents first, and the tree read again until it holds no new one, so that none can start another, or be
     handed to launchd by a parent that ends, before it is killed: `swift build` starts compilers all the time.
     `swift test` starts each of its helpers in a process group of its own, so they outlive a kill of `swift test`
-    alone, or of its group, and run on, slowing every later run (PROC-12, PROC-15)."""
-    paused = []
+    alone, or of its group, and run on, slowing every later run (PROC-12, PROC-15). Only a process that was there to
+    pause is killed: the pid of one that has ended may soon be another's (PROC-20)."""
+    found, paused = set(), []
     for _ in range(50):
-        new = [p for p in ([pid] if itself else []) + tree_under(pid) if p not in paused]
+        new = [p for p in ([pid] if itself else []) + tree_under(pid) if p not in found]
         if not new:
             break
         for p in new:
+            found.add(p)
             try:
                 os.kill(p, signal.SIGSTOP)
+                paused.append(p)
             except ProcessLookupError:
                 pass
-            paused.append(p)
     for p in reversed(paused):
         try:
             os.kill(p, signal.SIGKILL)
@@ -1063,10 +1072,17 @@ def guard_run(limit):
     signal.setitimer(signal.ITIMER_REAL, limit)
 
 
+# A long run's programs start in a session of their own, so that a stop sent to this command's process group, as
+# Ctrl-C in Terminal and CLEARView's Stop send it (evidence#7.3), reaches the command alone, which then ends them in
+# order. Sent to `swift test` as well, it would end it at once and hand its helpers, each in a group of its own, to
+# launchd before the command could end them (PROC-20).
+OWN_SESSION = {"start_new_session": True}
+
+
 def run_limited(cmd, seconds, **kw):
     """Runs cmd with its output captured, for at most `seconds`: past that, it and every process under it end, and
     its status is None. Returns (status, output, errors)."""
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **kw)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **OWN_SESSION, **kw)
     try:
         out, err = proc.communicate(timeout=seconds)
         return proc.returncode, out, err
@@ -1106,14 +1122,15 @@ def run_evidence(modules, seed, provides):
     has an unloaded main actor. Returns (results, durations, built, output, hung targets)."""
     env = dict(os.environ, CLEAR_SEED=str(seed), CLEAR_PROVIDES=",".join(sorted(provides)))
     build = subprocess.run(["swift", "build", "--build-tests", "--package-path", str(UNITS)], capture_output=True,
-                           text=True, env=env)
+                           text=True, env=env, **OWN_SESSION)
     if build.returncode != 0:
         return {}, {}, False, build.stdout + build.stderr, set()
     out, hung = "", set()
     for module in modules:
         with tempfile.TemporaryFile() as sink:  # a file, not a pipe: output can't block or be lost
             proc = subprocess.Popen(["swift", "test", "--skip-build", "--no-parallel", "--package-path", str(UNITS),
-                                     "--filter", f"^{module}\\."], stdout=sink, stderr=subprocess.STDOUT, env=env)
+                                     "--filter", f"^{module}\\."], stdout=sink, stderr=subprocess.STDOUT, env=env,
+                                    **OWN_SESSION)
             try:
                 proc.wait(timeout=TARGET_TIME_LIMIT)
                 hung_out = False
@@ -2194,7 +2211,8 @@ def cmd_check_pr(a):
         with tempfile.TemporaryDirectory() as folder:
             script = Path(folder) / "clear"
             script.write_text(old)
-            return subprocess.run([sys.executable, str(script), "check-pr", "--base", a.base], cwd=ROOT).returncode
+            return subprocess.run([sys.executable, str(script), "check-pr", "--base", a.base], cwd=ROOT,
+                                  **OWN_SESSION).returncode
     if a.own and base_command(a.base) is not None:
         print(f"--own: this change's copy of clear/bin/clear runs the checks, to try them. {a.base}'s copy is the one")
         print("that judges the change.\n")
@@ -2426,9 +2444,10 @@ class Lab:
     def records(self):
         return self.git("rev-parse", "-q", "--verify", f"refs/heads/{RECORDS}", check=False)
 
-    def watch(self, args, limit, stop_when=None):
+    def watch(self, args, limit, stop_when=None, group=False):
         """Runs the clone's command in a session of its own, reading its process tree every 0.05 s, and sends it
-        SIGTERM once a process runs under it whose command line stop_when accepts. Returns its status and what it
+        SIGTERM once a process runs under it whose command line stop_when accepts: it alone, or with `group` its
+        process group, as Ctrl-C in Terminal and CLEARView's Stop do (PROC-20). Returns its status and what it
         printed, the most copies of check-pr that ran at once, what ran under it when it was stopped, how many
         processes it started, and what it left: any process it started that was handed to launchd while it still
         ran, and any still running 0.05 s after the command ended. A process it lost can end by itself within a
@@ -2446,7 +2465,7 @@ class Lab:
                 hit = [rows[p][1] for p in under if stop_when and stop_when(rows[p][1])]
                 if hit and stopped_on is None:
                     stopped_on = hit[0]
-                    os.kill(proc.pid, signal.SIGTERM)
+                    (os.killpg if group else os.kill)(proc.pid, signal.SIGTERM)
                 if time.monotonic() > give_up:
                     kill_tree(proc.pid)
                 time.sleep(0.05)
@@ -2747,33 +2766,46 @@ def selftest_steps(lab):
                     + (f", and nothing was left of the {started} processes they started" if not left else
                        f", and left running: {left[:2]}"))
 
-    def stopped(lab):
+    def stopped(lab, group=False):
         lab.start("stopped")
         before = lab.records()
         status, out, peak, stopped_on, started, left = lab.watch(["report", spec], 1800,
-                                                                 lambda c: any(n in c for n in TEST_HELPERS))
+                                                                 lambda c: any(n in c for n in TEST_HELPERS), group)
         helper = next((n.strip("/ ") for n in TEST_HELPERS if stopped_on and n in stopped_on), None)
         kept = lab.records() == before
         ok = bool(helper) and status == 128 + signal.SIGTERM and "stopped by SIGTERM" in out and kept and not left
-        return ok, (f"report {spec} sent SIGTERM while {helper or 'no test helper'} ran: status {status}, "
-                    f"{'no record' if kept else 'a record'}, "
+        return ok, (f"report {spec} sent SIGTERM{' to its process group' if group else ''} while "
+                    f"{helper or 'no test helper'} ran: status {status}, {'no record' if kept else 'a record'}, "
                     + (f"nothing left of the {started} processes it started" if not left else
                        f"left running: {left[:2]}"))
+
+    def ending(lab):
+        """A run that starts nothing ends at once: it reads its process tree at its end, once, and finds nothing to
+        end, where it used to find each time the ps that read it, and read it fifty times (PROC-20)."""
+        lab.start("ending")
+        started_at = time.monotonic()
+        status, out, peak, stopped_on, started, left = lab.watch(["capabilities"], 60)
+        took = time.monotonic() - started_at
+        ok = status == 0 and started <= 5 and not left
+        return ok, (f"capabilities: status {status}, {started} processes seen under it, in {took:.1f} s"
+                    + (f", left running: {left[:2]}" if left else ""))
 
     return ([("base", base), ("time limit", limit), ("stopped building", building), ("good change", good),
              ("runs", runs)]
             + [(check, bad(check, what, make, n))
                for n, (check, what, make) in enumerate(selftest_bad_changes(lab), 1)]
-            + [("observed", observed), ("copy of itself", copy), ("stopped testing", stopped)])
+            + [("observed", observed), ("copy of itself", copy), ("stopped testing", stopped),
+               ("stopped testing, its group", lambda lab: stopped(lab, group=True)), ("ending", ending)])
 
 
 def cmd_selftest(a):
     """Shows, in a clone of the repository, that this command does what CLEAR 0.5 asks of it (PROC-15): its
     interface; each check passing a good change and rejecting a bad one; each subcommand it lists running; a clause
     checked on the built product standing as observed, failed, checked by a person and lapsed as it should (PROC-16);
-    and a run past its time limit, a run stopped while it builds and one stopped while the test runner's helpers run,
-    and check-pr against a copy of itself each leaving nothing running. Its changes, approvals and signatures stay in
-    the clone."""
+    and a run past its time limit, a run stopped while it builds, one stopped while the test runner's helpers run, by
+    a signal to it and by one to its process group (PROC-20), and check-pr against a copy of itself each leaving
+    nothing running; and a run that starts nothing ending at once (PROC-20). Its changes, approvals and signatures
+    stay in the clone."""
     started, me, failed = time.monotonic(), Path(__file__).resolve(), []
 
     def note(name, ok, what):

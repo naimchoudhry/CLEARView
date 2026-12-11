@@ -254,9 +254,11 @@ Swift toolchain. Its version is pinned in `clear/VERSION`.
 
 Every run has a time limit: two hours for `evidence`, `report`, `check-pr` and `selftest`, ten minutes for the rest,
 or `CLEAR_TIME_LIMIT` seconds. When a run ends, by finishing, failing, passing its limit or being stopped (SIGTERM,
-SIGINT or SIGHUP), every process it started ends with it, the test runner's helpers included, and a run that is
-stopped fails, says why, and writes no record. A run killed outright, with SIGKILL, can't end what it started, so
-stop one with Ctrl-C or SIGTERM (CLEAR 0.5, PROC-15).
+SIGINT or SIGHUP, sent to it or to its process group, as Ctrl-C in Terminal and CLEARView's Stop send them), every
+process it started ends with it, the test runner's helpers included, and a run that is stopped fails, says why, and
+writes no record. Its long runs, such as `swift build`, `swift test` and a base copy's `check-pr`, start in a session
+of their own, so that a signal to its group reaches the command alone, which ends them. A run killed outright, with
+SIGKILL, can't end what it started, so stop one with Ctrl-C or SIGTERM (CLEAR 0.5, PROC-15, PROC-20).
 
 There is no CI, so `approve`, `handcheck` and `sign` write a person's records, and `todo` writes `clear/todo.json`,
 which git ignores, for CLEARView's Tasks section, as CLEAR 0.5 has a command do where there is no CI (PROC-9,
