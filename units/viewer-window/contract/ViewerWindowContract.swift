@@ -164,7 +164,7 @@ nonisolated public enum ViewerEvidence: Hashable, Sendable {
     case failed(ViewerMessage)
 }
 
-/// What the sidebar's Tasks section shows (viewer-window#16.14).
+/// What the sidebar's Tasks section shows (viewer-window#16.20).
 nonisolated public enum ViewerTasks: Hashable, Sendable {
     /// Not read since the folder was opened.
     case notRead
@@ -172,7 +172,7 @@ nonisolated public enum ViewerTasks: Hashable, Sendable {
     case reading
     /// The project holds no `clear/todo.json` (viewer-window#16.15).
     case noList
-    /// The opened folder holds no git repository, so the list isn't read (viewer-window#16.14, #16.16).
+    /// The opened folder holds no git repository, so the list isn't read (viewer-window#16.20, #16.16).
     case noRepository
     /// The list read last, which stays while the list is read again (viewer-window#16.16).
     case read(EvidenceTaskList)
@@ -180,7 +180,7 @@ nonisolated public enum ViewerTasks: Hashable, Sendable {
     case failed(ViewerMessage)
 }
 
-/// A section of the Tasks list: its kind's title and its tasks, in the list's order (viewer-window#16.14).
+/// A section of the Tasks list: its kind's title and its tasks, in the list's order (viewer-window#16.20).
 nonisolated public struct ViewerTaskGroup: Hashable, Sendable, Identifiable {
     public var id: String { title }
     /// Its kind's title, such as "Gate 1", "Hand checks" or "Other".
@@ -193,7 +193,7 @@ nonisolated public struct ViewerTaskGroup: Hashable, Sendable, Identifiable {
     }
 }
 
-/// What the Viewer asks before it runs an action of a task (viewer-window#16.12).
+/// What the Viewer asks before it runs an action of a task (viewer-window#16.19).
 nonisolated public struct ViewerTaskConfirmation: Hashable, Sendable {
     public let title: String
     public let text: String
@@ -203,13 +203,58 @@ nonisolated public struct ViewerTaskConfirmation: Hashable, Sendable {
     public let confirmTitle: String
     /// What the note field holds at first, for an action with a note; nil for one without.
     public let note: String?
+    /// What the sheet shows under its text, in the secondary colour: for a sign action, the task's why, which says
+    /// whether the delta changed since it was signed; nil for any other (viewer-window#16.19).
+    public let detail: String?
 
-    public init(title: String, text: String, command: String, confirmTitle: String, note: String?) {
+    public init(title: String, text: String, command: String, confirmTitle: String, note: String?,
+                detail: String? = nil) {
         self.title = title
         self.text = text
         self.command = command
         self.confirmTitle = confirmTitle
         self.note = note
+        self.detail = detail
+    }
+}
+
+/// The steps the sheet of a hand check's pass or fail shows (viewer-window#16.19).
+nonisolated public enum ViewerTaskSteps: Hashable, Sendable {
+    /// None: the sheet shows no Steps.
+    case none
+    /// The auditor's observation of the clause, from the file the task's path names (viewer-window#15.20).
+    case observation(String)
+    /// The steps of each NOT RUN test of the clause, in the index's order (evidence#1.5).
+    case tests([String])
+}
+
+/// The auditor's observation of a clause in a file: its heading, such as "1.1 pass", and its lines
+/// (viewer-window#15.20).
+nonisolated public struct ViewerClauseObservation: Hashable, Sendable {
+    public let heading: String
+    public let text: String
+
+    public init(heading: String, text: String) {
+        self.heading = heading
+        self.text = text
+    }
+}
+
+/// What a clause's row in the Evidence list shows of its check on the built product: its words, help tag and symbol,
+/// and the file of its observation, which a click shows (viewer-window#15.19, #15.20).
+nonisolated public struct ViewerProductCheckLabel: Hashable, Sendable {
+    public let text: String
+    public let help: String
+    /// An SF Symbol, such as "eye".
+    public let symbol: String
+    /// The file of the auditor's observation, for "Observed", or nil.
+    public let observation: String?
+
+    public init(text: String, help: String, symbol: String, observation: String?) {
+        self.text = text
+        self.help = help
+        self.symbol = symbol
+        self.observation = observation
     }
 }
 
@@ -435,7 +480,7 @@ public protocol ViewerModeling: AnyObject, Observable {
 
     // The sidebar's Tasks section, in a CLEAR project (viewer-window, Requirement 16).
 
-    /// What the Tasks section shows (viewer-window#16.14).
+    /// What the Tasks section shows (viewer-window#16.20).
     var tasks: ViewerTasks { get }
     /// A click on a task, or Return on the selected one, which shows what it is about in the current tab. The task
     /// finishes once its file has been read and, for a clause, the tab's find bar has searched it
@@ -460,7 +505,7 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// Runs `action` of `task`, which the person has confirmed, with `note` after its arguments for an action with a
     /// note, once the project is allowed and in its turn; then refreshes the list. For an action with a note, a nil
     /// note, or one the confirming button wouldn't take, runs nothing. The task finishes once the list has been read
-    /// again, or at once when nothing runs (viewer-window#16.12, #16.13).
+    /// again, or at once when nothing runs (viewer-window#16.19, #16.13).
     @discardableResult func perform(_ action: EvidenceTaskAction, of task: EvidenceTask, note: String?)
         -> Task<Void, Never>
     /// The Stop button of the task whose action runs: stops the action's run, not the refresh after it
@@ -478,6 +523,19 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// Allows the opened project's `clear/bin/clear` to run, or, for Don't Run This Project's clear, stops allowing it,
     /// and then stops the one that runs and drops those that wait (viewer-window#16.10).
     func setClearAllowed(_ allowed: Bool)
+    /// What the opened project's `clear/bin/clear capabilities` listed last, or nil before it was run since the folder
+    /// was opened (viewer-window#16.17).
+    var clearCapabilities: EvidenceCapabilities? { get }
+    /// The subcommand that the last refresh found the project's command lacks, "todo", until a refresh finds it or
+    /// another folder opens; or nil (viewer-window#16.17).
+    var tasksLack: String? { get }
+    /// The steps the sheet of `task`'s pass or fail shows, once read (viewer-window#16.19).
+    func taskSteps(_ task: EvidenceTask) async -> ViewerTaskSteps
+    /// Shows the auditor's observation of `clause` in the file at `path` in the current tab, with the find bar holding
+    /// its heading. The task finishes once the file has been read and searched (viewer-window#15.20, #16.21).
+    @discardableResult func showObservation(_ clause: String, in path: String) -> Task<Void, Never>
+    /// Command-click on Observed: the same in a new tab (viewer-window#15.20).
+    @discardableResult func openObservationInNewTab(_ clause: String, in path: String) -> Task<Void, Never>
 
     // The current tab's find bar (viewer-window, Requirement 13). Each returned task finishes once the page has
     // answered.
@@ -643,18 +701,24 @@ public protocol ViewerWindowEntryPoint {
     static func evidenceResultLabel(_ clause: EvidenceClause) -> ViewerEvidenceLabel
     /// The No tests flag for a clause that no test is tagged with, or nil (viewer-window#15.4).
     static func evidenceFlag(_ clause: EvidenceClause) -> ViewerEvidenceLabel?
+    /// What a clause's row shows of its check on the built product, or nil when its report says nothing of it
+    /// (viewer-window#15.19).
+    static func evidenceProductCheckLabel(_ clause: EvidenceClause) -> ViewerProductCheckLabel?
+    /// The auditor's observation of `clause` in `text`, an observation file's text, or nil when it holds none
+    /// (viewer-window#15.20).
+    static func clauseObservation(_ clause: String, in text: String) -> ViewerClauseObservation?
     /// What a test's row shows under its name of what it needs, or nil when it isn't disabled (viewer-window#15.5).
     static func evidenceTestNote(_ test: EvidenceTest) -> String?
     /// The line above the Evidence list's specs saying why the index's records weren't read, or nil when they were
     /// (viewer-window#15.15).
     static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel?
     /// The Tasks list's sections, one for each kind with tasks, in their order, each holding its tasks in the list's
-    /// order (viewer-window#16.14).
+    /// order (viewer-window#16.20).
     static func taskGroups(_ list: EvidenceTaskList) -> [ViewerTaskGroup]
-    /// The symbol a task's row shows for its kind (viewer-window#16.2).
+    /// The symbol a task's row shows for its kind (viewer-window#16.18).
     static func taskSymbol(_ kind: EvidenceTaskKind) -> String
     /// What a task's row names under its kind's section: its subject, or its what when it has none
-    /// (viewer-window#16.2).
+    /// (viewer-window#16.18).
     static func taskTitle(_ task: EvidenceTask) -> String
     /// The line above the Tasks list's groups saying how current the list is, or, for nil, that there is no list yet
     /// (viewer-window#16.15).
@@ -662,11 +726,19 @@ public protocol ViewerWindowEntryPoint {
     /// An action's button and menu item title, such as "Approve…", or nil for an action of a kind the Viewer doesn't
     /// know (viewer-window#16.11).
     static func taskActionTitle(_ kind: EvidenceTaskActionKind) -> String?
-    /// What the Viewer asks before it runs `action` of `task` in the folder named `folderName` (viewer-window#16.12).
+    /// What the Viewer asks before it runs `action` of `task` in the folder named `folderName` (viewer-window#16.19).
     static func taskConfirmation(_ action: EvidenceTaskAction, of task: EvidenceTask, inFolder folderName: String)
         -> ViewerTaskConfirmation
-    /// "clear/bin/clear" followed by `arguments`, each written as a shell would need it (viewer-window#16.12).
+    /// "clear/bin/clear" followed by `arguments`, each written as a shell would need it (viewer-window#16.19).
     static func clearCommandLine(_ arguments: [String]) -> String
+    /// Whether `subcommand`, as `capabilities` lists it, covers `arguments`: its words are their first words
+    /// (viewer-window#16.17).
+    static func clearCovers(_ subcommand: String, arguments: [String]) -> Bool
+    /// The Tasks list's line while the project's command lacks `subcommand`, such as "No todo" (viewer-window#16.17).
+    static func tasksLackNote(_ subcommand: String) -> ViewerEvidenceLabel
+    /// The note under the Tasks list's line while the command lists nothing or what it lists can't be read, or nil
+    /// (viewer-window#16.17).
+    static func clearCapabilitiesNote(_ capabilities: EvidenceCapabilities?) -> ViewerEvidenceLabel?
     /// Puts `command` on `pasteboard` as plain text, in place of what it held (viewer-window#16.4).
     static func copyCommand(_ command: String, to pasteboard: NSPasteboard)
 }

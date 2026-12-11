@@ -1,5 +1,5 @@
 ---
-clear: 0.3
+clear: 0.5
 spec: evidence
 tier: 2
 owners:
@@ -26,7 +26,7 @@ is the only part that runs a program.
 "A CLEAR project" is a folder holding the file `clear/rules.md`. "A spec" is a folder anywhere under its `specs`
 folder that holds a `requirements.md`, named by the folder's name, as `clear/bin/clear` names it. Paths are relative
 to the opened folder, with `/` between names. "An evidence file" is a file under a `units/<unit>/tests/audit/`
-folder. Where a clause says "as `clear/bin/clear`", it means CLEAR 0.3's command, as this project holds it.
+folder. Where a clause says "as `clear/bin/clear`", it means CLEAR 0.5's command, as this project holds it.
 
 ### Requirement 1: Specs, clauses and tests
 
@@ -103,6 +103,26 @@ folder. Where a clause says "as `clear/bin/clear`", it means CLEAR 0.3's command
     backtick rule, which no clause did. CV-13's backward check asked which of Unicode's letters: Swift's
     `Character` reads them so, and the clause names them.
 
+- [1.5] THE Evidence_Reader SHALL give each disabled test (1.3) its steps, what a person checks on the built product:
+  when its `.disabled(` holds, as its first argument, a string literal that starts "NOT RUN: needs ", then its needs,
+  which end at the first ": " that no parenthesis left open holds, the rest of that string after that ": ", with each
+  backslash and the character after it read as that character, as 1.3 reads the name; and none when it holds no such
+  string, or no such ": ", or when the rest is empty.
+  - Must not: give steps to a test that isn't disabled, or take them from its `@Test` string or its comment.
+  - Example: `@Test("a#1.1: the page shows",` and, on the next line, `.disabled("NOT RUN: needs app: open a \"demo\"
+    folder: its page shows"))` → the steps `open a "demo" folder: its page shows`.
+  - Example: `.disabled("NOT RUN: needs app, display: drag the window to the second display")` → the steps "drag the
+    window to the second display"; `.disabled("NOT RUN: needs app (contract gap: the menu can't be read): open the
+    menu: its items show")` → the steps "open the menu: its items show"; `.disabled("NOT RUN: needs app")`,
+    `.disabled("NOT RUN: needs app: ")`, `.disabled("NOT RUN: needs app (open: it shows")` or `.disabled("flaky")` →
+    none; a test with no `.disabled(` → none.
+  - Decided: 2026-12-10 (delta CV-16). The owner chose (2026-12-10) that the sheet of a hand check shows the steps to
+    take (viewer-window#16.19). The auditor writes them for a person in a NOT RUN test, in the form that
+    `clear/roles/auditor-evidence.md` gives one: `.disabled("NOT RUN: needs app: <what a person checks>")`, or with
+    what the needs are about in parentheses, such as "needs app (contract gap: …)", which may hold a ": " of their
+    own.
+
+
 ### Requirement 2: Records
 
 "The branch" is the `clear-records` branch of the opened folder's git repository, where `clear/bin/clear report` and
@@ -149,6 +169,24 @@ folder. Where a clause says "as `clear/bin/clear`", it means CLEAR 0.3's command
     `a/approvals/CV-2/gate1-spec-2026-12-03T100000Z.json` → spec `a`'s Gate 2 approval is CV-2's of
     2026-12-02T10:00:00Z.
   - Example: spec `c`, of Tier 3, with a Gate 2 approval on the branch → "doesn't apply".
+
+- [2.5] THE Evidence_Reader SHALL give each clause of a spec's report (2.3) whose row holds `product_check` as an
+  object how its check on the built product stands, as `clear/bin/clear report` writes it (PROC-18): who checked it,
+  from `by`, and whom it waits for, from `waits`, each "person", "auditor" or another word, kept as written, or no
+  one when it is null, missing or not a string; and the file that holds the auditor's observation of it, from
+  `observation`, where that is a string. A clause whose row holds no `product_check` object, as in every report
+  written before PROC-18, SHALL have none. Fields it doesn't know SHALL be left out, whatever they hold.
+  - Example: the row `{"id": "1.1", "result": "PASS", "notes": "observed by the auditor in 1.5 (11)",
+    "product_check": {"by": "auditor", "waits": null, "observation": "specs/a/observed/1.5-11.md", "x": [1]}}` → 1.1
+    is PASS with those notes, checked by the auditor, waiting for no one, with the observation
+    `specs/a/observed/1.5-11.md`.
+  - Example: `"product_check": {"by": null, "waits": "person", "observation": null}` → checked by no one, waiting for
+    a person, with no observation; `{"by": "person"}` → checked by a person, waiting for no one; `{"by": "team"}` →
+    checked by "team"; `"product_check": 3`, `null` or no `product_check` → none.
+  - Decided: 2026-12-10 (delta CV-16). CLEAR 0.5 has a person check on the built product the clauses that a release's
+    deltas add or change, and the auditor observe the rest (PROC-16). A report says PASS either way, with the
+    command's words in `notes`; PROC-18 gave a tool `product_check`, so that the Evidence list can say which
+    (viewer-window#15.19) without reading those words.
 
 ### Requirement 3: The evidence fingerprint
 
@@ -205,44 +243,11 @@ folder. Where a clause says "as `clear/bin/clear`", it means CLEAR 0.3's command
 ### Requirement 6: The remaining tasks list
 
 `clear/bin/clear todo` writes to `clear/todo.json` what remains to be done in the project: for the person, the
-approvals, hand checks and process deltas to sign; for an agent, the reports, findings and clauses without evidence.
-It works them out from the files and the records as `clear/bin/clear status` and `check-pr` do (PROC-9), and records
-what it read. The reader only reads the file: it works out no task.
+approvals, hand checks and process deltas to sign; for an agent, the reports, observations, findings and clauses
+without evidence. It works them out from the files and the records as `clear/bin/clear status` and `check-pr` do
+(PROC-9), and records what it read. The reader only reads the file: it works out no task.
 
-- [6.1] WHEN asked for the remaining tasks list of a CLEAR project, THE Evidence_Reader SHALL read the folder's
-  `clear/todo.json` as UTF-8 JSON and give its `written_at` and its `tasks`, in the file's order, each with its
-  `id`, `for`, `kind`, `what` and `why`, and its `subject`, `spec`, `ticket`, `clause`, `path` and `command` where it
-  holds them as strings. `for` is "person" or "agent"; `kind` is "gate1", "gate2", "handcheck", "process", "report",
-  "findings", "backlog", or another kind, kept as written. With no `clear/todo.json`, it SHALL give no list; in a
-  folder that isn't a CLEAR project, it SHALL say so, as for the index (1.1); and it SHALL say that the list can't be
-  read, and why, when the file can't be read or isn't JSON, nests arrays and objects more than 100 deep, its
-  `format` isn't the number 1, however JSON writes it, it has no `written_at` string or no `tasks` array, a task has
-  no `id`, `for`, `kind`, `what` or `why` string, a task's `for` is another word, or two tasks have the same `id`.
-  Where an object gives a name twice, the later value SHALL count.
-  - Must not: add, leave out, reorder or change a task, or work one out from the project's files.
-  - Example: `{"format": 1, "written_at": "2026-12-08T21:04:05Z", "tasks": [{"id": "gate1 CV-1 a spec", "for":
-    "person", "kind": "gate1", "spec": "a", "ticket": "CV-1", "path": "specs/a/deltas/CV-1-add.md", "what": "Gate 1
-    for CV-1 (a), as spec", "subject": "CV-1 (a), as spec", "why": "No Gate 1 approval as spec", "command":
-    "clear/bin/clear approve CV-1 --spec a --as spec --gate 1"}, {"id": "report a", "for": "agent", "kind": "report",
-    "spec": "a", "clause": null, "subject": 7, "what": "A report for a", "why": "Changed since its report:
-    evidence"}]}` → written at "2026-12-08T21:04:05Z", with two tasks: "gate1 CV-1 a spec", for the person, of kind
-    gate1, with the subject "CV-1 (a), as spec", spec `a`, ticket CV-1, that path and that command, and no clause;
-    then "report a", for an agent, of kind report, with spec `a`, and no subject, ticket, clause, path or
-    command.
-  - Example: a task whose `kind` is "lint" → its kind is "lint", as written.
-  - Example: no `clear/todo.json` → no list. The text `{` → can't be read, with a reason; `{"format": 2,
-    "written_at": "x", "tasks": []}` → can't be read, with a reason naming format 2; a task whose `for` is "team",
-    or two tasks whose `id` is "a" → can't be read.
-  - Example: `{"format": 1.0, …}` or `{"format": 1e0, …}` → read as format 1; a list with the member `"x"` holding
-    99 arrays one inside another → read; with 100 → can't be read, with a reason; a task giving `"what"` twice, as
-    "a" then "b" → its what is "b".
-  - Decided: 2026-12-08. The owner proposed (2026-12-08) a list of what is waiting on the person, taken from
-    `clear`, so that the app can never disagree with `check-pr`; and chose (2026-12-08) that `clear` writes the
-    list to a file that the app shows, as the app then ran no program (5.1). Having turned the sandbox off, the app
-    also runs `clear/bin/clear todo` to bring the file up to date (Requirement 7, viewer-window#16.9); the reader
-    still only reads the file. The owner asked (2026-12-09) for the Tasks list to show each task under a section
-    for its kind, naming only what it is about (viewer-window#16.1, #16.2): its `subject`, which `clear todo`
-    writes (PROC-9).
+- [6.1] SUPERSEDED by 6.5 on 2026-12-10 (delta CV-16)
 
 - [6.2] THE Evidence_Reader SHALL say whether the list (6.1) is out of date. It is when the file has no `inputs`
   object, or one without a `paths` array of strings, a `fingerprint` string and a `refs` object whose values are
@@ -294,6 +299,47 @@ what it read. The reader only reads the file: it works out no task.
   - Decided: 2026-12-09 (delta CV-14). A project downloaded from GitHub as a ZIP holds no `.git`, and there
     `clear/bin/clear` stops at once, as it first asks git for the repository's top folder. The viewer asks before it
     reads the list or runs anything (viewer-window#16.16), as 2.1 looks for `.git` before reading records.
+
+- [6.5] WHEN asked for the remaining tasks list of a CLEAR project, THE Evidence_Reader SHALL read the folder's
+  `clear/todo.json` as UTF-8 JSON and give its `written_at` and its `tasks`, in the file's order, each with its `id`,
+  `for`, `kind`, `what` and `why`, and its `subject`, `spec`, `ticket`, `clause`, `path` and `command` where it holds
+  them as strings. `for` is "person" or "agent"; `kind` is "gate1", "gate2", "handcheck", "process", "report",
+  "observe", "findings", "backlog", or another kind, kept as written. With no `clear/todo.json`, it SHALL give no
+  list; in a folder that isn't a CLEAR project, it SHALL say so, as for the index (1.1); and it SHALL say that the
+  list can't be read, and why, when the file can't be read or isn't JSON, nests arrays and objects more than 100
+  deep, its `format` isn't the number 1, however JSON writes it, it has no `written_at` string or no `tasks` array, a
+  task has no `id`, `for`, `kind`, `what` or `why` string, a task's `for` is another word, or two tasks have the same
+  `id`. Where an object gives a name twice, the later value SHALL count. Fields it doesn't know, in the file, in a
+  task or in an action (6.3), SHALL be left out, whatever they hold.
+  - Must not: add, leave out, reorder or change a task, or work one out from the project's files.
+  - Example: `{"format": 1, "written_at": "2026-12-08T21:04:05Z", "tasks": [{"id": "gate1 CV-1 a spec", "for":
+    "person", "kind": "gate1", "spec": "a", "ticket": "CV-1", "path": "specs/a/deltas/CV-1-add.md", "what": "Gate 1
+    for CV-1 (a), as spec", "subject": "CV-1 (a), as spec", "why": "No Gate 1 approval as spec", "command":
+    "clear/bin/clear approve CV-1 --spec a --as spec --gate 1"}, {"id": "report a", "for": "agent", "kind": "report",
+    "spec": "a", "clause": null, "subject": 7, "what": "A report for a", "why": "Changed since its report:
+    evidence"}]}` → written at "2026-12-08T21:04:05Z", with two tasks: "gate1 CV-1 a spec", for the person, of kind
+    gate1, with the subject "CV-1 (a), as spec", spec `a`, ticket CV-1, that path and that command, and no clause;
+    then "report a", for an agent, of kind report, with spec `a`, and no subject, ticket, clause, path or command.
+  - Example: a task whose `kind` is "lint" → its kind is "lint", as written.
+  - Example: no `clear/todo.json` → no list. The text `{` → can't be read, with a reason; `{"format": 2,
+    "written_at": "x", "tasks": []}` → can't be read, with a reason naming format 2; a task whose `for` is "team", or
+    two tasks whose `id` is "a" → can't be read.
+  - Example: `{"format": 1.0, …}` or `{"format": 1e0, …}` → read as format 1; a list with the member `"x"` holding 99
+    arrays one inside another → read; with 100 → can't be read, with a reason; a task giving `"what"` twice, as "a"
+    then "b" → its what is "b".
+  - Example: `{"format": 1, "written_at": "x", "tasks": [{"id": "observe a#1.1", "for": "agent", "kind": "observe",
+    "spec": "a", "clause": "1.1", "path": "specs/a/observed/1.4.2-10.md", "what": "Observation of a#1.1", "why": "Not
+    observed yet", "seen": {"x": [1, null]}}], "next": ["y"]}` → one task, "observe a#1.1", for an agent, of kind
+    observe, with spec `a`, clause 1.1 and that path, and nothing of `seen` or `next`.
+  - Decided: 2026-12-08. The owner proposed (2026-12-08) a list of what is waiting on the person, taken from `clear`,
+    so that the app can never disagree with `check-pr`; and chose (2026-12-08) that `clear` writes the list to a file
+    that the app shows, as the app then ran no program (5.1). Having turned the sandbox off, the app also runs
+    `clear/bin/clear todo` to bring the file up to date (Requirement 7, viewer-window#16.9); the reader still only
+    reads the file. The owner asked (2026-12-09) for the Tasks list to show each task under a section for its kind,
+    naming only what it is about (viewer-window#16.1, #16.2): its `subject`, which `clear todo` writes (PROC-9).
+    2026-12-10 (delta CV-16): CLEAR 0.5 adds the kind `observe`, a check that the auditor makes on the built product
+    (PROC-16), which the Tasks list shows in a section of its own (viewer-window#16.20), and has a reader leave out
+    the fields it doesn't know, as new ones may come under the same format number.
 
 ### Requirement 7: Running clear
 
@@ -347,3 +393,34 @@ Clear_Runner keeps those folders, and runs nothing but that script, with the arg
   - Decided: 2026-12-08 (CV-12's backward check). SIGKILL can't be caught or ignored, so a program still there 5
     seconds after it is held in the system, as in a wait on a disk that doesn't answer, and runs none of its own
     code; the runner then says the run was stopped rather than wait without end.
+
+### Requirement 8: What the command can do
+
+A tool asks a project's command what it can do before it relies on it (CLEAR 0.5): `clear/bin/clear capabilities`
+prints, as JSON with a format number, the CLEAR version, the command's version, and the subcommands and checks it
+has. The viewer runs it with the Clear_Runner (Requirement 7, viewer-window#16.17); the reader only reads what it
+printed. A command from before CLEAR 0.5 has no `capabilities`.
+
+- [8.1] WHEN given the exit status and the output of a run of `clear/bin/clear capabilities` (7.2), THE
+  Evidence_Reader SHALL say what the command lists: when the status is 0 and the output, read as JSON, is an object
+  whose `format` is the number 1, however JSON writes it, and whose `subcommands` is an array of strings, those
+  strings, each as written, in their order. It SHALL say that the command lists nothing when the status isn't 0, as
+  for a command that has no `capabilities`; and that what it lists can't be read, and why, when the status is 0 and
+  the output isn't such an object, its `format` is another number, or it nests arrays and objects more than 100 deep.
+  Fields it doesn't know SHALL be left out, whatever they hold.
+  - Must not: read the command's help text or version numbers, or take as a subcommand anything but a string of
+    `subcommands`.
+  - Example: the status 0 and `{"format": 1, "clear": "0.5", "command": "0.5.0", "subcommands": ["status", "todo",
+    "worktree auditor"], "checks": ["clear/ids"], "report_only": []}` → the subcommands "status", "todo" and
+    "worktree auditor", in that order.
+  - Example: the status 2 and the output "clear: error: argument command: invalid choice: 'capabilities'" → it lists
+    nothing; the status 0 and `{"format": 2, "subcommands": ["todo"]}` → can't be read, with a reason naming format
+    2; `{"format": 1, "subcommands": ["todo", 1]}`, `{"format": 1}`, `[]` or the text "todo" → can't be read, with a
+    reason.
+  - Example: `{"format": 1.0, "subcommands": []}` or `{"format": 1e0, "subcommands": []}` → no subcommands, as format
+    1; an object whose member `"x"` holds 99 arrays one inside another → read; with 100 → can't be read.
+  - Decided: 2026-12-10 (delta CV-16). In CLEAR 0.5 a tool runs `clear capabilities` and uses only what it lists; for
+    anything missing it says which subcommand the project's command lacks, and carries on with the rest; and it never
+    reads the help text or compares version numbers. A command whose `capabilities` doesn't succeed is taken as one
+    from before 0.5: the owner chose (2026-12-10) that the viewer then runs it as before, with a note
+    (viewer-window#16.17).

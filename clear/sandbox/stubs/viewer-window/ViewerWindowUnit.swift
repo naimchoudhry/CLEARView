@@ -35,6 +35,8 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func evidenceGate2Label(_ gate2: EvidenceGate2) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceResultLabel(_ clause: EvidenceClause) -> ViewerEvidenceLabel { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceFlag(_ clause: EvidenceClause) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func evidenceProductCheckLabel(_ clause: EvidenceClause) -> ViewerProductCheckLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func clauseObservation(_ clause: String, in text: String) -> ViewerClauseObservation? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceTestNote(_ test: EvidenceTest) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceRecordsNote(_ records: EvidenceRecords) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func taskGroups(_ list: EvidenceTaskList) -> [ViewerTaskGroup] { fatalError("stub: the auditor's sandbox has no implementation") }
@@ -44,5 +46,8 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func taskActionTitle(_ kind: EvidenceTaskActionKind) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func taskConfirmation(_ action: EvidenceTaskAction, of task: EvidenceTask, inFolder folderName: String) -> ViewerTaskConfirmation { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func clearCommandLine(_ arguments: [String]) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func clearCovers(_ subcommand: String, arguments: [String]) -> Bool { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func tasksLackNote(_ subcommand: String) -> ViewerEvidenceLabel { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func clearCapabilitiesNote(_ capabilities: EvidenceCapabilities?) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func copyCommand(_ command: String, to pasteboard: NSPasteboard) { fatalError("stub: the auditor's sandbox has no implementation") }
 }

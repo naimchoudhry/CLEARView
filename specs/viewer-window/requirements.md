@@ -1,5 +1,5 @@
 ---
-clear: 0.4
+clear: 0.5
 spec: viewer-window
 tier: 2
 owners:
@@ -1488,32 +1488,72 @@ evidence file (evidence#4.1) is shown as (15.8).
   - Decided: 2026-12-08. The CV-11 auditor asked: 15.6 says "with the Evidence_Reader's reason", which only an
     unreadable file gives in words. These are the texts 1.2.2 shows.
 
+- [15.19] THE Evidence list SHALL show, in the row of a clause whose report says how its check on the built product
+  stands (evidence#2.5), after its result, in the secondary colour and with a symbol, who checked it: "By hand", with
+  a hand ("hand.point.up.left"), when a person did; "Observed", with an eye ("eye"), when the auditor did; or "By W",
+  with a circle ("circle"), for another word W; or, when no one did, whom it waits for: "Waits for a person", "Waits
+  for the auditor" or "Waits for W", with an hourglass ("hourglass"); and nothing when it says neither. Its help tag
+  SHALL say "Checked by a person on the built product"; "Observed by the auditor on the built product, in <its
+  observation's file>. Click to see the observation.", or "Observed by the auditor on the built product" when the
+  report names none; "Checked by W on the built product"; or "Not checked on the built product yet: it waits for a
+  person", "… for the auditor" or "… for W". The row's clause ID SHALL stay whole, its statement giving way to what
+  follows it.
+  - Must not: show it for a clause whose report row has no `product_check`, as in a report from before PROC-18.
+  - Example: `evidenceProductCheckLabel` of a clause whose result is PASS, checked by a person → "By hand",
+    "hand.point.up.left", help "Checked by a person on the built product", and no observation; checked by the auditor
+    with the observation `specs/a/observed/1.5-11.md` → "Observed", "eye", help "Observed by the auditor on the built
+    product, in specs/a/observed/1.5-11.md. Click to see the observation.", and that observation; checked by the
+    auditor with no observation named → "Observed", "eye", help "Observed by the auditor on the built product", and
+    no observation; checked by "team" → "By team", "circle".
+  - Example: of a clause whose result is NOT RUN, checked by no one and waiting for the auditor → "Waits for the
+    auditor", "hourglass", help "Not checked on the built product yet: it waits for the auditor"; waiting for no one
+    either, or with no product check → nil.
+  - Example: in the running app, in a demo CLEAR project whose report has a clause checked by hand, one observed by
+    the auditor and one waiting for a person, opening their spec in the Evidence list shows "By hand", "Observed" and
+    "Waits for a person" after their results, in grey, each with its symbol and help tag. (Checked by hand in the
+    running app.)
+  - Decided: 2026-12-10 (delta CV-16). CLEAR 0.5 has a person check on the built product the NOT RUN clauses that a
+    release's deltas add or change, and the auditor observe the rest (PROC-16). The report's PASS is the same either
+    way, so the row says which, from the report's own field (PROC-18), and not from the words of its notes, which
+    stay its result's help tag (15.3).
+
+- [15.20] WHEN the user clicks the "Observed" of a clause whose report names the file of its observation (15.19), THE
+  Viewer SHALL show the observation: that file in the current tab, as a link to it shows it (5.11), with the find bar
+  shown holding the observation's heading, "C pass" or "C fail" for the clause C, or "C" when the file holds no
+  observation of it or can't be read; and ⌘-click SHALL show it so in a new tab. A file holds the auditor's
+  observation of C when one of its lines reads `## C pass` or `## C fail`, with nothing after it but spaces and tabs,
+  as the auditor writes it (PROC-16); the observation is the lines after the first such line, up to the next line
+  that starts `## ` or the end, without the blank lines, those that hold nothing but spaces and tabs, at either end.
+  A file that the tree doesn't list SHALL change nothing.
+  - Example: `clauseObservation("1.1", in: "---\nbuild: 1.5 (11)\n---\n## 1.1 pass\nSteps: Opened the demo.\nSeen:
+    Its page.\n\n## 1.12 fail\nSeen: Nothing.\n")` → the heading "1.1 pass" and the text "Steps: Opened the
+    demo.\nSeen: Its page."; of "1.12" → "1.12 fail" and "Seen: Nothing."; of "1.1" in "## 1.1 pass\n\t\nSeen: It.\n
+    \t\n" → "1.1 pass" and "Seen: It."; of "1.1" in "## 1.1 pass \t\nSeen: It.\n" → "1.1 pass" and "Seen: It."; of
+    "1.2", or of "1.1" in a text whose heading reads `## 1.1 passed` or `### 1.1 pass` → nil.
+  - Example: in a folder whose tree lists `specs/a/observed/1.5-11.md`, with the tabs [README.md*]:
+    `showObservation("1.1", in: "specs/a/observed/1.5-11.md")` → the tabs are [specs/a/observed/1.5-11.md*], with the
+    find bar shown holding the search "1.1 pass"; with the path `specs/a/observed/gone.md`, which the tree doesn't
+    list → nothing changes.
+  - Example: in the running app, clicking "Observed" on an observed clause shows its observation file, scrolled to
+    the clause's heading, with the find bar holding it. (Checked by hand in the running app.)
+  - Decided: 2026-12-10 (delta CV-16). The brief for CLEAR 0.5 asks the Evidence list to open the observation. It
+    shows the file as a link shows it, at the clause, as a clause is shown at its ID (15.7). The backward check asked
+    (2026-12-10) about a heading with spaces after it, which `clear/bin/clear` takes as an observation, as a
+    CommonMark heading drops them, and about a file that can't be read.
+
 ### Requirement 16: Tasks
 
 The Tasks section (12.12) shows what remains to be done in a CLEAR project, as `clear/bin/clear todo` last wrote it
 (evidence, Requirement 6), for the person who asks: what is waiting on me? It also lets the person check a task off.
 Once they allow it for the project, the Viewer runs the project's own `clear/bin/clear` (evidence, Requirement 7) to
-bring the list up to date and, after they confirm what will run, to carry out a task. Each task still names its
-command, to copy and run elsewhere. Examples use the model made by
+bring the list up to date and, after they confirm what will run, to carry out a task, first asking it what it can do
+(16.17). Each task still names its command, to copy and run elsewhere. Examples use the model made by
 `makeModel(scanner:reader:watcher:editor:searcher:revealer:evidence:clear:xcode:)`, its evidence reader and its clear
 runner under the test's control.
 
 - [16.1] SUPERSEDED by 16.14 on 2026-12-09 (delta CV-14)
 
-- [16.2] THE Tasks list SHALL show each task as a row holding its kind's symbol, its title, under it its `why` in
-  the secondary colour, and, when it has a command, the command on one line in a monospaced font, cut in the middle
-  when it doesn't fit, with the whole command as its help tag. A task's title (`taskTitle`) SHALL be its `subject`
-  (evidence#6.1), or its `what` when it has no subject or one that holds nothing but white space, which here and in
-  16.12 is Unicode's: a space, a tab, a line break, a no-break space and the like. The symbols SHALL be: for gate1
-  "checkmark.seal", gate2 "checkmark.diamond", handcheck "hand.point.up.left", process "signature", report
-  "doc.text.magnifyingglass", findings "exclamationmark.bubble", backlog "tray", and any other kind "circle".
-  - Example: `taskSymbol(.gate1)` → "checkmark.seal"; `taskSymbol(.handCheck)` → "hand.point.up.left";
-    `taskSymbol(.other("lint"))` → "circle".
-  - Example: `taskTitle` of a task whose what is "Gate 1 for CV-1 (a), as spec" and whose subject is "CV-1 (a), as
-    spec" → "CV-1 (a), as spec"; of one with no subject, or with the subject " " → "Gate 1 for CV-1 (a), as spec".
-  - Example: in the running app, a Gate 1 task shows the seal, its subject, such as "CV-1 (demo), as spec", its why
-    in grey under it, and its command under that, cut in the middle when the sidebar is narrow, with the whole
-    command in its help tag. (Checked by hand in the running app.)
+- [16.2] SUPERSEDED by 16.18 on 2026-12-10 (delta CV-16)
 
 - [16.3] SUPERSEDED by 16.15 on 2026-12-09 (delta CV-14)
 
@@ -1642,47 +1682,7 @@ runner under the test's control.
     signing is neither a yes nor a no, and the sheet's Sign, its default button, is in that colour already. Run…
     stays plain, as it records nothing of the person's.
 
-- [16.12] WHEN the user clicks an action's button, or chooses its menu item, THE Viewer SHALL first ask, in a sheet
-  holding: the title and text that `taskConfirmation` gives; the command it gives, in a monospaced font; for an
-  action with a note (evidence#6.3), a note field holding the note, which goes after the command; and the buttons
-  Cancel and the confirming button it gives, which is the default, green for approve and pass and red for fail, as
-  16.11 colours their buttons, and otherwise in the accent colour, as a default button is, and SHALL be disabled
-  while the note field holds nothing but white space, or more than one line. Cancel SHALL change nothing; confirming
-  SHALL carry the action out (16.13).
-  `clearCommandLine` SHALL write "clear/bin/clear", then each argument after a space: as it is when it isn't empty,
-  holds only the ASCII letters and digits and `@%+=:,./#_-`, and doesn't start with `#` or `=`; and otherwise between
-  single quotes, with each `'` in it written `'\''`. For a task with the what W, in the folder named F,
-  `taskConfirmation` SHALL give the title W, the command that `clearCommandLine` writes of the action's arguments,
-  and, by the action's kind:
-  - approve: "CLEARView will run this in F. It records your approval.", and "Approve";
-  - pass: "CLEARView will run this in F, with your note after it. It records that the hand check passed.", and
-    "Record Pass";
-  - fail: "CLEARView will run this in F, with your note after it. It records that the hand check failed: say what
-    you saw.", and "Record Failure";
-  - sign: "CLEARView will run this in F. It signs the delta with your name, as git's user.name gives it, and today's
-    date.", and "Sign";
-  - run: "CLEARView will run this in F. It runs the evidence and records the report, which can take a few
-    minutes.", and "Run";
-  - any other kind, which is never offered (16.11): "CLEARView will run this in F.", and "Run".
-  - Example: `taskConfirmation` of the approve action ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate",
-    "1"] of a task whose what is "Gate 1 for CV-1 (a), as spec", in the folder "P" → the title "Gate 1 for CV-1 (a),
-    as spec", the command "clear/bin/clear approve CV-1 --spec a --as spec --gate 1", the text "CLEARView will run
-    this in P. It records your approval.", the button "Approve", and no note.
-  - Example: the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Checked by hand in
-    the running app" → the command "clear/bin/clear handcheck a#1.1 --result pass --note", the button "Record Pass",
-    and the note "Checked by hand in the running app".
-  - Example: `taskConfirmation` of the action "lint", with no arguments, in the folder "P" → the command
-    "clear/bin/clear", the text "CLEARView will run this in P.", the button "Run", and no note.
-  - Example: `clearCommandLine(["note", "two words", "it's", ""])` → "clear/bin/clear note 'two words' 'it'\''s'
-    ''".
-  - Example: `clearCommandLine(["a#1.1", "#1", "=x", "x=1", "é"])` → "clear/bin/clear a#1.1 '#1' '=x' x=1 'é'".
-  - Example: in the running app, Approve… on a Gate 1 task shows the sheet with its title, text and command, and
-    the buttons Cancel and Approve, in green; Cancel closes it, and the task is as it was. Failed… shows an empty
-    note, and Record Failure, in red, is disabled until something is typed in it. (Checked by hand in the running
-    app.)
-  - Decided: 2026-12-08 (delta CV-12). The sheet shows the exact command, so that the person still looks before
-    approving (16.8). The note goes last, as `clear/bin/clear handcheck --note` takes it. A word that starts with `#`
-    is a comment to a shell, and one that starts with `=` a command's path to zsh, so those are quoted.
+- [16.12] SUPERSEDED by 16.19 on 2026-12-10 (delta CV-16)
 
 - [16.13] WHEN the person confirms an action, THE Viewer SHALL, once the project is allowed (16.10), run
   `clear/bin/clear` with the action's arguments, followed by the note field's text for an action with a note, and by
@@ -1715,32 +1715,7 @@ runner under the test's control.
     until the report is written; Stop then ends the run and shows the task as it was. (Checked by hand in the
     running app.)
 
-- [16.14] WHILE the sidebar shows Tasks, THE Viewer SHALL show the opened project's remaining tasks list
-  (evidence#6.1) in a section for each kind that has tasks, each under its title with its count, in this order:
-  "Gate 1" (gate1), "Gate 2" (gate2), "Hand checks" (handcheck), "To sign" (process), "Reports" (report), "Findings"
-  (findings), "Backlog" (backlog), then "Other", for every kind the Viewer doesn't know; each section's tasks in the
-  list's order. A list with no tasks SHALL show "Nothing is outstanding" in place of the sections. While the list is
-  read for the first time, the sidebar SHALL show "Reading the list…" with a progress indicator; when it can't be
-  read, why, with a Refresh button (16.9); when there is none, under 16.15's line, "Refresh to list what remains to
-  be done" in the secondary colour; and when the opened folder holds no git repository (evidence#6.4), under 16.15's
-  line, "Open a git clone of the project to list what remains to be done" in the secondary colour, and no list.
-  - Example: `taskGroups` of a list holding, in order, the tasks h1 (handcheck), g1 (gate1), r1 (report), h2
-    (handcheck) and l1 (of the kind "lint") → "Gate 1" with [g1], "Hand checks" with [h1, h2], "Reports" with [r1],
-    then "Other" with [l1]; of a list holding no tasks → no sections.
-  - Example: with an evidence reader giving that list, and a folder open whose tree lists `clear/rules.md`: setting
-    `sidebarMode` to `.tasks` → `tasks` is `.read` with that list. A reader giving no list → `tasks` is `.noList`;
-    one that throws `.unreadable("Permission denied")` → `.failed`, with a message holding "Permission denied"; one
-    that says the folder holds no git repository → `.noRepository`, whatever list it would give.
-  - Example: in the running app, with a demo CLEAR project whose list holds two Gate 1 tasks, a process delta to
-    sign and a report, choosing Tasks shows the title Gate 1 with 2 and its two tasks, To sign with 1 and its task,
-    then Reports with 1 and its task; with a list holding no tasks, it shows "Nothing is outstanding"; in a copy of
-    the project with no `.git`, it shows "Open a git clone of the project to list what remains to be done" and no
-    list, whatever its `clear/todo.json` holds. (Checked by hand in the running app.)
-  - Decided: 2026-12-09. The owner asked (2026-12-09) for a section for each kind, in place of the groups "Needs
-    you" and "Needs an agent", so that each row names only what its task is about (16.2). The person's kinds come
-    first, as `clear todo` lists them. 2026-12-09 (delta CV-14): in a folder with no `.git`, such as a project
-    downloaded from GitHub as a ZIP, `clear/bin/clear` can neither bring the list up to date nor carry out a task
-    (16.16), so the Viewer shows no list there, and says what would make one.
+- [16.14] SUPERSEDED by 16.20 on 2026-12-10 (delta CV-16)
 
 - [16.15] THE Tasks list SHALL show above its sections one line saying how current the list is (evidence#6.2), with
   a Refresh button at its end (16.9), an arrow going round with the help tag "Refresh the list with clear/bin/clear
@@ -1819,3 +1794,197 @@ runner under the test's control.
     repository runs nothing (16.14, 16.15). The backward check found (2026-12-09) that a question 16.10 asked before
     a folder lost its `.git` stayed open, with only an untested check keeping its Allow from running; a folder found
     to hold none now stops what runs and drops what waits and its question, as another folder does (16.13).
+
+- [16.17] WHEN the Viewer is about to run the project's `clear/bin/clear` with the arguments of a refresh, `todo`
+  (16.9), or of an action (16.13), THE Viewer SHALL first run it with the argument `capabilities`, as part of that
+  run, in its turn, and read what it lists (evidence#8.1); and SHALL then run those arguments only when it lists a
+  subcommand that covers them, or when it lists nothing or what it lists can't be read. The run with `capabilities`
+  SHALL be part of that run: "Updating…" (16.15) or "Running…" (16.13) SHALL show during it, and what stops that run
+  (16.10, 16.13, 16.16) SHALL stop it, after which nothing more SHALL run. WHEN it doesn't run, as when the project
+  has no `clear/bin/clear` or it can't be started (evidence#7.2), THE Viewer SHALL run the arguments as it would
+  without it, so that the alert of 16.9 or 16.13 says why. A subcommand covers the arguments when its words, split at
+  spaces, are their first words, each the same (`clearCovers`). WHEN it lists subcommands, none of which covers the
+  arguments, or no subcommands at all (evidence#8.1), THE Viewer SHALL run nothing more, and say which subcommand
+  this project's command lacks, the arguments' first, in place of the alert of 16.9 or 16.13: for a refresh, the line
+  (16.15) SHALL say "No todo" in the secondary colour, with the help tag "This project's clear/bin/clear has no todo,
+  so CLEARView can't bring this list up to date", in place of what 16.15 says, until a refresh finds `todo` or
+  another folder opens; the list SHALL stay as it was read; and the refresh SHALL count, for 16.16, as one that ended
+  with 16.9's alert. For an action, the alert "Couldn't carry out the task" SHALL say "This project's clear/bin/clear
+  has no S, so CLEARView can't carry out this task." for the subcommand S, and no refresh SHALL follow (16.13). WHILE
+  what the command listed last is nothing, or can't be read, THE line SHALL have under it, in the secondary colour,
+  "This project's clear/bin/clear doesn't say what it can do, so CLEARView runs it as before.", with the help tag
+  "clear/bin/clear capabilities didn't succeed, as in a command from before CLEAR 0.5", or why what it printed can't
+  be read.
+  - Must not: run `capabilities` but just before a refresh's or an action's run, or in a folder that isn't allowed
+    (16.10) or holds no git repository (16.16); run arguments that no listed subcommand covers; read the command's
+    help text or version numbers.
+  - Example: `clearCovers("todo", ["todo"])` → true; `clearCovers("worktree auditor", ["worktree", "auditor", "a"])`
+    → true; `clearCovers("worktree auditor", ["worktree", "builder"])`, `clearCovers("todo", ["todos"])`,
+    `clearCovers("todo", [])` and `clearCovers("", ["todo"])` → false.
+  - Example: with a clear runner that allows `/tmp/P`, whose ["capabilities"] gives the status 0 and `{"format": 1,
+    "subcommands": ["todo", "handcheck"]}`: `refreshTasks()` → the runner ran ["capabilities"], then ["todo"], and
+    then the list was read; `perform` of a task's pass action ["handcheck", "a#1.1", "--result", "pass", "--note"]
+    with the note "ok" → it ran ["capabilities"], the action with "ok" after it, then ["capabilities"] and ["todo"]
+    for the refresh after it.
+  - Example: with that runner's ["capabilities"] listing only ["handcheck"]: `refreshTasks()` → it ran only
+    ["capabilities"], `alert` is nil, `tasksLack` is "todo", and `tasksLackNote("todo")` is "No todo", `.quiet`, with
+    that help tag; `perform` of an approve action ["approve", "CV-1"] → it ran only ["capabilities"], and `alert` is
+    titled "Couldn't carry out the task", with the text "This project's clear/bin/clear has no approve, so CLEARView
+    can't carry out this task." The same with `{"format": 1, "subcommands": []}`: `refreshTasks()` → it ran only
+    ["capabilities"], and `tasksLack` is "todo".
+  - Example: with a runner whose ["capabilities"] exits with 2: `refreshTasks()` → it ran ["capabilities"], then
+    ["todo"]; `clearCapabilities` is `.listsNothing`, and `clearCapabilitiesNote(.listsNothing)` is "This project's
+    clear/bin/clear doesn't say what it can do, so CLEARView runs it as before.", `.quiet`; of `.lists(["todo"])` or
+    nil → nil.
+  - Example: with a runner whose ["capabilities"] and ["todo"] throw `.noClearCommand`: `refreshTasks()` → it ran
+    ["capabilities"], then ["todo"], and `alert` is titled "Couldn't refresh the Tasks list", saying that the project
+    has no `clear/bin/clear`. With a runner that holds ["capabilities"]: while it's held after `refreshTasks()`,
+    `isRefreshingTasks` is true; then `setClearAllowed(false)` → nothing more runs, and `alert` is nil. While it's
+    held after `perform` of an action, `runningTask` is the task's id; then `stopRunningTask()` → the action doesn't
+    run, no refresh follows, and `alert` is nil.
+  - Example: in the running app, in an allowed clone of this project at a commit from before CLEAR 0.5, such as
+    main's 8326154, Refresh lists the tasks, with the note under the line; in an allowed demo project whose
+    `clear/bin/clear capabilities` lists no `todo`, Refresh shows "No todo" in grey, with its help tag, and no alert.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-10 (delta CV-16). CLEAR 0.5: a tool runs `clear capabilities` and uses only what it lists, and
+    for anything missing says which subcommand the project's command lacks, and carries on with the rest. The brief
+    asked for that in place of the alert that showed the command's own error, as Markdown Studio's command gave
+    before it had `todo` ("invalid choice: 'todo'"). The owner chose (2026-12-10) that the Viewer runs a command that
+    has no `capabilities` as before, with a note, in place of showing no Tasks: a departure from 0.5, which the delta
+    records. It asks before each run, so that a branch checked out since, with another command, is asked again. The
+    evidence auditor asked (2026-12-10) what a `capabilities` run that doesn't run, is stopped, or lists an empty
+    array does: one that doesn't run leaves the alert of 16.9 or 16.13 to say why, as before CLEAR 0.5; one that's
+    stopped stops the whole run; and an empty array lists no subcommand that covers anything.
+
+- [16.18] THE Tasks list SHALL show each task as a row holding its kind's symbol, its title, under it its `why` in
+  the secondary colour, and, when it has a command, the command on one line in a monospaced font, cut in the middle
+  when it doesn't fit, with the whole command as its help tag. A task's title (`taskTitle`) SHALL be its `subject`
+  (evidence#6.5), or its `what` when it has no subject or one that holds nothing but white space, which here and in
+  16.19 is Unicode's: a space, a tab, a line break, a no-break space and the like. The symbols SHALL be: for gate1
+  "checkmark.seal", gate2 "checkmark.diamond", handcheck "hand.point.up.left", process "signature", report
+  "doc.text.magnifyingglass", observe "eye", findings "exclamationmark.bubble", backlog "tray", and any other kind
+  "circle".
+  - Example: `taskSymbol(.gate1)` → "checkmark.seal"; `taskSymbol(.handCheck)` → "hand.point.up.left";
+    `taskSymbol(.observe)` → "eye"; `taskSymbol(.other("lint"))` → "circle".
+  - Example: `taskTitle` of a task whose what is "Gate 1 for CV-1 (a), as spec" and whose subject is "CV-1 (a), as
+    spec" → "CV-1 (a), as spec"; of one with no subject, or with the subject " " → "Gate 1 for CV-1 (a), as spec".
+  - Example: in the running app, a Gate 1 task shows the seal, its subject, such as "CV-1 (demo), as spec", its why
+    in grey under it, and its command under that, cut in the middle when the sidebar is narrow, with the whole
+    command in its help tag. (Checked by hand in the running app.)
+  - Decided: 2026-12-10 (delta CV-16). An observation the auditor makes on the built product (evidence#6.5) has an
+    eye, as the Evidence list marks an observed clause (15.19).
+
+- [16.19] WHEN the user clicks an action's button, or chooses its menu item, THE Viewer SHALL first ask, in a sheet
+  holding: the title and text that `taskConfirmation` gives, and under the text its detail, where it gives one, in
+  the secondary colour; for a pass or fail action of a hand check, its steps, under "Steps", as text that can be
+  selected, in a box at most 220 points tall that scrolls when they're taller; the command it gives, in a monospaced
+  font; for an action with a note (evidence#6.3), a note field holding the note, which goes after the command; and
+  the buttons Cancel and the confirming button it gives, which is the default, green for approve and pass and red for
+  fail, as 16.11 colours their buttons, and otherwise in the accent colour, as a default button is, and SHALL be
+  disabled while the note field holds nothing but white space, or more than one line. Cancel SHALL change nothing;
+  confirming SHALL carry the action out (16.13). A hand check's steps SHALL be, when its path names a file that holds
+  the auditor's observation of its clause (15.20), "The auditor's observation:", then that observation; else the
+  steps of each NOT RUN test of its clause (evidence#1.5), in the index's order, each a paragraph of its own; and
+  else none, the sheet then showing no Steps. Until they have been read, the sheet SHALL say "Reading the steps…"
+  there. `clearCommandLine` SHALL write "clear/bin/clear", then each argument after a space: as it is when it isn't
+  empty, holds only the ASCII letters and digits and `@%+=:,./#_-`, and doesn't start with `#` or `=`; and otherwise
+  between single quotes, with each `'` in it written `'\''`. For a task with the what W, in the folder named F,
+  `taskConfirmation` SHALL give the title W, the detail nil but for sign, the command that `clearCommandLine` writes
+  of the action's arguments, and, by the action's kind:
+  - approve: "CLEARView will run this in F. It records your approval.", and "Approve";
+  - pass: "CLEARView will run this in F, with your note after it. It records that the hand check passed.", and
+    "Record Pass";
+  - fail: "CLEARView will run this in F, with your note after it. It records that the hand check failed: say what you
+    saw.", and "Record Failure";
+  - sign: "CLEARView will run this in F. It records your approval of the delta, and of the files it names, as they
+    are now, with your name, as git's user.name gives it.", the task's why as its detail, which says whether the
+    delta changed since it was signed, and "Sign";
+  - run: "CLEARView will run this in F. It runs the evidence and records the report, which can take a few minutes.",
+    and "Run";
+  - any other kind, which is never offered (16.11): "CLEARView will run this in F.", and "Run".
+  - Example: `taskConfirmation` of the approve action ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate",
+    "1"] of a task whose what is "Gate 1 for CV-1 (a), as spec", in the folder "P" → the title "Gate 1 for CV-1 (a),
+    as spec", the command "clear/bin/clear approve CV-1 --spec a --as spec --gate 1", the text "CLEARView will run
+    this in P. It records your approval.", the button "Approve", and no note.
+  - Example: the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Checked by hand in
+    the running app" → the command "clear/bin/clear handcheck a#1.1 --result pass --note", the button "Record Pass",
+    and the note "Checked by hand in the running app".
+  - Example: `taskConfirmation` of the action "lint", with no arguments, in the folder "P" → the command
+    "clear/bin/clear", the text "CLEARView will run this in P.", the button "Run", and no note.
+  - Example: `clearCommandLine(["note", "two words", "it's", ""])` → "clear/bin/clear note 'two words' 'it'\''s' ''".
+  - Example: `clearCommandLine(["a#1.1", "#1", "=x", "x=1", "é"])` → "clear/bin/clear a#1.1 '#1' '=x' x=1 'é'".
+  - Example: `taskConfirmation` of the sign action ["sign", "clear/deltas/PROC-20-x.md"] of a task whose what is
+    "Sign PROC-20" and whose why is "Changed since Sam signed it on 2026-12-10", in the folder "P" → the title "Sign
+    PROC-20", the text "CLEARView will run this in P. It records your approval of the delta, and of the files it
+    names, as they are now, with your name, as git's user.name gives it.", the detail "Changed since Sam signed it on
+    2026-12-10", the command "clear/bin/clear sign clear/deltas/PROC-20-x.md", the button "Sign", and no note; of an
+    approve action → no detail.
+  - Example: in a folder whose tree lists `specs/a/observed/1.5-11.md`, holding `## 1.1 pass` then "Seen: Its page.":
+    `taskSteps` of a hand check of a#1.1 with that path → `.observation("Seen: Its page.")`; of one with no path,
+    with an evidence reader whose index gives 1.1 the tests t1, disabled with the steps "Open the demo.", t2, not
+    disabled, and t3, disabled with the steps "Close it." → `.tests(["Open the demo.", "Close it."])`; with neither →
+    `.none`.
+  - Example: in the running app, Approve… on a Gate 1 task shows the sheet with its title, text and command, and the
+    buttons Cancel and Approve, in green; Cancel closes it, and the task is as it was. Failed… shows an empty note,
+    and Record Failure, in red, is disabled until something is typed in it. Sign… on a process delta changed since it
+    was signed shows, under the text, "Changed since", its signer and the day, in grey. Passed… on a hand check drawn
+    from the auditor's observations shows, under Steps, "The auditor's observation:" and what the auditor did and
+    saw; on another, the steps of its NOT RUN test; and its note holds "Checked by hand in the running app", as
+    before. (Checked by hand in the running app.)
+  - Decided: 2026-12-08 (delta CV-12). The sheet shows the exact command, so that the person still looks before
+    approving (16.8). The note goes last, as `clear/bin/clear handcheck --note` takes it. A word that starts with `#`
+    is a comment to a shell, and one that starts with `=` a command's path to zsh, so those are quoted. 2026-12-10
+    (delta CV-16): the owner chose (2026-12-10) that the sheet of a hand check shows the steps to take, and keeps its
+    note. CLEAR 0.5 has `clear sign` record a process owner's approval (PROC-14), so the sheet says so, and the brief
+    asked that a delta changed since it was signed say so: the sheet shows the task's why, which `clear todo` writes,
+    as it is. The backward check found (2026-12-10) that the steps scroll in a box of their own, which the clause
+    didn't say: without it, a long observation pushes the command and the buttons out of the sheet.
+
+- [16.20] WHILE the sidebar shows Tasks, THE Viewer SHALL show the opened project's remaining tasks list
+  (evidence#6.5) in a section for each kind that has tasks, each under its title with its count, in this order: "Gate
+  1" (gate1), "Gate 2" (gate2), "Hand checks" (handcheck), "To sign" (process), "Reports" (report), "Observations"
+  (observe), "Findings" (findings), "Backlog" (backlog), then "Other", for every kind the Viewer doesn't know; each
+  section's tasks in the list's order. A list with no tasks SHALL show "Nothing is outstanding" in place of the
+  sections. While the list is read for the first time, the sidebar SHALL show "Reading the list…" with a progress
+  indicator; when it can't be read, why, with a Refresh button (16.9); when there is none, under 16.15's line,
+  "Refresh to list what remains to be done" in the secondary colour; and when the opened folder holds no git
+  repository (evidence#6.4), under 16.15's line, "Open a git clone of the project to list what remains to be done" in
+  the secondary colour, and no list.
+  - Example: `taskGroups` of a list holding, in order, the tasks h1 (handcheck), g1 (gate1), o1 (observe), r1
+    (report), h2 (handcheck) and l1 (of the kind "lint") → "Gate 1" with [g1], "Hand checks" with [h1, h2], "Reports"
+    with [r1], "Observations" with [o1], then "Other" with [l1]; of a list holding no tasks → no sections.
+  - Example: with an evidence reader giving that list, and a folder open whose tree lists `clear/rules.md`: setting
+    `sidebarMode` to `.tasks` → `tasks` is `.read` with that list. A reader giving no list → `tasks` is `.noList`;
+    one that throws `.unreadable("Permission denied")` → `.failed`, with a message holding "Permission denied"; one
+    that says the folder holds no git repository → `.noRepository`, whatever list it would give.
+  - Example: in the running app, with a demo CLEAR project whose list holds two Gate 1 tasks, a process delta to sign
+    and a report, choosing Tasks shows the title Gate 1 with 2 and its two tasks, To sign with 1 and its task, then
+    Reports with 1 and its task; with a list holding observations, Observations after Reports, each task with an eye
+    and no button; with a list holding no tasks, it shows "Nothing is outstanding"; in a copy of the project with no
+    `.git`, it shows "Open a git clone of the project to list what remains to be done" and no list, whatever its
+    `clear/todo.json` holds. (Checked by hand in the running app.)
+  - Decided: 2026-12-09. The owner asked (2026-12-09) for a section for each kind, in place of the groups "Needs you"
+    and "Needs an agent", so that each row names only what its task is about (16.2). The person's kinds come first,
+    as `clear todo` lists them. 2026-12-09 (delta CV-14): in a folder with no `.git`, such as a project downloaded
+    from GitHub as a ZIP, `clear/bin/clear` can neither bring the list up to date nor carry out a task (16.16), so
+    the Viewer shows no list there, and says what would make one. 2026-12-10 (delta CV-16): observations come after
+    reports, as `clear todo` lists them. They wait on the auditor, and `todo` gives them no action, as a person can't
+    make them.
+
+- [16.21] THE Tasks list SHALL show, in the row of a hand check whose path the tree lists, which names the file of
+  the auditor's observation of its clause (PROC-18), a plain button, as Run… is (16.11), showing an eye ("eye"),
+  named "Observation" for accessibility, after its actions' buttons, whose help tag is "Show the auditor's
+  observation of <spec>#<clause>"; and its shortcut menu SHALL hold "Show Observation", after its actions. WHEN the
+  user clicks it or chooses it, THE Viewer SHALL show the observation (15.20) of the task's clause, in that file.
+  - Example: `showObservation("1.1", in: "specs/a/observed/1.5-11.md")` of a hand check of a#1.1 with that path, as
+    in 15.20 → the current tab shows the file, with the find bar holding "1.1 pass".
+  - Example: in the running app, a hand check drawn from the auditor's observations shows an eye after Passed… and
+    Failed…, whose help tag names its clause; clicking it shows the observation file at the clause's heading.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-10 (delta CV-16). The brief for CLEAR 0.5 asked for the auditor's observation beside the hand
+    check of a clause drawn from them, so that the person sees what the auditor did and saw. A hand check's path
+    names that file (PROC-18); the sheet shows the observation as its steps (16.19). An eye alone, as the
+    Observations section marks an observation (16.18), keeps the row's buttons on one line in a narrow sidebar.
+    "Plain" is 16.11's word for Run…: a button not filled with a colour. The backward check asked what it means
+    (2026-12-10).
+

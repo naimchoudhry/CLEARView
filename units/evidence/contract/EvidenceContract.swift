@@ -96,9 +96,12 @@ nonisolated public struct EvidenceTest: Hashable, Sendable, Identifiable {
     public let isDisabled: Bool
     /// The first line of the comment just above its tag, or nil.
     public let comment: String?
+    /// For a disabled test, what a person checks on the built product: the rest of its
+    /// `.disabled("NOT RUN: needs <needs>: <steps>")` string, or nil (evidence#1.5).
+    public let steps: String?
 
     public init(name: String, file: String, line: Int, function: String?, needs: Set<String>, isDisabled: Bool,
-                comment: String?) {
+                comment: String?, steps: String? = nil) {
         self.name = name
         self.file = file
         self.line = line
@@ -106,6 +109,7 @@ nonisolated public struct EvidenceTest: Hashable, Sendable, Identifiable {
         self.needs = needs
         self.isDisabled = isDisabled
         self.comment = comment
+        self.steps = steps
     }
 }
 
@@ -127,11 +131,41 @@ nonisolated public struct EvidenceResult: Hashable, Sendable {
     public let outcome: EvidenceOutcome
     /// The report's `notes` for the clause, such as "checked by hand by Sam on 2026-12-08 (needs app)".
     public let notes: String
+    /// How the clause's check on the built product stands, from its row's `product_check`, or nil when the row holds
+    /// none (evidence#2.5).
+    public let productCheck: EvidenceProductCheck?
 
-    public init(outcome: EvidenceOutcome, notes: String) {
+    public init(outcome: EvidenceOutcome, notes: String, productCheck: EvidenceProductCheck? = nil) {
         self.outcome = outcome
         self.notes = notes
+        self.productCheck = productCheck
     }
+}
+
+/// How a clause's check on the built product stands, as a report's `product_check` says (evidence#2.5).
+nonisolated public struct EvidenceProductCheck: Hashable, Sendable {
+    /// Who checked it, from `by`, or nil for no one.
+    public let checkedBy: EvidenceChecker?
+    /// Whom it waits for, from `waits`, or nil for no one.
+    public let waitsFor: EvidenceChecker?
+    /// The file that holds the auditor's observation of it, such as `specs/a/observed/1.5-11.md`, or nil.
+    public let observation: String?
+
+    public init(checkedBy: EvidenceChecker?, waitsFor: EvidenceChecker?, observation: String?) {
+        self.checkedBy = checkedBy
+        self.waitsFor = waitsFor
+        self.observation = observation
+    }
+}
+
+/// Who checks a clause on the built product (evidence#2.5).
+nonisolated public enum EvidenceChecker: Hashable, Sendable {
+    /// "person": a person, by hand.
+    case person
+    /// "auditor": the auditor, by observing it.
+    case auditor
+    /// Any other word, as written.
+    case other(String)
 }
 
 /// A clause's `result` in a report (evidence#2.3).
@@ -195,7 +229,7 @@ nonisolated public struct EvidenceFile: Hashable, Sendable {
 nonisolated public struct EvidenceTaskList: Hashable, Sendable {
     /// Its `written_at`, as written, such as "2026-12-08T21:04:05Z".
     public let writtenAt: String
-    /// Its tasks, in the file's order (evidence#6.1).
+    /// Its tasks, in the file's order (evidence#6.5).
     public let tasks: [EvidenceTask]
     /// Whether the files or branches it was worked out from have changed since it was written (evidence#6.2).
     public let isOutOfDate: Bool
@@ -207,7 +241,7 @@ nonisolated public struct EvidenceTaskList: Hashable, Sendable {
     }
 }
 
-/// One task of the list (evidence#6.1).
+/// One task of the list (evidence#6.5).
 nonisolated public struct EvidenceTask: Hashable, Sendable, Identifiable {
     /// Its `id`, which no other task of the list has, such as "gate1 CV-12 viewer-window product".
     public let id: String
@@ -253,7 +287,7 @@ nonisolated public struct EvidenceTask: Hashable, Sendable, Identifiable {
     }
 }
 
-/// Who a task waits on: its `for` (evidence#6.1).
+/// Who a task waits on: its `for` (evidence#6.5).
 nonisolated public enum EvidenceTaskOwner: Hashable, Sendable {
     /// "person": the person, who approves, checks by hand and signs.
     case person
@@ -261,7 +295,7 @@ nonisolated public enum EvidenceTaskOwner: Hashable, Sendable {
     case agent
 }
 
-/// A task's `kind` (evidence#6.1).
+/// A task's `kind` (evidence#6.5).
 nonisolated public enum EvidenceTaskKind: Hashable, Sendable {
     /// "gate1": a Gate 1 approval.
     case gate1
@@ -273,6 +307,8 @@ nonisolated public enum EvidenceTaskKind: Hashable, Sendable {
     case processDelta
     /// "report": a spec's report.
     case report
+    /// "observe": an observation the auditor makes on the built product.
+    case observe
     /// "findings": a backward check's findings to answer.
     case findings
     /// "backlog": a clause with no evidence.
@@ -335,7 +371,7 @@ nonisolated public enum EvidenceError: Error, Hashable, Sendable {
     case notACLEARProject
     /// The path isn't under a `units/<unit>/tests/audit/` folder.
     case notAnEvidenceFile
-    /// A file couldn't be read, or `clear/todo.json` isn't a list as evidence#6.1 and #6.3 read one, for the reason
+    /// A file couldn't be read, or `clear/todo.json` isn't a list as evidence#6.5 and #6.3 read one, for the reason
     /// given.
     case unreadable(String)
     /// The person doesn't allow the folder's `clear/bin/clear` to run, so nothing ran (evidence#7.1, #7.2).
@@ -347,6 +383,16 @@ nonisolated public enum EvidenceError: Error, Hashable, Sendable {
     case couldNotRun(String)
     /// The run was stopped before it ended, because the task that asked for it was cancelled (evidence#7.3).
     case stopped
+}
+
+/// What a project's command says it can do, as `clear/bin/clear capabilities` prints it (evidence#8.1).
+nonisolated public enum EvidenceCapabilities: Hashable, Sendable {
+    /// The subcommands it lists, each as written, in their order, such as "todo" or "worktree auditor".
+    case lists([String])
+    /// It lists nothing: `capabilities` didn't succeed, as in a command from before CLEAR 0.5.
+    case listsNothing
+    /// What it printed can't be read, and why.
+    case unreadable(String)
 }
 
 /// Reads a CLEAR project's evidence, only reading files: it runs no program and writes nothing (evidence#5.1).
@@ -361,6 +407,9 @@ nonisolated public protocol EvidenceReading: Sendable {
     /// Whether `folder` holds `.git`, as a folder or as a file: where it doesn't, `clear/bin/clear` can't run
     /// (evidence#6.4).
     func holdsRepository(_ folder: URL) async -> Bool
+    /// What a run of `clear/bin/clear capabilities` that ended with `status` and printed `output` says the command
+    /// can do (evidence#8.1).
+    func capabilities(status: Int32, output: String) -> EvidenceCapabilities
 }
 
 /// Runs a CLEAR project's own `clear/bin/clear`, only in the folders the person allows. It is the only part of
@@ -377,8 +426,8 @@ nonisolated public protocol EvidenceClearRunning: Sendable {
 
 /// The entry point the evidence and `app/` call: `public enum EvidenceUnit: EvidenceEntryPoint` in `src/`.
 public protocol EvidenceEntryPoint {
-    /// The reader of evidence files, of the `clear-records` branch and of the remaining tasks list (evidence,
-    /// Requirements 1–6).
+    /// The reader of evidence files, of the `clear-records` branch, of the remaining tasks list and of what the
+    /// command can do (evidence, Requirements 1–6 and 8).
     static func makeReader() -> any EvidenceReading
     /// The runner of CLEAR projects' own `clear/bin/clear`, which keeps the folders the person allows in `defaults`
     /// (evidence, Requirement 7).
