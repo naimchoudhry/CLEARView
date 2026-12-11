@@ -17,6 +17,15 @@ nonisolated enum Records {
         ])
     }
 
+    /// A report whose rows are written as given, so that a row can hold `product_check` (evidence#2.5) or any other field.
+    static func report(spec: String, verdict: String = "PASS", writtenAt: String, rawRows: [[String: Any]]) -> String {
+        json([
+            "spec": spec, "verdict": verdict, "written_at": writtenAt,
+            "environment": ["swift": "6.4.2", "xcode": "27.2"],
+            "clauses": rawRows,
+        ])
+    }
+
     static func approval(spec: String, ticket: String, by: String = "@someone", at: String, evidence: String) -> String {
         json(["gate": "gate2-evidence", "spec": spec, "ticket": ticket, "by": by, "at": at, "evidence": evidence])
     }

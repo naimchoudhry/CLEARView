@@ -23,6 +23,9 @@ final class FullHarness {
     let clear: FakeClear
     /// What the evidence reader and the clear runner did, in order, when the harness was given a clear runner.
     let events = EventLog()
+    /// What the evidence reader (its readings of the tasks list) and the clear runner (every run, `capabilities` included)
+    /// did, in order (viewer-window#16.17); `events` has the runs that aren't `capabilities`.
+    let allEvents = EventLog()
     let model: any ViewerModeling
     var pages: [ViewerTab.ID: FakePage] = [:]
     private(set) var tree: ProjectTree?
@@ -35,6 +38,8 @@ final class FullHarness {
         self.clear = clear ?? FakeClear()
         self.evidence.log(to: events)
         self.clear.log(to: events)
+        self.evidence.log(to: allEvents)
+        self.clear.logEverything(to: allEvents)
         if let evidence, let clear {
             model = ViewerWindowUnit.makeModel(scanner: scanner, reader: reader, watcher: watcher, editor: editor,
                                                searcher: searcher, revealer: revealer, evidence: evidence, clear: clear,

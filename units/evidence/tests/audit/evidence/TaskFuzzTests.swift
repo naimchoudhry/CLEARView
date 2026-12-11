@@ -25,8 +25,8 @@ struct TaskFuzzTests {
         return Tasks.list(tasks, writtenAt: rng.pick(["2026-12-08T21:04:05Z", "x", ""]), nulls: rng.chance(50))
     }
 
-    // clear-clause: evidence#6.1
-    @Test("evidence#6.1: fuzz: a damaged list is read as the clause says or can't be read, and never crashes the reader")
+    // clear-clause: evidence#6.5
+    @Test("evidence#6.5: fuzz: a damaged list is read as the clause says or can't be read, and never crashes the reader")
     func fuzzListFile() async throws {
         var rng = seededGenerator(65)
         let seed = rng.seed
@@ -60,12 +60,12 @@ struct TaskFuzzTests {
             switch (TaskListOracle.read(data), result) {
             case (.list(let writtenAt, let tasks), .success(let list?)):
                 lists += 1
-                #expect(list.writtenAt == writtenAt && list.tasks == tasks, "clause 6.1 (seed \(seed), round \(round)): expected \(writtenAt) with \(tasks) for \(shown), got \(list.writtenAt) with \(list.tasks)")
+                #expect(list.writtenAt == writtenAt && list.tasks == tasks, "clause 6.5 (seed \(seed), round \(round)): expected \(writtenAt) with \(tasks) for \(shown), got \(list.writtenAt) with \(list.tasks)")
             case (.unreadable, .failure(.unreadable(let why))):
                 unreadable += 1
-                #expect(!why.isEmpty, "clause 6.1 (seed \(seed), round \(round)): expected a reason for \(shown), got none")
+                #expect(!why.isEmpty, "clause 6.5 (seed \(seed), round \(round)): expected a reason for \(shown), got none")
             case (let expected, let got):
-                Issue.record("clause 6.1 (seed \(seed), round \(round)): expected \(expected) for \(shown), got \(got)")
+                Issue.record("clause 6.5 (seed \(seed), round \(round)): expected \(expected) for \(shown), got \(got)")
             }
         }
         #expect(lists > 30 && unreadable > 30, "instrument fault (seed \(seed)): too few cases of each kind: \(lists) readable, \(unreadable) unreadable")
@@ -74,7 +74,7 @@ struct TaskFuzzTests {
     // clear-clause: evidence#6.2
     @Test("evidence#6.2: fuzz: odd inputs never crash the reader, and never change the tasks it gives")
     func fuzzInputs() async throws {
-        var rng = seededGenerator(66)
+        let rng = seededGenerator(66)
         let seed = rng.seed
         let values = [
             "null", "[]", "{}", "5", "\"text\"", "true", "{\"paths\": 5}", "{\"paths\": [], \"fingerprint\": 7, \"refs\": []}", "{\"paths\": [1, null, \"specs\"], \"fingerprint\": \"x\", \"refs\": {\"main\": 5}}",
@@ -91,7 +91,7 @@ struct TaskFuzzTests {
             let result = await p.tasksResult()
             switch result {
             case .success(let list?):
-                #expect(list.tasks.map(\.id) == ["x"] && list.writtenAt == "w", "clause 6.1 (seed \(seed), inputs \(n) \(value)): expected the task x as written whatever its inputs, got \(list.tasks)")
+                #expect(list.tasks.map(\.id) == ["x"] && list.writtenAt == "w", "clause 6.5 (seed \(seed), inputs \(n) \(value)): expected the task x as written whatever its inputs, got \(list.tasks)")
                 // And the answer, where the oracle can tell it from the clause.
                 let inputs = TaskListOracle.parse(Array(value.unicodeScalars))
                 if TaskInputsOracle.canTell(inputs) {
@@ -101,7 +101,7 @@ struct TaskFuzzTests {
                 }
             case .failure(.unreadable): break
             default:
-                Issue.record("clause 6.1 (seed \(seed), inputs \(n) \(value)): expected a list or .unreadable, got \(result)")
+                Issue.record("clause 6.5 (seed \(seed), inputs \(n) \(value)): expected a list or .unreadable, got \(result)")
             }
         }
         #expect(answered >= 12, "instrument fault (seed \(seed)): the oracle answered only \(answered) of the odd inputs")
@@ -184,7 +184,7 @@ struct TaskFuzzTests {
                 Issue.record("clause 6.2 (seed \(seed), round \(round)): expected a list whatever its inputs (\(value)), got \(result)")
                 continue
             }
-            #expect(list.tasks.map(\.id) == ["x"], "clause 6.1 (seed \(seed), round \(round)): expected the task x as written, got \(list.tasks.map(\.id))")
+            #expect(list.tasks.map(\.id) == ["x"], "clause 6.5 (seed \(seed), round \(round)): expected the task x as written, got \(list.tasks.map(\.id))")
             #expect(list.isOutOfDate == want, "clause 6.2 (seed \(seed), round \(round)): expected out of date \(want) for the inputs \(value), got \(list.isOutOfDate)")
         }
         // By construction there are 50 well formed rounds that are current or out of date (17 current), and 50 wrong in shape.
@@ -227,7 +227,7 @@ struct TaskFuzzTests {
                 Issue.record("clause 6.2 (seed \(seed), round \(round)): expected a list whatever git's files hold (a branch that can't be read names no commit), got \(result)")
                 continue
             }
-            #expect(list.tasks.map(\.id) == ["x"], "clause 6.1 (seed \(seed), round \(round)): expected the task x as written, got \(list.tasks.map(\.id))")
+            #expect(list.tasks.map(\.id) == ["x"], "clause 6.5 (seed \(seed), round \(round)): expected the task x as written, got \(list.tasks.map(\.id))")
         }
     }
 }

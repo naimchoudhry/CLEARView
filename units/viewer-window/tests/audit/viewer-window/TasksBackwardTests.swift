@@ -6,7 +6,7 @@ import ProjectFilesContract
 import EvidenceContract
 
 // Requirement 16, what CV-12's backward check added: a refresh that joins another (16.9), the project no longer allowed with runs
-// queued (16.10), the confirmation of an action of another kind (16.12), and the notes, refreshes, Stop, "Running…" and window
+// queued (16.10), the confirmation of an action of another kind (16.19), and the notes, refreshes, Stop, "Running…" and window
 // changes of 16.13. The runner is `FakeClear`: it runs no program.
 
 private let todo = ["todo"]
@@ -122,20 +122,20 @@ func notAllowedStopsQueue() async {
     #expect(!h.model.isRefreshingTasks, "clause 16.10: expected no refresh under way, got isRefreshingTasks true")
 }
 
-// MARK: 16.12
+// MARK: 16.19
 
-// clear-clause: viewer-window#16.12
-@Test("viewer-window#16.12: example: taskConfirmation of the action lint with no arguments, in the folder P, gives the command clear/bin/clear, the text CLEARView will run this in P., the button Run and no note")
+// clear-clause: viewer-window#16.19
+@Test("viewer-window#16.19: example: taskConfirmation of the action lint with no arguments, in the folder P, gives the command clear/bin/clear, the text CLEARView will run this in P., the button Run and no note")
 func confirmationOtherKindExample() {
     let lint = EvidenceTaskAction(kind: .other("lint"), arguments: [], note: nil)
     let task = TaskSample.task("l", .person, .gate1, what: "Lint it", actions: [lint])
     let actual = ViewerWindowUnit.taskConfirmation(lint, of: task, inFolder: "P")
     let expected = ViewerTaskConfirmation(title: "Lint it", text: "CLEARView will run this in P.", command: "clear/bin/clear", confirmTitle: "Run", note: nil)
-    #expect(actual == expected, "clause 16.12: expected \(describe(expected)), got \(describe(actual))")
+    #expect(actual == expected, "clause 16.19: expected \(describe(expected)), got \(describe(actual))")
 }
 
-// clear-clause: viewer-window#16.12
-@Test("viewer-window#16.12: property: the confirmation of an action of another kind has the task's what, the quoted command, the plain text with the folder's name, the button Run and no note")
+// clear-clause: viewer-window#16.19
+@Test("viewer-window#16.19: property: the confirmation of an action of another kind has the task's what, the quoted command, the plain text with the folder's name, the button Run and no note")
 func confirmationOtherKindProperty() {
     var rng = SplitMix64.fromEnvironment(offset: 16121)
     let words = ["lint", "Approve", "approve ", "", "x y", "run2", "PASS", "é", "sign-off"]
@@ -149,14 +149,14 @@ func confirmationOtherKindProperty() {
         let task = TaskSample.task("o\(round)", .person, .gate1, what: what, actions: [action])
         let actual = ViewerWindowUnit.taskConfirmation(action, of: task, inFolder: folderName)
         let expected = ViewerTaskConfirmation(title: what, text: "CLEARView will run this in \(folderName).", command: TaskActionOracle.commandLine(arguments), confirmTitle: "Run", note: nil)
-        #expect(actual == expected, "clause 16.12: round \(round): \(action): expected \(describe(expected)), got \(describe(actual)) \(seedNote(rng))")
+        #expect(actual == expected, "clause 16.19: round \(round): \(action): expected \(describe(expected)), got \(describe(actual)) \(seedNote(rng))")
     }
 }
 
 // MARK: 16.13
 
 // clear-clause: viewer-window#16.13
-@Test("viewer-window#16.13: example: for an action with a note, a note that 16.12's button wouldn't take (nil, empty, spaces only, other white space only, or a line break) runs nothing; a one-line note with text runs")
+@Test("viewer-window#16.13: example: for an action with a note, a note that 16.19's button wouldn't take (nil, empty, spaces only, other white space only, or a line break) runs nothing; a one-line note with text runs")
 func performNoteRule() async {
     let notTaken: [(String, String?)] = [("nil", nil), ("empty", ""), ("spaces only", "   "), ("a tab", "\t"), ("spaces and a tab", " \t "), ("an em space", "\u{2003}"),
                                          ("a line break only", "\n"), ("text and a line break between", "a\nb"), ("text then a line break", "ok\n"), ("a line break then text", "\nok"),

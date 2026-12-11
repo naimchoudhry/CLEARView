@@ -7,7 +7,7 @@ import ProjectFilesContract
 import EvidenceContract
 import MarkdownViewContract
 
-// Requirement 16, clauses 16.14, 16.2, 16.15 and 16.4: what the Tasks section lists (16.14), each task's symbol (16.2), the
+// Requirement 16, clauses 16.20, 16.18, 16.15 and 16.4: what the Tasks section lists (16.20), each task's symbol (16.18), the
 // line saying how current the list is (16.15) and the copy command (16.4). How the rows, the line, the Refresh button and the copy
 // buttons look is for a hand check: the contract gives their words, symbols and colours, not the views. What Refresh
 // does is 16.9's (TasksRefreshTests).
@@ -16,72 +16,73 @@ private let p1 = TaskSample.p1, a1 = TaskSample.a1, p2 = TaskSample.p2
 
 private func titles(_ groups: [ViewerTaskGroup]) -> [String] { groups.map(\.title) }
 
-// MARK: 16.14
+// MARK: 16.20
 
 private func ids(_ tasks: [EvidenceTask]?) -> [String] { tasks?.map(\.id) ?? ["<none>"] }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: example: taskGroups of h1 (handcheck), g1 (gate1), r1 (report), h2 (handcheck) and l1 (lint) gives Gate 1, Hand checks, Reports and Other, and of no tasks gives no sections")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: example: taskGroups of h1 (handcheck), g1 (gate1), o1 (observe), r1 (report), h2 (handcheck) and l1 (lint) gives Gate 1, Hand checks, Reports, Observations and Other, and of no tasks gives no sections")
 func tasksGroupsExample() {
     let h1 = TaskSample.task("h1", .person, .handCheck), g1 = TaskSample.task("g1", .person, .gate1)
+    let o1 = TaskSample.task("o1", .agent, .observe)
     let r1 = TaskSample.task("r1", .agent, .report), h2 = TaskSample.task("h2", .person, .handCheck)
     let l1 = TaskSample.task("l1", .agent, .other("lint"))
-    let groups = ViewerWindowUnit.taskGroups(TaskSample.list([h1, g1, r1, h2, l1]))
-    #expect(titles(groups) == ["Gate 1", "Hand checks", "Reports", "Other"], "clause 16.14: expected the sections [Gate 1, Hand checks, Reports, Other], got \(titles(groups))")
-    let expected: [[String]] = [["g1"], ["h1", "h2"], ["r1"], ["l1"]]
-    #expect(groups.map { ids($0.tasks) } == expected, "clause 16.14: expected the tasks \(expected), got \(groups.map { ids($0.tasks) })")
-    #expect(groups.map(\.tasks) == [[g1], [h1, h2], [r1], [l1]], "clause 16.14: expected the sections to hold the tasks themselves, got \(groups.map { ids($0.tasks) })")
+    let groups = ViewerWindowUnit.taskGroups(TaskSample.list([h1, g1, o1, r1, h2, l1]))
+    #expect(titles(groups) == ["Gate 1", "Hand checks", "Reports", "Observations", "Other"], "clause 16.20: expected the sections [Gate 1, Hand checks, Reports, Observations, Other], got \(titles(groups))")
+    let expected: [[String]] = [["g1"], ["h1", "h2"], ["r1"], ["o1"], ["l1"]]
+    #expect(groups.map { ids($0.tasks) } == expected, "clause 16.20: expected the tasks \(expected), got \(groups.map { ids($0.tasks) })")
+    #expect(groups.map(\.tasks) == [[g1], [h1, h2], [r1], [o1], [l1]], "clause 16.20: expected the sections to hold the tasks themselves, got \(groups.map { ids($0.tasks) })")
     let none = ViewerWindowUnit.taskGroups(TaskSample.list([]))
-    #expect(none.isEmpty, "clause 16.14: a list holding no tasks: expected no sections, got \(titles(none))")
+    #expect(none.isEmpty, "clause 16.20: a list holding no tasks: expected no sections, got \(titles(none))")
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: a list holding a task of every kind, in any order, gives the eight sections in the clause's order")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: a list holding a task of every kind, in any order, gives the nine sections in the clause's order, Observations after Reports")
 func tasksGroupsAllKinds() {
-    let order = ["Gate 1", "Gate 2", "Hand checks", "To sign", "Reports", "Findings", "Backlog", "Other"]
-    let kinds: [EvidenceTaskKind] = [.gate1, .gate2, .handCheck, .processDelta, .report, .findings, .backlog, .other("lint")]
+    let order = ["Gate 1", "Gate 2", "Hand checks", "To sign", "Reports", "Observations", "Findings", "Backlog", "Other"]
+    let kinds: [EvidenceTaskKind] = [.gate1, .gate2, .handCheck, .processDelta, .report, .observe, .findings, .backlog, .other("lint")]
     var rng = SplitMix64.fromEnvironment(offset: 16101)
     for round in 0..<20 {
         let tasks = kinds.enumerated().map { TaskSample.task("k\($0.offset)", $0.offset % 2 == 0 ? .person : .agent, $0.element) }
         let shuffled = round == 0 ? Array(tasks.reversed()) : tasks.shuffled(using: &rng)
         let groups = ViewerWindowUnit.taskGroups(TaskSample.list(shuffled))
-        #expect(titles(groups) == order, "clause 16.14: round \(round): tasks of the kinds in the order \(shuffled.map(\.id)): expected the sections \(order), got \(titles(groups)) \(seedNote(rng))")
-        #expect(groups.map { $0.tasks.count } == Array(repeating: 1, count: 8), "clause 16.14: round \(round): expected one task in each section, got \(groups.map { $0.tasks.count }) \(seedNote(rng))")
+        #expect(titles(groups) == order, "clause 16.20: round \(round): tasks of the kinds in the order \(shuffled.map(\.id)): expected the sections \(order), got \(titles(groups)) \(seedNote(rng))")
+        #expect(groups.map { $0.tasks.count } == Array(repeating: 1, count: 9), "clause 16.20: round \(round): expected one task in each section, got \(groups.map { $0.tasks.count }) \(seedNote(rng))")
         for (group, kind) in zip(groups, kinds) {
-            #expect(group.tasks.first?.kind == kind, "clause 16.14: round \(round): expected \(group.title) to hold the \(kind) task, got \(describe(group.tasks.first?.kind as Any)) \(seedNote(rng))")
+            #expect(group.tasks.first?.kind == kind, "clause 16.20: round \(round): expected \(group.title) to hold the \(kind) task, got \(describe(group.tasks.first?.kind as Any)) \(seedNote(rng))")
         }
     }
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: a kind the Viewer doesn't know goes under Other, whatever it is written as and whoever the task waits on, and Other comes last")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: a kind the Viewer doesn't know goes under Other, whatever it is written as and whoever the task waits on, and Other comes last")
 func tasksGroupsUnknownKinds() {
     let words = ["lint", "Gate1", "GATE2", "handCheck", "hand-check", "gate 1", "", " report", "report ", "reports", "gate3", "é"]
     let known = TaskSample.task("k", .person, .gate1)
     let unknown = words.enumerated().map { TaskSample.task("u\($0.offset)", $0.offset % 2 == 0 ? .person : .agent, .other($0.element)) }
     let groups = ViewerWindowUnit.taskGroups(TaskSample.list(unknown + [known]))
-    #expect(titles(groups) == ["Gate 1", "Other"], "clause 16.14: expected the sections [Gate 1, Other], got \(titles(groups))")
-    #expect(ids(groups.last?.tasks) == unknown.map(\.id), "clause 16.14: expected Other to hold \(unknown.map(\.id)) in the list's order, got \(ids(groups.last?.tasks))")
+    #expect(titles(groups) == ["Gate 1", "Other"], "clause 16.20: expected the sections [Gate 1, Other], got \(titles(groups))")
+    #expect(ids(groups.last?.tasks) == unknown.map(\.id), "clause 16.20: expected Other to hold \(unknown.map(\.id)) in the list's order, got \(ids(groups.last?.tasks))")
     let onlyUnknown = ViewerWindowUnit.taskGroups(TaskSample.list(unknown))
-    #expect(titles(onlyUnknown) == ["Other"], "clause 16.14: a list of unknown kinds only: expected [Other], got \(titles(onlyUnknown))")
+    #expect(titles(onlyUnknown) == ["Other"], "clause 16.20: a list of unknown kinds only: expected [Other], got \(titles(onlyUnknown))")
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: a section shows only when its kind has tasks, whoever they wait on, so no section is ever empty and none is repeated")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: a section shows only when its kind has tasks, whoever they wait on, so no section is ever empty and none is repeated")
 func tasksGroupsOnlyKindsWithTasks() {
-    for kind in [EvidenceTaskKind.gate1, .gate2, .handCheck, .processDelta, .report, .findings, .backlog, .other("lint")] {
+    for kind in [EvidenceTaskKind.gate1, .gate2, .handCheck, .processDelta, .report, .observe, .findings, .backlog, .other("lint")] {
         for owner in [EvidenceTaskOwner.person, .agent] {
             let groups = ViewerWindowUnit.taskGroups(TaskSample.list([TaskSample.task("x", owner, kind)]))
-            #expect(groups.count == 1 && groups.first?.tasks.map(\.id) == ["x"], "clause 16.14: a list holding one \(kind) task for \(owner): expected one section holding it, got \(titles(groups))")
+            #expect(groups.count == 1 && groups.first?.tasks.map(\.id) == ["x"], "clause 16.20: a list holding one \(kind) task for \(owner): expected one section holding it, got \(titles(groups))")
         }
     }
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: property: for any list, taskGroups gives the kinds with tasks in the clause's order, each with its tasks in the list's order, unknown kinds under Other")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: property: for any list, taskGroups gives the kinds with tasks in the clause's order, each with its tasks in the list's order, unknown kinds under Other")
 func tasksGroupsProperty() {
     var rng = SplitMix64.fromEnvironment(offset: 1610)
-    let order = ["Gate 1", "Gate 2", "Hand checks", "To sign", "Reports", "Findings", "Backlog", "Other"]
+    let order = ["Gate 1", "Gate 2", "Hand checks", "To sign", "Reports", "Observations", "Findings", "Backlog", "Other"]
     var sectionsSeen = 0
     for round in 0..<150 {
         var list = TaskSample.randomList(&rng)
@@ -89,153 +90,153 @@ func tasksGroupsProperty() {
         let expected = TaskOracle.groups(list)
         let groups = ViewerWindowUnit.taskGroups(list)
         sectionsSeen += groups.count
-        #expect(titles(groups) == expected.map(\.title), "clause 16.14: round \(round): expected the sections \(expected.map(\.title)), got \(titles(groups)) \(seedNote(rng))")
-        #expect(groups.map(\.tasks) == expected.map(\.tasks), "clause 16.14: round \(round): expected the tasks \(expected.map { ids($0.tasks) }), got \(groups.map { ids($0.tasks) }) \(seedNote(rng))")
+        #expect(titles(groups) == expected.map(\.title), "clause 16.20: round \(round): expected the sections \(expected.map(\.title)), got \(titles(groups)) \(seedNote(rng))")
+        #expect(groups.map(\.tasks) == expected.map(\.tasks), "clause 16.20: round \(round): expected the tasks \(expected.map { ids($0.tasks) }), got \(groups.map { ids($0.tasks) }) \(seedNote(rng))")
         // Without the oracle: the titles go up the clause's order, no section is empty, every task is in one section, and
         // a section's tasks keep the list's order.
         let positions = groups.compactMap { order.firstIndex(of: $0.title) }
-        #expect(positions.count == groups.count && positions == positions.sorted() && Set(positions).count == positions.count, "clause 16.14: round \(round): expected the titles \(titles(groups)) to be distinct and in the order \(order) \(seedNote(rng))")
-        #expect(groups.allSatisfy { !$0.tasks.isEmpty }, "clause 16.14: round \(round): expected no empty section, got \(groups.map { $0.tasks.count }) \(seedNote(rng))")
-        #expect(Set(groups.flatMap(\.tasks).map(\.id)) == Set(list.tasks.map(\.id)) && groups.flatMap(\.tasks).count == list.tasks.count, "clause 16.14: round \(round): expected every task in exactly one section (\(list.tasks.count)), got \(groups.flatMap(\.tasks).count) \(seedNote(rng))")
+        #expect(positions.count == groups.count && positions == positions.sorted() && Set(positions).count == positions.count, "clause 16.20: round \(round): expected the titles \(titles(groups)) to be distinct and in the order \(order) \(seedNote(rng))")
+        #expect(groups.allSatisfy { !$0.tasks.isEmpty }, "clause 16.20: round \(round): expected no empty section, got \(groups.map { $0.tasks.count }) \(seedNote(rng))")
+        #expect(Set(groups.flatMap(\.tasks).map(\.id)) == Set(list.tasks.map(\.id)) && groups.flatMap(\.tasks).count == list.tasks.count, "clause 16.20: round \(round): expected every task in exactly one section (\(list.tasks.count)), got \(groups.flatMap(\.tasks).count) \(seedNote(rng))")
         let index = Dictionary(uniqueKeysWithValues: list.tasks.enumerated().map { ($1.id, $0) })
         for group in groups {
             let at = group.tasks.compactMap { index[$0.id] }
-            #expect(at == at.sorted(), "clause 16.14: round \(round): expected \(group.title)'s tasks \(ids(group.tasks)) in the list's order \(seedNote(rng))")
+            #expect(at == at.sorted(), "clause 16.20: round \(round): expected \(group.title)'s tasks \(ids(group.tasks)) in the list's order \(seedNote(rng))")
         }
         if let other = groups.first(where: { $0.title == "Other" }) {
-            #expect(groups.last?.title == "Other" && other.tasks.allSatisfy { if case .other = $0.kind { true } else { false } }, "clause 16.14: round \(round): expected Other last and holding only unknown kinds, got \(titles(groups)) \(seedNote(rng))")
+            #expect(groups.last?.title == "Other" && other.tasks.allSatisfy { if case .other = $0.kind { true } else { false } }, "clause 16.20: round \(round): expected Other last and holding only unknown kinds, got \(titles(groups)) \(seedNote(rng))")
         }
     }
     // Odd rounds always hold a task, so at least 75 sections are seen whatever the seed.
     #expect(sectionsSeen >= 75, "instrument fault: only \(sectionsSeen) sections were generated in 150 lists \(seedNote(rng))")
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: example: choosing Tasks reads the list, a reader with no list gives .noList, and one that throws gives .failed with the reason")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: example: choosing Tasks reads the list, a reader with no list gives .noList, and one that throws gives .failed with the reason")
 func tasksSectionReads() async {
     let h = await FullHarness.tasksProject()
-    #expect(h.model.tasks == .notRead, "clause 16.14: instrument fault: expected .notRead before Tasks is chosen, got \(describe(h.model.tasks))")
-    await h.chooseTasks(clause: "16.14")
-    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.14: expected .read with the reader's list, got \(describe(h.model.tasks))")
-    #expect(h.evidence.taskFolders == ["/tmp/P"], "clause 16.14: expected the list read once, for /tmp/P, got \(h.evidence.taskFolders)")
+    #expect(h.model.tasks == .notRead, "clause 16.20: instrument fault: expected .notRead before Tasks is chosen, got \(describe(h.model.tasks))")
+    await h.chooseTasks(clause: "16.20")
+    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.20: expected .read with the reader's list, got \(describe(h.model.tasks))")
+    #expect(h.evidence.taskFolders == ["/tmp/P"], "clause 16.20: expected the list read once, for /tmp/P, got \(h.evidence.taskFolders)")
 
     let none = await FullHarness.tasksProject(evidence: TaskSample.reader(nil))
-    await none.chooseTasks(clause: "16.14")
-    #expect(none.model.tasks == .noList, "clause 16.14: a reader giving no list: expected .noList, got \(describe(none.model.tasks))")
+    await none.chooseTasks(clause: "16.20")
+    #expect(none.model.tasks == .noList, "clause 16.20: a reader giving no list: expected .noList, got \(describe(none.model.tasks))")
 
     let evidence = TaskSample.reader()
     evidence.setTasks(.failure(.unreadable("Permission denied")))
     let failing = await FullHarness.tasksProject(evidence: evidence)
-    await failing.chooseTasks(clause: "16.14")
+    await failing.chooseTasks(clause: "16.20")
     guard case .failed(let message) = failing.model.tasks else {
-        Issue.record("clause 16.14: a reader that throws .unreadable(\"Permission denied\"): expected .failed, got \(describe(failing.model.tasks))")
+        Issue.record("clause 16.20: a reader that throws .unreadable(\"Permission denied\"): expected .failed, got \(describe(failing.model.tasks))")
         return
     }
-    #expect((message.title + "\n" + message.text).contains("Permission denied"), "clause 16.14: expected a message holding \"Permission denied\", got \(describe(message))")
+    #expect((message.title + "\n" + message.text).contains("Permission denied"), "clause 16.20: expected a message holding \"Permission denied\", got \(describe(message))")
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: a list with no tasks is still .read, whatever the list holds")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: a list with no tasks is still .read, whatever the list holds")
 func tasksEmptyListIsRead() async {
     let empty = TaskSample.list([])
     let h = await FullHarness.tasksProject(evidence: TaskSample.reader(empty))
-    await h.chooseTasks(clause: "16.14")
-    #expect(h.model.tasks == .read(empty), "clause 16.14: a list with no tasks: expected .read(that list), got \(describe(h.model.tasks))")
+    await h.chooseTasks(clause: "16.20")
+    #expect(h.model.tasks == .read(empty), "clause 16.20: a list with no tasks: expected .read(that list), got \(describe(h.model.tasks))")
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: property: whatever list the reader gives, the section shows it as read")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: property: whatever list the reader gives, the section shows it as read")
 func tasksListProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 16100)
     for round in 0..<100 {
         let list = TaskSample.randomList(&rng)
         let h = await FullHarness.tasksProject(evidence: TaskSample.reader(list))
-        await h.chooseTasks(clause: "16.14")
-        #expect(h.model.tasks == .read(list), "clause 16.14: round \(round): expected .read(the reader's list of \(list.tasks.count) task(s)), got \(describe(h.model.tasks)) \(seedNote(rng))")
+        await h.chooseTasks(clause: "16.20")
+        #expect(h.model.tasks == .read(list), "clause 16.20: round \(round): expected .read(the reader's list of \(list.tasks.count) task(s)), got \(describe(h.model.tasks)) \(seedNote(rng))")
     }
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: while the list is read for the first time the section shows that it is reading")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: while the list is read for the first time the section shows that it is reading")
 func tasksReading() async {
     let evidence = TaskSample.reader()
     evidence.holdTasks()
     let h = await FullHarness.tasksProject(evidence: evidence)
     h.model.sidebarMode = .tasks
-    await h.waitTaskReadings(1, clause: "16.14")
-    #expect(h.model.tasks == .reading, "clause 16.14: while the first reading is held: expected .reading, got \(describe(h.model.tasks))")
+    await h.waitTaskReadings(1, clause: "16.20")
+    #expect(h.model.tasks == .reading, "clause 16.20: while the first reading is held: expected .reading, got \(describe(h.model.tasks))")
     evidence.releaseTasks()
-    await h.waitTasks(.read(TaskSample.sampleList), clause: "16.14")
-    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.14: once released: expected .read(the list), got \(describe(h.model.tasks))")
+    await h.waitTasks(.read(TaskSample.sampleList), clause: "16.20")
+    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.20: once released: expected .read(the list), got \(describe(h.model.tasks))")
 }
 
-// clear-clause: viewer-window#16.14
+// clear-clause: viewer-window#16.20
 // clear-needs: app
-@Test("viewer-window#16.14: in the running app Tasks shows a section for each kind that has tasks, each under its title with its count, in the clause's order, and Nothing is outstanding for an empty list",
-      .disabled("NOT RUN: needs app: with a demo CLEAR project whose clear/todo.json holds two Gate 1 tasks, a process delta to sign and a report, choose Tasks: the title Gate 1 shows with 2 and its two tasks under it, then To sign with 1 and its task, then Reports with 1 and its task; no section shows for a kind without tasks, and no heading Needs you or Needs an agent shows; add a hand check, a gate2, a findings task, a backlog task and a task of a kind of your own (such as lint): the sections run Gate 1, Gate 2, Hand checks, To sign, Reports, Findings, Backlog, then Other, each task in the file's order; with a list holding no tasks, \"Nothing is outstanding\" shows in place of the sections; while the list is read for the first time, \"Reading the list…\" shows with a progress indicator (hold the read, for example by opening a project on a slow disk, or a large clear/todo.json); for an unreadable list (break the JSON) its reason shows with a Refresh button; and in a project with no clear/todo.json, \"Refresh to list what remains to be done\" shows in grey under the line above the sections (16.15); in a copy of the project with no .git, \"Open a git clone of the project to list what remains to be done\" shows in grey under that line and no list shows, whatever its clear/todo.json holds"))
+@Test("viewer-window#16.20: in the running app Tasks shows a section for each kind that has tasks, each under its title with its count, in the clause's order, and Nothing is outstanding for an empty list",
+      .disabled("NOT RUN: needs app: with a demo CLEAR project whose clear/todo.json holds two Gate 1 tasks, a process delta to sign and a report, choose Tasks: the title Gate 1 shows with 2 and its two tasks under it, then To sign with 1 and its task, then Reports with 1 and its task; no section shows for a kind without tasks, and no heading Needs you or Needs an agent shows; add a hand check, a gate2, an observation (kind observe), a findings task, a backlog task and a task of a kind of your own (such as lint): the sections run Gate 1, Gate 2, Hand checks, To sign, Reports, Observations, Findings, Backlog, then Other, each task in the file's order; the observation shows an eye symbol, its why in grey and no button of its own (only the auditor makes an observation); with a list holding no tasks, \"Nothing is outstanding\" shows in place of the sections; while the list is read for the first time, \"Reading the list…\" shows with a progress indicator (hold the read, for example by opening a project on a slow disk, or a large clear/todo.json); for an unreadable list (break the JSON) its reason shows with a Refresh button; and in a project with no clear/todo.json, \"Refresh to list what remains to be done\" shows in grey under the line above the sections (16.15); in a copy of the project with no .git, \"Open a git clone of the project to list what remains to be done\" shows in grey under that line and no list shows, whatever its clear/todo.json holds"))
 func tasksListInRunningApp() {}
 
-// MARK: 16.2
+// MARK: 16.18
 
-// clear-clause: viewer-window#16.2
-@Test("viewer-window#16.2: example: taskSymbol gives each kind's symbol")
+// clear-clause: viewer-window#16.18
+@Test("viewer-window#16.18: example: taskSymbol gives each kind's symbol")
 func tasksSymbolExamples() {
     let expected: [(EvidenceTaskKind, String)] = [
         (.gate1, "checkmark.seal"), (.gate2, "checkmark.diamond"), (.handCheck, "hand.point.up.left"),
-        (.processDelta, "signature"), (.report, "doc.text.magnifyingglass"), (.findings, "exclamationmark.bubble"),
+        (.processDelta, "signature"), (.report, "doc.text.magnifyingglass"), (.observe, "eye"), (.findings, "exclamationmark.bubble"),
         (.backlog, "tray"), (.other("lint"), "circle"),
     ]
     for (kind, symbol) in expected {
         let actual = ViewerWindowUnit.taskSymbol(kind)
-        #expect(actual == symbol, "clause 16.2: taskSymbol(\(kind)): expected \"\(symbol)\", got \"\(actual)\"")
+        #expect(actual == symbol, "clause 16.18: taskSymbol(\(kind)): expected \"\(symbol)\", got \"\(actual)\"")
     }
 }
 
-// clear-clause: viewer-window#16.2
-@Test("viewer-window#16.2: property: a kind the app doesn't know has the symbol circle, and the others agree with the clause's list")
+// clear-clause: viewer-window#16.18
+@Test("viewer-window#16.18: property: a kind the app doesn't know has the symbol circle, and the others agree with the clause's list")
 func tasksSymbolProperty() {
     var rng = SplitMix64.fromEnvironment(offset: 1620)
     for round in 0..<100 {
         var word = EvidenceSample.randomWord(&rng, letters: "abcdefghijklmnopqrstuvwxyz0123456789-_ ")
         if TaskSample.kindWords.contains(word) { word += "x" }
         let unknown = ViewerWindowUnit.taskSymbol(.other(word))
-        #expect(unknown == "circle", "clause 16.2: round \(round): kind .other(\"\(word)\"): expected \"circle\", got \"\(unknown)\" \(seedNote(rng))")
+        #expect(unknown == "circle", "clause 16.18: round \(round): kind .other(\"\(word)\"): expected \"circle\", got \"\(unknown)\" \(seedNote(rng))")
     }
-    let known: [EvidenceTaskKind] = [.gate1, .gate2, .handCheck, .processDelta, .report, .findings, .backlog]
+    let known: [EvidenceTaskKind] = [.gate1, .gate2, .handCheck, .processDelta, .report, .observe, .findings, .backlog]
     for kind in known {
         let actual = ViewerWindowUnit.taskSymbol(kind)
-        #expect(actual == TaskOracle.symbol(kind), "clause 16.2: taskSymbol(\(kind)): expected \"\(TaskOracle.symbol(kind))\", got \"\(actual)\"")
+        #expect(actual == TaskOracle.symbol(kind), "clause 16.18: taskSymbol(\(kind)): expected \"\(TaskOracle.symbol(kind))\", got \"\(actual)\"")
     }
 }
 
-// clear-clause: viewer-window#16.2
-@Test("viewer-window#16.2: example: taskTitle of a task with the subject \"CV-1 (a), as spec\" gives the subject, and with no subject or the subject \" \" gives its what")
+// clear-clause: viewer-window#16.18
+@Test("viewer-window#16.18: example: taskTitle of a task with the subject \"CV-1 (a), as spec\" gives the subject, and with no subject or the subject \" \" gives its what")
 func tasksTitleExample() {
     let what = "Gate 1 for CV-1 (a), as spec", subject = "CV-1 (a), as spec"
     let withSubject = ViewerWindowUnit.taskTitle(TaskSample.task("a", what: what, subject: subject))
-    #expect(withSubject == subject, "clause 16.2: a task whose subject is \"\(subject)\": expected \"\(subject)\", got \"\(withSubject)\"")
+    #expect(withSubject == subject, "clause 16.18: a task whose subject is \"\(subject)\": expected \"\(subject)\", got \"\(withSubject)\"")
     let none = ViewerWindowUnit.taskTitle(TaskSample.task("b", what: what))
-    #expect(none == what, "clause 16.2: a task with no subject: expected \"\(what)\", got \"\(none)\"")
+    #expect(none == what, "clause 16.18: a task with no subject: expected \"\(what)\", got \"\(none)\"")
     let blank = ViewerWindowUnit.taskTitle(TaskSample.task("c", what: what, subject: " "))
-    #expect(blank == what, "clause 16.2: a task whose subject is \" \": expected \"\(what)\", got \"\(blank)\"")
+    #expect(blank == what, "clause 16.18: a task whose subject is \" \": expected \"\(what)\", got \"\(blank)\"")
 }
 
-// clear-clause: viewer-window#16.2
-@Test("viewer-window#16.2: a subject of only white space, of any kind, gives the what; an empty one too; a subject with any other character, spaces around it included, is kept whole")
+// clear-clause: viewer-window#16.18
+@Test("viewer-window#16.18: a subject of only white space, of any kind, gives the what; an empty one too; a subject with any other character, spaces around it included, is kept whole")
 func tasksTitleBoundaries() {
     let what = "the what"
     for blank in ["", " ", "  ", "\t", "\n", "\r\n", " \t\n ", "\u{A0}", "\u{2003}"] {
         let actual = ViewerWindowUnit.taskTitle(TaskSample.task("b", what: what, subject: blank))
-        #expect(actual == what, "clause 16.2: a subject of white space only (\(blank.debugDescription)): expected \"\(what)\", got \(actual.debugDescription)")
+        #expect(actual == what, "clause 16.18: a subject of white space only (\(blank.debugDescription)): expected \"\(what)\", got \(actual.debugDescription)")
     }
     for subject in [" x", "x ", " x ", "a b", "\tx\n", ".", "0", "é", "🙂", "CV-1 (a), as spec"] {
         let actual = ViewerWindowUnit.taskTitle(TaskSample.task("s", what: what, subject: subject))
-        #expect(actual == subject, "clause 16.2: a subject with text (\(subject.debugDescription)): expected it whole, got \(actual.debugDescription)")
+        #expect(actual == subject, "clause 16.18: a subject with text (\(subject.debugDescription)): expected it whole, got \(actual.debugDescription)")
     }
 }
 
-// clear-clause: viewer-window#16.2
-@Test("viewer-window#16.2: property: taskTitle is a task's subject, or its what when it has no subject or one of only white space")
+// clear-clause: viewer-window#16.18
+@Test("viewer-window#16.18: property: taskTitle is a task's subject, or its what when it has no subject or one of only white space")
 func tasksTitleProperty() {
     var rng = SplitMix64.fromEnvironment(offset: 1621)
     let pieces = ["", " ", "\t", "\n", "a", "CV-1", "é", "(a), as spec", "🙂", "-", "Gate 1 for"]
@@ -251,77 +252,77 @@ func tasksTitleProperty() {
         let expected = TaskOracle.title(task)
         let actual = ViewerWindowUnit.taskTitle(task)
         if expected == what { whatsUsed += 1 } else { subjectsUsed += 1 }
-        #expect(actual == expected, "clause 16.2: round \(round): subject \(describe(subject as Any)), what \(what.debugDescription): expected \(expected.debugDescription), got \(actual.debugDescription) \(seedNote(rng))")
+        #expect(actual == expected, "clause 16.18: round \(round): subject \(describe(subject as Any)), what \(what.debugDescription): expected \(expected.debugDescription), got \(actual.debugDescription) \(seedNote(rng))")
     }
     #expect(subjectsUsed > 20 && whatsUsed > 20, "instrument fault: \(subjectsUsed) rounds gave a subject and \(whatsUsed) the what \(seedNote(rng))")
 }
 
-// clear-clause: viewer-window#16.2
-@Test("viewer-window#16.2: taskTitle is the subject or the what of the task whatever its other fields hold, and changes nothing about the task")
+// clear-clause: viewer-window#16.18
+@Test("viewer-window#16.18: taskTitle is the subject or the what of the task whatever its other fields hold, and changes nothing about the task")
 func tasksTitleIgnoresOtherFields() {
     var rng = SplitMix64.fromEnvironment(offset: 1622)
     for round in 0..<100 {
         let task = TaskSample.randomTask(&rng, round)
         let expected = TaskOracle.title(task)
         let actual = ViewerWindowUnit.taskTitle(task)
-        #expect(actual == expected, "clause 16.2: round \(round): task \(task.id) (kind \(task.kind), subject \(describe(task.subject as Any)), what \(task.what.debugDescription)): expected \(expected.debugDescription), got \(actual.debugDescription) \(seedNote(rng))")
+        #expect(actual == expected, "clause 16.18: round \(round): task \(task.id) (kind \(task.kind), subject \(describe(task.subject as Any)), what \(task.what.debugDescription)): expected \(expected.debugDescription), got \(actual.debugDescription) \(seedNote(rng))")
     }
 }
 
-// clear-clause: viewer-window#16.2
+// clear-clause: viewer-window#16.18
 // clear-needs: app
-@Test("viewer-window#16.2: in the running app a task's row shows its symbol, its subject, its why in grey, and its command cut in the middle, with the whole command as its help tag",
-      .disabled("NOT RUN: needs app: with a demo CLEAR project holding a Gate 1 task with a command, choose Tasks: the row shows the seal symbol, its subject (such as \"CV-1 (demo), as spec\", without \"Gate 1 for\"), its why in grey under it, and its command under that in a monospaced font on one line; edit clear/todo.json so that the task has no subject, then a subject of only spaces, and refresh or reopen the project: the row shows the task's what (such as \"Gate 1 for CV-1 (demo), as spec\") in both cases; make the sidebar narrow: the command is cut in the middle (an ellipsis between its start and its end); hovering the command shows the whole command as its help tag; a task with no command shows no command line"))
+@Test("viewer-window#16.18: in the running app a task's row shows its symbol, its subject, its why in grey, and its command cut in the middle, with the whole command as its help tag",
+      .disabled("NOT RUN: needs app: with a demo CLEAR project holding a Gate 1 task with a command, choose Tasks: the row shows the seal symbol, its subject (such as \"CV-1 (demo), as spec\", without \"Gate 1 for\"), its why in grey under it, and its command under that in a monospaced font on one line; edit clear/todo.json so that the task has no subject, then a subject of only spaces, and refresh or reopen the project: the row shows the task's what (such as \"Gate 1 for CV-1 (demo), as spec\") in both cases; make the sidebar narrow: the command is cut in the middle (an ellipsis between its start and its end); hovering the command shows the whole command as its help tag; a task with no command shows no command line; a task of the kind observe shows an eye, the symbol \"eye\", where the other rows show their kind's symbol"))
 func tasksRowLook() {}
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: example: a reader that says the folder holds no git repository gives .noRepository, whatever list it would give, and one that says it does gives the list")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: example: a reader that says the folder holds no git repository gives .noRepository, whatever list it would give, and one that says it does gives the list")
 func tasksNoRepository() async {
     let evidence = TaskSample.reader()
     evidence.setHoldsRepository(false)
     let h = await FullHarness.tasksProject(evidence: evidence)
-    await h.chooseTasks(clause: "16.14")
-    #expect(h.model.tasks == .noRepository, "clause 16.14: a reader that says /tmp/P holds no git repository, though it would give a list: expected .noRepository, got \(describe(h.model.tasks))")
-    #expect(evidence.repositoryQuestions.last == "/tmp/P", "clause 16.14: expected the reader asked about /tmp/P, got \(evidence.repositoryQuestions)")
+    await h.chooseTasks(clause: "16.20")
+    #expect(h.model.tasks == .noRepository, "clause 16.20: a reader that says /tmp/P holds no git repository, though it would give a list: expected .noRepository, got \(describe(h.model.tasks))")
+    #expect(evidence.repositoryQuestions.last == "/tmp/P", "clause 16.20: expected the reader asked about /tmp/P, got \(evidence.repositoryQuestions)")
 
     let failing = TaskSample.reader()
     failing.setTasks(.failure(.unreadable("Permission denied")))
     failing.setHoldsRepository(false)
     let f = await FullHarness.tasksProject(evidence: failing)
-    await f.chooseTasks(clause: "16.14")
-    #expect(f.model.tasks == .noRepository, "clause 16.14: no git repository, and a list that would be unreadable: expected .noRepository, got \(describe(f.model.tasks))")
+    await f.chooseTasks(clause: "16.20")
+    #expect(f.model.tasks == .noRepository, "clause 16.20: no git repository, and a list that would be unreadable: expected .noRepository, got \(describe(f.model.tasks))")
 
     let none = TaskSample.reader(nil)
     none.setHoldsRepository(false)
     let n = await FullHarness.tasksProject(evidence: none)
-    await n.chooseTasks(clause: "16.14")
-    #expect(n.model.tasks == .noRepository, "clause 16.14: no git repository, and no list: expected .noRepository (not .noList), got \(describe(n.model.tasks))")
+    await n.chooseTasks(clause: "16.20")
+    #expect(n.model.tasks == .noRepository, "clause 16.20: no git repository, and no list: expected .noRepository (not .noList), got \(describe(n.model.tasks))")
 
     let holds = await FullHarness.tasksProject()
-    await holds.chooseTasks(clause: "16.14")
-    #expect(holds.model.tasks == .read(TaskSample.sampleList), "clause 16.14: a reader that says the folder holds a git repository: expected .read with the list, got \(describe(holds.model.tasks))")
+    await holds.chooseTasks(clause: "16.20")
+    #expect(holds.model.tasks == .read(TaskSample.sampleList), "clause 16.20: a reader that says the folder holds a git repository: expected .read with the list, got \(describe(holds.model.tasks))")
 }
 
-// clear-clause: viewer-window#16.14
-@Test("viewer-window#16.14: opening a folder that holds no git repository in a window showing Tasks replaces the list read last with .noRepository, and one that holds one shows its list")
+// clear-clause: viewer-window#16.20
+@Test("viewer-window#16.20: opening a folder that holds no git repository in a window showing Tasks replaces the list read last with .noRepository, and one that holds one shows its list")
 func tasksNoRepositoryOnOpening() async {
     let evidence = TaskSample.reader()
     let h = await FullHarness.tasksProject(evidence: evidence)
-    await h.chooseTasks(clause: "16.14")
-    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.14: instrument fault: expected the list of /tmp/P, got \(describe(h.model.tasks))")
+    await h.chooseTasks(clause: "16.20")
+    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.20: instrument fault: expected the list of /tmp/P, got \(describe(h.model.tasks))")
     evidence.setHoldsRepository(false)
     await h.openFolder(url("/tmp/R"), files: TaskSample.files)
-    await h.waitTasks(.noRepository, clause: "16.14")
-    #expect(h.model.tasks == .noRepository, "clause 16.14: /tmp/R opened with no git repository: expected .noRepository, got \(describe(h.model.tasks))")
+    await h.waitTasks(.noRepository, clause: "16.20")
+    #expect(h.model.tasks == .noRepository, "clause 16.20: /tmp/R opened with no git repository: expected .noRepository, got \(describe(h.model.tasks))")
     evidence.setHoldsRepository(true)
     await h.openFolder(url("/tmp/P"), files: TaskSample.files)
-    await h.waitTasks(.read(TaskSample.sampleList), clause: "16.14")
-    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.14: /tmp/P opened again, holding a git repository: expected the list, got \(describe(h.model.tasks))")
+    await h.waitTasks(.read(TaskSample.sampleList), clause: "16.20")
+    #expect(h.model.tasks == .read(TaskSample.sampleList), "clause 16.20: /tmp/P opened again, holding a git repository: expected the list, got \(describe(h.model.tasks))")
 }
 
-// clear-clause: viewer-window#16.14
+// clear-clause: viewer-window#16.20
 // clear-needs: app
-@Test("viewer-window#16.14: in the running app, a copy of a demo CLEAR project with no .git shows Open a git clone of the project to list what remains to be done under the line, and no list, whatever its clear/todo.json holds",
+@Test("viewer-window#16.20: in the running app, a copy of a demo CLEAR project with no .git shows Open a git clone of the project to list what remains to be done under the line, and no list, whatever its clear/todo.json holds",
       .disabled("NOT RUN: needs app: choose Tasks for a copy of a demo CLEAR project with its .git removed, whose clear/todo.json holds tasks: under the line \"No git repository\" (16.15) the text \"Open a git clone of the project to list what remains to be done\" shows in grey, with no section and no task and no \"Nothing is outstanding\"; delete the copy's clear/todo.json: the same text shows; open the project's own clone (with .git) in the window: the list shows"))
 func tasksNoRepositoryText() {}
 

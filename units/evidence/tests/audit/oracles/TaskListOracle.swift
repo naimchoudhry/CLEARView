@@ -1,7 +1,7 @@
 import Foundation
 import EvidenceContract
 
-/// Evidence#6.1 and #6.3 read from the clause alone, with a strict JSON reader of its own (so that it doesn't share the
+/// Evidence#6.5 and #6.3 read from the clause alone, with a strict JSON reader of its own (so that it doesn't share the
 /// leniencies of a library's: a trailing comma isn't JSON).
 nonisolated enum TaskListOracle {
     enum Outcome: Equatable {

@@ -1,7 +1,7 @@
 import Foundation
 import EvidenceContract
 
-/// One task of a remaining tasks list as a test writes it into `clear/todo.json` (evidence#6.1), and the
+/// One task of a remaining tasks list as a test writes it into `clear/todo.json` (evidence#6.5), and the
 /// `EvidenceTask` the clause says it reads as.
 nonisolated struct TaskModel {
     var id: String
@@ -18,7 +18,7 @@ nonisolated struct TaskModel {
     /// The task's `actions` (evidence#6.3); nil leaves the key out.
     var actions: [ActionModel]? = nil
 
-    /// The kind as 6.1 reads it: the seven words, else the word as written.
+    /// The kind as 6.5 reads it: the eight words, else the word as written.
     static func kind(_ word: String) -> EvidenceTaskKind {
         switch word {
         case "gate1": .gate1
@@ -26,6 +26,7 @@ nonisolated struct TaskModel {
         case "handcheck": .handCheck
         case "process": .processDelta
         case "report": .report
+        case "observe": .observe
         case "findings": .findings
         case "backlog": .backlog
         default: .other(word)

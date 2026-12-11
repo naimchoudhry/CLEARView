@@ -4,13 +4,13 @@ import EvidenceContract
 
 /// Slow, obviously correct readings of Requirement 16's rules, written from the clauses alone.
 nonisolated enum TaskOracle {
-    /// 16.14's sections, in their order: each kind's title and the kind it holds. Every other kind goes under "Other".
+    /// 16.20's sections, in their order: each kind's title and the kind it holds. Every other kind goes under "Other".
     static let sections: [(title: String, kind: EvidenceTaskKind?)] = [
         ("Gate 1", .gate1), ("Gate 2", .gate2), ("Hand checks", .handCheck), ("To sign", .processDelta),
-        ("Reports", .report), ("Findings", .findings), ("Backlog", .backlog), ("Other", nil),
+        ("Reports", .report), ("Observations", .observe), ("Findings", .findings), ("Backlog", .backlog), ("Other", nil),
     ]
 
-    /// 16.14: a section for each kind that has tasks, in the clause's order, each holding its tasks in the list's order.
+    /// 16.20: a section for each kind that has tasks, in the clause's order, each holding its tasks in the list's order.
     static func groups(_ list: EvidenceTaskList) -> [(title: String, tasks: [EvidenceTask])] {
         func known(_ kind: EvidenceTaskKind) -> Bool { if case .other = kind { false } else { true } }
         var out: [(title: String, tasks: [EvidenceTask])] = []
@@ -21,13 +21,13 @@ nonisolated enum TaskOracle {
         return out
     }
 
-    /// 16.2: a task's title is its subject, or its what when it has no subject or one holding nothing but white space.
+    /// 16.18: a task's title is its subject, or its what when it has no subject or one holding nothing but white space.
     static func title(_ task: EvidenceTask) -> String {
         if let subject = task.subject, subject.contains(where: { !$0.isWhitespace }) { return subject }
         return task.what
     }
 
-    /// 16.2's symbols.
+    /// 16.18's symbols.
     static func symbol(_ kind: EvidenceTaskKind) -> String {
         switch kind {
         case .gate1: "checkmark.seal"
@@ -35,6 +35,7 @@ nonisolated enum TaskOracle {
         case .handCheck: "hand.point.up.left"
         case .processDelta: "signature"
         case .report: "doc.text.magnifyingglass"
+        case .observe: "eye"
         case .findings: "exclamationmark.bubble"
         case .backlog: "tray"
         case .other: "circle"

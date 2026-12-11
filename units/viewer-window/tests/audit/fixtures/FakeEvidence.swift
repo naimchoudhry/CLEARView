@@ -24,10 +24,18 @@ nonisolated final class FakeEvidence: EvidenceReading {
         var taskFolders: [String] = []
         var holdingTasks = false
         var taskWaiters: [CheckedContinuation<Void, Never>] = []
-        var log: EventLog?
+        var logs: [EventLog] = []
         var holdsRepository = true
         var repositoryFolders: [String] = []
         var taskReadingsAtQuestion: [Int] = []
+        var capabilitiesAnswer: EvidenceCapabilities?
+        var capabilityReadings: [CapabilityReading] = []
+    }
+
+    /// What the Viewer gave `capabilities(status:output:)`: the status and the output of a run of `capabilities`.
+    struct CapabilityReading: Equatable, Sendable {
+        let status: Int32
+        let output: String
     }
 
     private let state: Mutex<State>
@@ -45,6 +53,15 @@ nonisolated final class FakeEvidence: EvidenceReading {
     func setTasks(_ result: Result<EvidenceTaskList?, EvidenceError>) { state.withLock { $0.tasks = result } }
     func setTasks(_ list: EvidenceTaskList?) { setTasks(.success(list)) }
 
+    /// What every reading of what a run of `capabilities` printed answers from now on (evidence#8.1), whatever it was given:
+    /// the answer chosen, or, for nil (the default), what the fake reads from it itself: status 0 and an object with
+    /// `format` 1 and `subcommands` an array of strings list those strings; any other status lists nothing; anything else
+    /// else can't be read.
+    func setCapabilities(_ answer: EvidenceCapabilities?) { state.withLock { $0.capabilitiesAnswer = answer } }
+
+    /// What the Viewer gave `capabilities(status:output:)`, in order: its status and output.
+    var capabilityReadings: [CapabilityReading] { state.withLock { $0.capabilityReadings } }
+
     /// Whether the folder holds a git repository, as the next questions (evidence#6.4) are answered: true unless the test
     /// says otherwise.
     func setHoldsRepository(_ holds: Bool) { state.withLock { $0.holdsRepository = holds } }
@@ -55,7 +72,7 @@ nonisolated final class FakeEvidence: EvidenceReading {
     var taskReadingsAtQuestions: [Int] { state.withLock { $0.taskReadingsAtQuestion } }
 
     /// Records each reading of the tasks list, as "read", in `log`, once it has been let go.
-    func log(to log: EventLog) { state.withLock { $0.log = log } }
+    func log(to log: EventLog) { state.withLock { $0.logs.append(log) } }
 
     /// Task-list readings made from now on wait until `releaseTasks()`.
     func holdTasks() { state.withLock { $0.holdingTasks = true } }
@@ -139,6 +156,21 @@ nonisolated final class FakeEvidence: EvidenceReading {
         return try result.get()
     }
 
+    func capabilities(status: Int32, output: String) -> EvidenceCapabilities {
+        let chosen: EvidenceCapabilities? = state.withLock { s in
+            s.capabilityReadings.append(CapabilityReading(status: status, output: output))
+            return s.capabilitiesAnswer
+        }
+        if let chosen { return chosen }
+        guard status == 0 else { return .listsNothing }
+        guard let data = output.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              (object["format"] as? NSNumber)?.intValue == 1, let names = object["subcommands"] as? [String] else {
+            return .unreadable("The fake reader couldn't read \(output.debugDescription) as format 1")
+        }
+        return .lists(names)
+    }
+
     func holdsRepository(_ folder: URL) async -> Bool {
         state.withLock { s in
             s.repositoryFolders.append(folder.path)
@@ -159,8 +191,8 @@ nonisolated final class FakeEvidence: EvidenceReading {
             }
             if !mustWait { continuation.resume() }
         }
-        let (result, log): (Result<EvidenceTaskList?, EvidenceError>, EventLog?) = state.withLock { ($0.tasks, $0.log) }
-        log?.add("read")
+        let (result, logs): (Result<EvidenceTaskList?, EvidenceError>, [EventLog]) = state.withLock { ($0.tasks, $0.logs) }
+        for log in logs { log.add("read") }
         return try result.get()
     }
 

@@ -57,7 +57,7 @@ func performPass() async {
 }
 
 // clear-clause: viewer-window#16.13
-@Test("viewer-window#16.13: property: for an action with a note, a note 16.12's button takes goes after the arguments, whole and as one argument, and any other note runs nothing; an action with no note runs its arguments only")
+@Test("viewer-window#16.13: property: for an action with a note, a note 16.19's button takes goes after the arguments, whole and as one argument, and any other note runs nothing; an action with no note runs its arguments only")
 func performNoteProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 16130)
     let pieces = ["a", "b c", "it's", "\"q\"", "$HOME", "--note", "#1", "=x", "é", "日本", "😀", ";", "&&", "\\", "  ", "x\ty", "-", "*", "\n", "a\nb", "\r", "\t", " ", "\u{A0}", "\u{2003}"]
@@ -82,7 +82,7 @@ func performNoteProperty() async {
             #expect(clear.arguments.dropFirst().first == todo, "clause 16.13: round \(round): expected [todo] to follow, got \(clear.arguments) \(seedNote(rng))")
             continue
         }
-        // 16.12's button takes some text that isn't only white space, and no line break.
+        // 16.19's button takes some text that isn't only white space, and no line break.
         let taken = given.map { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !$0.contains(where: \.isNewline) } ?? false
         if taken {
             ran += 1

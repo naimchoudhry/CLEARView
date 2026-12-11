@@ -2,7 +2,7 @@ import Foundation
 import ViewerWindowContract
 import EvidenceContract
 
-/// Slow, obviously correct readings of 16.11 and 16.12, written from the clauses alone.
+/// Slow, obviously correct readings of 16.11 and 16.19, written from the clauses alone.
 nonisolated enum TaskActionOracle {
     /// 16.11's button and menu titles.
     static func title(_ kind: EvidenceTaskActionKind) -> String? {
@@ -18,7 +18,7 @@ nonisolated enum TaskActionOracle {
 
     private static let plain = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%+=:,./#_-")
 
-    /// 16.12: an argument as it is when it isn't empty, holds only the ASCII letters and digits and `@%+=:,./#_-`, and
+    /// 16.19: an argument as it is when it isn't empty, holds only the ASCII letters and digits and `@%+=:,./#_-`, and
     /// doesn't start with `#` or `=`; otherwise between single quotes, with each `'` written `'\''`.
     static func word(_ argument: String) -> String {
         let isPlain = !argument.isEmpty && argument.unicodeScalars.allSatisfy { $0.isASCII && plain.contains(Character($0)) }
@@ -71,10 +71,11 @@ nonisolated enum TaskActionOracle {
         return words
     }
 
-    /// 16.12's confirmation for an action of a known kind, of a task whose what is `what`, in the folder named `folder`.
-    static func confirmation(_ action: EvidenceTaskAction, what: String, folder: String) -> ViewerTaskConfirmation? {
+    /// 16.19's confirmation for an action of a known kind, of a task whose what is `what` and whose why is `why`, in the folder named `folder`.
+    static func confirmation(_ action: EvidenceTaskAction, what: String, why: String = "", folder: String) -> ViewerTaskConfirmation? {
         let text: String
         let button: String
+        var detail: String?
         switch action.kind {
         case .approve:
             text = "CLEARView will run this in \(folder). It records your approval."
@@ -86,8 +87,9 @@ nonisolated enum TaskActionOracle {
             text = "CLEARView will run this in \(folder), with your note after it. It records that the hand check failed: say what you saw."
             button = "Record Failure"
         case .sign:
-            text = "CLEARView will run this in \(folder). It signs the delta with your name, as git's user.name gives it, and today's date."
+            text = "CLEARView will run this in \(folder). It records your approval of the delta, and of the files it names, as they are now, with your name, as git's user.name gives it."
             button = "Sign"
+            detail = why
         case .run:
             text = "CLEARView will run this in \(folder). It runs the evidence and records the report, which can take a few minutes."
             button = "Run"
@@ -95,7 +97,7 @@ nonisolated enum TaskActionOracle {
             return nil
         }
         return ViewerTaskConfirmation(title: what, text: text, command: commandLine(action.arguments), confirmTitle: button,
-                                      note: action.note)
+                                      note: action.note, detail: detail)
     }
 
     /// 16.9 and 16.13: the last 20 lines of `output`, one per line.

@@ -30,7 +30,7 @@ nonisolated enum TaskSample {
     /// A hand check for the person: a spec and a clause.
     static let p2 = task("p2", .person, .handCheck, spec: "b", clause: "2.1", command: "clear/bin/clear handcheck b 2.1")
 
-    // The actions and tasks of 16.12 and 16.13's Examples.
+    // The actions and tasks of 16.19 and 16.13's Examples.
     static let approveArguments = ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"]
     static let approve = EvidenceTaskAction(kind: .approve, arguments: approveArguments, note: nil)
     static let passArguments = ["handcheck", "a#1.1", "--result", "pass", "--note"]
@@ -56,7 +56,7 @@ nonisolated enum TaskSample {
         EvidenceTaskList(writtenAt: writtenAt, tasks: tasks, isOutOfDate: outOfDate)
     }
 
-    /// p1, a1, p2: the order of 16.14's first Example.
+    /// p1, a1, p2: the order of 16.20's first Example.
     static let sampleList = list([p1, a1, p2])
 
     /// A reader giving `list` and the sample index and files.
@@ -69,10 +69,10 @@ nonisolated enum TaskSample {
     /// Subjects a task may hold, white space only ones among them.
     static let subjectPool = ["", " ", "   ", "\t", "\n", " \t\n ", "CV-1 (a), as spec", " CV-2 ", "a"]
 
-    static let kindWords = ["gate1", "gate2", "handcheck", "process", "report", "findings", "backlog"]
+    static let kindWords = ["gate1", "gate2", "handcheck", "process", "report", "observe", "findings", "backlog"]
 
     static func randomTask(_ rng: inout SplitMix64, _ n: Int) -> EvidenceTask {
-        let kinds: [EvidenceTaskKind] = [.gate1, .gate2, .handCheck, .processDelta, .report, .findings, .backlog,
+        let kinds: [EvidenceTaskKind] = [.gate1, .gate2, .handCheck, .processDelta, .report, .observe, .findings, .backlog,
                                          .other("lint" + EvidenceSample.randomWord(&rng))]
         func maybe(_ values: [String]) -> String? { Bool.random(using: &rng) ? values.randomElement(using: &rng) : nil }
         return task("t\(n) " + EvidenceSample.randomWord(&rng), Bool.random(using: &rng) ? .person : .agent,

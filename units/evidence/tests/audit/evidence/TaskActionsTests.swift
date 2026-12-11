@@ -69,7 +69,7 @@ struct TaskActionsTests {
     }
 
     // clear-clause: evidence#6.3
-    @Test("evidence#6.3: a task with no actions, or with an empty actions list, has none, and reads as 6.1 says")
+    @Test("evidence#6.3: a task with no actions, or with an empty actions list, has none, and reads as 6.5 says")
     func noActions() async throws {
         let models = [TaskModel(id: "none", forWord: "agent", kind: "report", what: "w", why: "v", spec: "a", ticket: "CV-1", clause: "2.1", path: "p.md", command: "c d"),
                       TaskModel(id: "empty", forWord: "person", kind: "gate2", what: "w2", why: "v2", spec: "b", command: "clear/bin/clear x", actions: [])]
@@ -77,7 +77,7 @@ struct TaskActionsTests {
         p.writeTodo(Tasks.list(models))
         let list = try await p.list()
         #expect(list.tasks.map(\.actions) == [[], []], "clause 6.3: expected no actions for a task with none and for one with an empty list, got \(list.tasks.map(\.actions))")
-        #expect(list.tasks == models.map(\.expected), "clause 6.3: expected the tasks as 6.1 reads them, got \(list.tasks)")
+        #expect(list.tasks == models.map(\.expected), "clause 6.3: expected the tasks as 6.5 reads them, got \(list.tasks)")
         // The initializer's default, as the contract gives it: a task made without actions has none.
         let made = EvidenceTask(id: "i", waitsOn: .agent, kind: .report, what: "w", why: "v", spec: nil, ticket: nil, clause: nil, path: nil, command: nil)
         #expect(made.actions.isEmpty, "instrument fault: expected the initializer's default of no actions, got \(made.actions)")
