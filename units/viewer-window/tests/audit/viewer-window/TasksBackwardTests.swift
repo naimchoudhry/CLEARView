@@ -69,8 +69,7 @@ func refreshJoinsRunningRefresh() async {
     #expect(!h.model.isRefreshingTasks, "clause 16.9: expected isRefreshingTasks false once the list has been read, got true")
 }
 
-// clear-clause: viewer-window#16.9
-// clear-clause: viewer-window#16.23
+// clear-clause: viewer-window#16.9, viewer-window#16.23
 @Test("viewer-window#16.9: a refresh asked for while another waits for its turn behind an action joins it too, and runs nothing more")
 func refreshJoinsWaitingRefresh() async {
     let clear = FakeClear(allowing: ["/tmp/P"])

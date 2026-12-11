@@ -225,8 +225,7 @@ func performOrderProperty() async {
     }
 }
 
-// clear-clause: viewer-window#16.13
-// clear-clause: viewer-window#16.23
+// clear-clause: viewer-window#16.13, viewer-window#16.23
 @Test("viewer-window#16.13: a refresh asked for while an action runs waits for its turn, and runs after it; isRefreshingTasks is true meanwhile")
 func refreshWaitsForAction() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
