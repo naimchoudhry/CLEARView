@@ -1,0 +1,192 @@
+{
+  "spec": "evidence",
+  "tier": 2,
+  "clear": "0.5",
+  "command": "0.5.0",
+  "run": "20261211T071551Z-244813613660356",
+  "written_at": "2026-12-11T07:15:51Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "d187bb631dadacf3e77d124b7ece64fcb92100d2",
+  "fingerprints": {
+    "spec": "ecd140f556a5",
+    "contract": "cd0c577db131",
+    "evidence": "185826d1b366",
+    "units": "067c1ac4a4b5",
+    "environment": "3844b0a9b055"
+  },
+  "seed": 244813613660356,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.4",
+      "result": "PASS",
+      "tests": 15,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "1.5",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "5.1",
+      "result": "NOT RUN",
+      "tests": 12,
+      "lines": 2,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "6.2",
+      "result": "PASS",
+      "tests": 22,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "6.3",
+      "result": "PASS",
+      "tests": 13,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "6.4",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "6.5",
+      "result": "PASS",
+      "tests": 37,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "7.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "7.2",
+      "result": "PASS",
+      "tests": 27,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "7.3",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "8.1",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 5,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "CV-11.md",
+    "CV-12.md",
+    "CV-13.md",
+    "CV-14.md",
+    "CV-16.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d71",
+  "release": "blocked until the auditor observes 5.1 on the built product, or they pass where their needs are met"
+}
