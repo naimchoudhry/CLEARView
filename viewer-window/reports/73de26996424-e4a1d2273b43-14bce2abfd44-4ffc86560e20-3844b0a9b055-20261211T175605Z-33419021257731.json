@@ -1,0 +1,1375 @@
+{
+  "spec": "viewer-window",
+  "tier": 2,
+  "clear": "0.5",
+  "command": "0.5.0",
+  "run": "20261211T175605Z-33419021257731",
+  "written_at": "2026-12-11T17:56:07Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "1a6b02120f25933413f8ec8cc2d088db8eaffb8b",
+  "fingerprints": {
+    "spec": "73de26996424",
+    "contract": "e4a1d2273b43",
+    "evidence": "14bce2abfd44",
+    "units": "4ffc86560e20",
+    "environment": "3844b0a9b055"
+  },
+  "seed": 33419021257731,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "2.1",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 2,
+      "notes": "needs app; waits for a person: drawn from the auditor's observations for a person to check",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "3.4",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 5,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "3.5",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.6",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "3.7",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 6,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "5.1",
+      "result": "NOT RUN",
+      "tests": 1,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "5.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "5.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "5.6",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "5.8",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 8,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "5.9",
+      "result": "NOT RUN",
+      "tests": 8,
+      "lines": 5,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "5.10",
+      "result": "NOT RUN",
+      "tests": 9,
+      "lines": 9,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "5.11",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "5.12",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "5.13",
+      "result": "NOT RUN",
+      "tests": 9,
+      "lines": 8,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "5.14",
+      "result": "NOT RUN",
+      "tests": 5,
+      "lines": 6,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "6.1",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "6.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "7.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "7.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "7.4",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "7.7",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "8.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 5,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "8.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "8.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "8.5",
+      "result": "NOT RUN",
+      "tests": 8,
+      "lines": 7,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "8.6",
+      "result": "NOT RUN",
+      "tests": 8,
+      "lines": 6,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "8.7",
+      "result": "NOT RUN",
+      "tests": 9,
+      "lines": 6,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "8.8",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 6,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "9.1",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 3,
+      "notes": "needs app; waits for a person: drawn from the auditor's observations for a person to check",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "9.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "9.3",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "9.4",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "9.5",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "9.6",
+      "result": "PASS",
+      "tests": 11,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "9.7",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "9.8",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 5,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "9.9",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "9.10",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 6,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "10.2",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "10.3",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "10.4",
+      "result": "NOT RUN",
+      "tests": 10,
+      "lines": 8,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "10.5",
+      "result": "NOT RUN",
+      "tests": 9,
+      "lines": 5,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "10.6",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "10.7",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "10.8",
+      "result": "PASS",
+      "tests": 16,
+      "lines": 5,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "10.9",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "10.10",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "10.11",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "10.12",
+      "result": "PASS",
+      "tests": 11,
+      "lines": 9,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "10.13",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 5,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "10.14",
+      "result": "PASS",
+      "tests": 14,
+      "lines": 11,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "10.15",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "11.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "12.2",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 2,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "12.3",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "12.4",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "12.5",
+      "result": "NOT RUN",
+      "tests": 8,
+      "lines": 5,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "12.6",
+      "result": "PASS",
+      "tests": 11,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "12.7",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "12.8",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "12.9",
+      "result": "NOT RUN",
+      "tests": 1,
+      "lines": 2,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "12.10",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "12.12",
+      "result": "NOT RUN",
+      "tests": 10,
+      "lines": 6,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "12.13",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 5,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-10, carried from 1.4.2 (10) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "12.14",
+      "result": "NOT RUN",
+      "tests": 1,
+      "lines": 2,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "13.1",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "13.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "13.3",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "13.4",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "13.5",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "13.6",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "13.7",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "13.8",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "13.9",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "13.10",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "14.1",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 7,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "14.2",
+      "result": "NOT RUN",
+      "tests": 9,
+      "lines": 8,
+      "notes": "needs app; waits for a person: drawn from the auditor's observations for a person to check",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "14.4",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "14.5",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "14.6",
+      "result": "PASS",
+      "tests": 49,
+      "lines": 16,
+      "notes": ""
+    },
+    {
+      "id": "15.1",
+      "result": "NOT RUN",
+      "tests": 7,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.2",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.3",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.4",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.5",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.6",
+      "result": "NOT RUN",
+      "tests": 12,
+      "lines": 5,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.7",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "15.8",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "15.9",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 6,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "15.10",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "15.11",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "15.12",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.13",
+      "result": "NOT RUN",
+      "tests": 6,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.15",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.16",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 6,
+      "notes": "observed by the auditor in 1.5 (11) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/viewer-window/observed/1.5-11.md"
+      }
+    },
+    {
+      "id": "15.17",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "15.18",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "15.19",
+      "result": "NOT RUN",
+      "tests": 6,
+      "lines": 5,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "15.20",
+      "result": "NOT RUN",
+      "tests": 12,
+      "lines": 4,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.4",
+      "result": "NOT RUN",
+      "tests": 8,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.5",
+      "result": "NOT RUN",
+      "tests": 12,
+      "lines": 6,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.7",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.8",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.9",
+      "result": "NOT RUN",
+      "tests": 9,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.10",
+      "result": "NOT RUN",
+      "tests": 8,
+      "lines": 5,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.11",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.13",
+      "result": "NOT RUN",
+      "tests": 18,
+      "lines": 7,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.15",
+      "result": "NOT RUN",
+      "tests": 6,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.16",
+      "result": "NOT RUN",
+      "tests": 34,
+      "lines": 9,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.17",
+      "result": "NOT RUN",
+      "tests": 33,
+      "lines": 8,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.18",
+      "result": "NOT RUN",
+      "tests": 7,
+      "lines": 4,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.19",
+      "result": "NOT RUN",
+      "tests": 18,
+      "lines": 9,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.20",
+      "result": "NOT RUN",
+      "tests": 13,
+      "lines": 4,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.21",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 3,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.22",
+      "result": "NOT RUN",
+      "tests": 1,
+      "lines": 3,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "16.23",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 3,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "CV-1.md",
+    "CV-10.md",
+    "CV-11.md",
+    "CV-12.md",
+    "CV-13.md",
+    "CV-14.md",
+    "CV-15.md",
+    "CV-16.md",
+    "CV-2.md",
+    "CV-3.md",
+    "CV-5-2.md",
+    "CV-5-3.md",
+    "CV-5-4.md",
+    "CV-5.md",
+    "CV-6.md",
+    "CV-7.md",
+    "CV-8.md",
+    "CV-9.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d747",
+  "release": "blocked until a person checks 2.1, 9.1, 12.14, 14.2, 15.19, 15.20, 16.17, 16.18, 16.19, 16.20, 16.21, 16.22 and the auditor observes 5.1, 5.9, 5.10, 5.13, 5.14, 8.5, 8.6, 8.7, 10.4, 10.5, 12.2, 12.3, 12.5, 12.9, 12.10, 12.12, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.12, 15.13, 15.15, 16.4, 16.5, 16.7, 16.8, 16.9, 16.10, 16.11, 16.13, 16.15, 16.16 on the built product, or they pass where their needs are met"
+}
