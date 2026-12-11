@@ -226,6 +226,7 @@ func performOrderProperty() async {
 }
 
 // clear-clause: viewer-window#16.13
+// clear-clause: viewer-window#16.23
 @Test("viewer-window#16.13: a refresh asked for while an action runs waits for its turn, and runs after it; isRefreshingTasks is true meanwhile")
 func refreshWaitsForAction() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
@@ -241,7 +242,7 @@ func refreshWaitsForAction() async {
     clear.releaseAll()
     #expect(await finishes(first, clause: "16.13", "the action"), "clause 16.13: the action's perform never finished")
     #expect(await finishes(refresh, clause: "16.13", "the refresh"), "clause 16.13: the refresh never finished")
-    #expect(clear.arguments.first == TaskSample.approveArguments && clear.arguments.dropFirst().allSatisfy { $0 == todo } && clear.arguments.count >= 2, "clause 16.13: expected the action, then [todo] run(s), got \(clear.arguments)")
+    #expect(clear.arguments == [TaskSample.approveArguments, todo, todo], "clause 16.13, 16.23: expected the action, its own refresh, then a refresh of its own for the click asked for meanwhile, got \(clear.arguments)")
     #expect(clear.maxActive == 1, "clause 16.13: expected one clear at a time, got \(clear.maxActive) at once")
     #expect(!h.model.isRefreshingTasks, "clause 16.13: expected isRefreshingTasks false at the end, got true")
 }

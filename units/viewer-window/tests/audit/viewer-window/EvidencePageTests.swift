@@ -56,7 +56,13 @@ func evPageProperty() {
         #expect(document.relativePath == file.path, "clause 15.8: \(note): expected the document at \(file.path), got \(document.relativePath)")
         // Heading, path, then (when it uses files) the Uses line, then the fenced text.
         let name = file.path.split(separator: "/").last!
-        #expect(Array(actual.prefix(4)) == ["# \(name)", "", "`\(file.path)`", ""], "clause 15.8: \(note): expected the heading, a blank line, the path in backticks and a blank line first, got \(Array(actual.prefix(4)))")
+        // 15.8 says "the file's name as a heading" and doesn't say how the page writes a name's Markdown-special characters
+        // (14.2 does, for a folder's page): the heading is read as Markdown reads it, a backslash before a punctuation mark
+        // dropped, and must show the name. The path's line is a code span, which escapes nothing.
+        let head = Array(actual.prefix(4))
+        #expect(head.count == 4 && head[0].hasPrefix("# ") && EvidenceFileDocumentOracle.shownText(String(head[0].dropFirst(2))) == String(name),
+                "clause 15.8: \(note): expected a heading showing the name \(name), got \(head.first ?? "nothing")")
+        #expect(Array(head.dropFirst()) == ["", "`\(file.path)`", ""], "clause 15.8: \(note): expected, after the heading, a blank line, the path in backticks and a blank line, got \(Array(head.dropFirst()))")
         let fenceLength = max(3, EvidenceFileDocumentOracle.longestBacktickRun(text) + 1)
         let fence = String(repeating: "`", count: fenceLength)
         let tail = Array(actual.dropFirst(4))

@@ -70,6 +70,7 @@ func refreshJoinsRunningRefresh() async {
 }
 
 // clear-clause: viewer-window#16.9
+// clear-clause: viewer-window#16.23
 @Test("viewer-window#16.9: a refresh asked for while another waits for its turn behind an action joins it too, and runs nothing more")
 func refreshJoinsWaitingRefresh() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
@@ -86,10 +87,9 @@ func refreshJoinsWaitingRefresh() async {
     #expect(await finishes(first, clause: "16.9", "the first refresh"), "clause 16.9: the first refresh never finished")
     #expect(await finishes(second, clause: "16.9", "the second refresh"), "clause 16.9: the second refresh never finished")
     await quiet()
-    // The action is followed by its own refresh, which the two joined (16.13): todo runs once in all, or twice at most if the
-    // one the action asks for isn't the one that the clicks joined.
-    let todos = clear.arguments.filter { $0 == todo }.count
-    #expect(clear.arguments.first == TaskSample.approveArguments && todos >= 1 && todos <= 2, "clause 16.9: expected the action, then at most two runs of todo for the two clicks and the action's own refresh (never one per click), got \(clear.arguments)")
+    // The action's refresh is part of its turn and joins no other (16.23); the two clicks joined each other, and run in a turn
+    // of their own after the action's: the action, [todo] for the action, [todo] for the two clicks.
+    #expect(clear.arguments == [TaskSample.approveArguments, todo, todo], "clause 16.9, 16.23: expected the action, its own refresh, then one refresh for the two clicks, got \(clear.arguments)")
     #expect(clear.maxActive == 1, "clause 16.9: expected one clear at a time, got \(clear.maxActive) at once")
 }
 

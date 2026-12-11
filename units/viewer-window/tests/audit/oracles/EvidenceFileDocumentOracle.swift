@@ -21,6 +21,20 @@ nonisolated enum EvidenceFileDocumentOracle {
         return lines
     }
 
+    /// The text a Markdown line shows, for a line of plain text: each backslash before an ASCII punctuation mark is dropped
+    /// (CommonMark's backslash escapes); any other backslash stays.
+    static func shownText(_ line: String) -> String {
+        let chars = Array(line)
+        var out = ""
+        var i = 0
+        while i < chars.count {
+            if chars[i] == "\\", i + 1 < chars.count, chars[i + 1].isASCII, chars[i + 1].isPunctuation || chars[i + 1].isSymbol {
+                out.append(chars[i + 1]); i += 2
+            } else { out.append(chars[i]); i += 1 }
+        }
+        return out
+    }
+
     /// `[AOracle.swift](../oracles/AOracle.swift)`: named by the file's name, led to by the path from the page's own
     /// folder, with a space written %20.
     static func link(to target: String, from page: String) -> String {
