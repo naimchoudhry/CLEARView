@@ -1,0 +1,17 @@
+{
+  "spec": "viewer-window",
+  "clause": "15.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-12T03:20:10Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-dcbfa25203d8",
+  "build": "1.5 (11)",
+  "files": [
+    "units/viewer-window/src/ViewerEvidenceList.swift",
+    "units/viewer-window/src/ViewerEvidencePage.swift",
+    "units/viewer-window/src/ViewerWindowUnit.swift"
+  ],
+  "head": "0b4256a6ca4af877b6c34e645507f3cfd0c43139",
+  "sample": "0b4256a6ca4af877b6c34e645507f3cfd0c43139"
+}
