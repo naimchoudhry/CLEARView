@@ -1,0 +1,14 @@
+{
+  "spec": "help",
+  "clause": "2.7",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-12T03:56:10Z",
+  "note": "what you saw",
+  "key": "clause-27cd5a2caacf",
+  "build": "1.5 (11)",
+  "files": [
+    "units/help/src/GuideContent.swift"
+  ],
+  "head": "0b4256a6ca4af877b6c34e645507f3cfd0c43139"
+}
