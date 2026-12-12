@@ -10,4 +10,9 @@ approved:
     roles: [auditor]
     qualified: { caught: "not yet measured", on: null }
     data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
+  - tool: "Claude Code (desktop app), separate session"   # the same auditor, started as a session of its own: PROC-21
+    models: ["claude-sonnet-5-5"]
+    roles: [auditor]
+    qualified: { caught: "not yet measured", on: null }
+    data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
 # Limitation: builder and auditor are the same vendor, different models. CLEAR prefers another vendor.
