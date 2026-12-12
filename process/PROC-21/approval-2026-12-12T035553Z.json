@@ -1,0 +1,13 @@
+{
+  "ticket": "PROC-21",
+  "delta": "clear/deltas/PROC-21-auditor-session-label.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-12T03:55:53Z",
+  "delta_blob": "bd2b83a23cc23b0e304e12740bfb0b7db3833a16",
+  "files": {
+    "clear/models.yaml": "4870f22fc8975a473d4e0bb322d2522e93de1636"
+  },
+  "fingerprint": "5abfd0803200",
+  "head": "0b4256a6ca4af877b6c34e645507f3cfd0c43139"
+}
