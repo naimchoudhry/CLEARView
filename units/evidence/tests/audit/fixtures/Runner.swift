@@ -2,17 +2,24 @@ import Foundation
 import EvidenceContract
 import Evidence
 
-/// A user defaults suite of its own, removed when the value goes away (never `UserDefaults.standard`).
+/// A user defaults suite of its own, in a temporary folder of its own (never `~/Library/Preferences`, never
+/// `UserDefaults.standard`), removed when the value goes away.
 final class TestDefaults {
-    let name = "clear-audit-runner-\(UUID().uuidString)"
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("clear-audit-defaults-\(UUID().uuidString)", isDirectory: true)
+    let name: String
     let defaults: UserDefaults
 
     init() {
+        try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        name = dir.appendingPathComponent("suite").path
         defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
     }
 
-    deinit { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
+    deinit {
+        UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
 
     func runner() -> any EvidenceClearRunning { EvidenceUnit.makeClearRunner(defaults: defaults) }
 }
