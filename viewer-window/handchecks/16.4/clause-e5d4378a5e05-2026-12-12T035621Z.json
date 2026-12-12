@@ -1,0 +1,15 @@
+{
+  "spec": "viewer-window",
+  "clause": "16.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-12T03:56:21Z",
+  "note": "what you saw",
+  "key": "clause-e5d4378a5e05",
+  "build": "1.5 (11)",
+  "files": [
+    "units/viewer-window/src/ViewerTasksList.swift",
+    "units/viewer-window/src/ViewerWindowUnit.swift"
+  ],
+  "head": "0b4256a6ca4af877b6c34e645507f3cfd0c43139"
+}
