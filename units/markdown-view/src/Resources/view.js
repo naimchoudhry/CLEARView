@@ -191,6 +191,9 @@
     let pattern = search.usesRegularExpression ? search.query : search.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     // The query has to be valid on its own: the mode's brackets could otherwise close a stray one, as in ")(".
     new RegExp(pattern, flags);
+    // A group of its own: WebKit cuts a bare pattern of the form .*X.* short at a line break, even where X matches the
+    // "\n" (as [^ ] does), which a group stops; in JavaScript the group changes nothing.
+    pattern = `(?:${pattern})`;
     if (search.mode === 'startsWith' || search.mode === 'wholeWord') pattern = `(?<!${WORD_CHAR})(?:${pattern})`;
     if (search.mode === 'endsWith' || search.mode === 'wholeWord') pattern = `(?:${pattern})(?!${WORD_CHAR})`;
     return new RegExp(pattern, flags);
