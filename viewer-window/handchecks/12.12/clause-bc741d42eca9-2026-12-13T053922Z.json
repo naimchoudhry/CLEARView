@@ -1,0 +1,17 @@
+{
+  "spec": "viewer-window",
+  "clause": "12.12",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-13T05:39:22Z",
+  "note": "Checked the selected state with VoiceOver",
+  "key": "clause-bc741d42eca9",
+  "build": "1.5.1 (12)",
+  "files": [
+    "units/viewer-window/src/ViewerModel+Opening.swift",
+    "units/viewer-window/src/ViewerModel+Sidebar.swift",
+    "units/viewer-window/src/ViewerModel.swift",
+    "units/viewer-window/src/ViewerSidebar.swift"
+  ],
+  "head": "c15509e263a6ffb7867fd6d5e2efc20c6fb387ab"
+}
