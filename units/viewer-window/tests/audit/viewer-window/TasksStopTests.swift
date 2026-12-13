@@ -31,6 +31,14 @@ private func waitStopped(_ clear: FakeClear, _ indexes: [Int], clause: String) a
     _ = await waitUntil(clause: clause, "runs \(indexes) ended stopped; stopped runs \(clear.stoppedRuns)") { clear.stoppedRuns == indexes }
 }
 
+/// Waits until no refresh runs or waits. A click before then would join the running refresh (16.9), and becoming key
+/// would refresh nothing (16.16). A refresh lasts until the list has been read (16.9); no clause says its alert shows
+/// only then, or that a stopped one has ended by any given time, so neither an alert nor a sleep stands for this.
+@MainActor
+private func waitRefreshEnded(_ h: FullHarness, clause: String) async {
+    _ = await waitUntil(clause: clause, "no refresh runs or waits; isRefreshingTasks is \(h.model.isRefreshingTasks)") { !h.model.isRefreshingTasks }
+}
+
 // clear-clause: viewer-window#16.16
 @Test("viewer-window#16.16: example: a question 16.10 asked while the reader said there was a repository is withdrawn once the reader says there is none and the window becomes key, and Allow then runs nothing")
 func repositoryGoneWithdrawsQuestion() async {
@@ -88,6 +96,7 @@ func stoppedRefreshStartsNoStop() async {
     await waitRuns(clear, 1, clause: "16.16")
     h.model.setClearAllowed(false)
     await waitStopped(clear, [0], clause: "16.16")
+    await waitRefreshEnded(h, clause: "16.16")
     await quiet()
     #expect(h.model.alert == nil, "clause 16.16: instrument fault: expected the stopped refresh to show no alert, got \(describe(h.model.alert as Any))")
     h.model.setClearAllowed(true)
@@ -109,12 +118,14 @@ func stoppedRefreshLiftsNoStop() async {
     await waitRuns(clear, 1, clause: "16.16")
     _ = await waitUntil(clause: "16.16", "the alert shows; it is \(describe(h.model.alert as Any))") { h.model.alert?.title == refreshFailedTitle }
     #expect(h.model.alert?.title == refreshFailedTitle, "clause 16.16: instrument fault: expected the alert, got \(describe(h.model.alert as Any))")
+    await waitRefreshEnded(h, clause: "16.16")
     h.model.alert = nil
     clear.hold("todo")
     h.model.refreshTasks()
     await waitRuns(clear, 2, clause: "16.16")
     h.model.setClearAllowed(false)
     await waitStopped(clear, [1], clause: "16.16")
+    await waitRefreshEnded(h, clause: "16.16")
     await quiet()
     h.model.setClearAllowed(true)
     clear.releaseAll()

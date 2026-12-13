@@ -20,11 +20,12 @@ private func upToDate(_ tasks: [EvidenceTask] = TaskSample.sampleList.tasks) -> 
     TaskSample.list(tasks, outOfDate: false)
 }
 
-/// Waits for `count` runs to have ended and the list to have been read `reads` times.
+/// Waits for `count` runs to have ended, the list to have been read `reads` times, and no refresh to run or wait. A
+/// reading is counted as it begins, and the refresh lasts until it has ended (16.9).
 @MainActor
 private func settle(_ h: FullHarness, runs: Int, reads: Int, clause: String) async {
     _ = await waitUntil(clause: clause, "\(runs) run(s) ended and \(reads) reading(s) of the list; \(h.clear.finishedCount) run(s) ended (\(h.clear.arguments)), \(h.evidence.taskReadings) reading(s)") {
-        h.clear.finishedCount >= runs && h.evidence.taskReadings >= reads
+        h.clear.finishedCount >= runs && h.evidence.taskReadings >= reads && !h.model.isRefreshingTasks
     }
 }
 
