@@ -1,0 +1,15 @@
+{
+  "spec": "help",
+  "clause": "1.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-13T04:43:06Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-ff3916321507",
+  "build": "1.5.1 (12)",
+  "files": [
+    "app/CLEARViewApp.swift",
+    "units/help/src/HelpUnit.swift"
+  ],
+  "head": "8c41f6d020fd4125d71847671330c37efadc4875"
+}
