@@ -1551,6 +1551,17 @@ evidence file (evidence#4.1) is shown as (15.8).
     (2026-12-10) about a heading with spaces after it, which `clear/bin/clear` takes as an observation, as a
     CommonMark heading drops them, and about a file that can't be read.
 
+- [15.21] THE Evidence list SHALL mark its selected row, a spec, a clause or a test, by a light tint of the accent
+  colour behind the row while the list has keyboard focus in the active window, and by a grey one otherwise, the
+  row's text, symbols and labels keeping their colours (15.2 to 15.5, 15.19), as the Tasks list marks its selected
+  task (16.7).
+  - Must not: draw the selected row in the accent colour with its text in white.
+  - Example: in the running app, clicking a clause whose result is PASS and that was checked by hand marks its row
+    with a light tint of the accent colour, its ID and statement in the primary colour, PASS in green and "By hand"
+    in grey; clicking in the page then turns the tint grey. (Checked by hand in the running app.)
+  - Decided: 2026-12-13 (delta CV-17). The owner found (2026-12-13) the list's own selection, the accent colour, hard
+    to read with PASS in green and "By hand" in grey on it, and chose the Tasks list's light tint.
+
 ### Requirement 16: Tasks
 
 The Tasks section (12.12) shows what remains to be done in a CLEAR project, as `clear/bin/clear todo` last wrote it
