@@ -1,0 +1,16 @@
+{
+  "spec": "viewer-window",
+  "clause": "7.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-13T05:40:00Z",
+  "note": "Sizes, colours, icon and message symbols checked; could not produce No File Selected",
+  "key": "clause-3c4357840dbd",
+  "build": "1.5.1 (12)",
+  "files": [
+    "app/CLEARViewApp.swift",
+    "units/viewer-window/src/ViewerMessages.swift",
+    "units/viewer-window/src/ViewerWindowView.swift"
+  ],
+  "head": "c15509e263a6ffb7867fd6d5e2efc20c6fb387ab"
+}
