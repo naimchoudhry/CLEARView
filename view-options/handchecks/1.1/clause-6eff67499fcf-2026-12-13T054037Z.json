@@ -1,0 +1,15 @@
+{
+  "spec": "view-options",
+  "clause": "1.1",
+  "result": "fail",
+  "by": "Naim Choudhry",
+  "at": "2026-12-13T05:40:37Z",
+  "note": "Recorded as passed by mistake: not checked",
+  "key": "clause-6eff67499fcf",
+  "build": "1.5.1 (12)",
+  "files": [
+    "app/AppServices.swift",
+    "units/view-options/src/ViewZoom.swift"
+  ],
+  "head": "c15509e263a6ffb7867fd6d5e2efc20c6fb387ab"
+}
