@@ -5,29 +5,41 @@ import Help
 
 // help#1: the Help menu.
 
-// clear-clause: help#1.1
-@Test("help#1.1: the five menu titles in order, only the guide has a key equivalent")
+// clear-clause: help#1.4
+@Test("help#1.4: the six menu titles in order, only the guide has a key equivalent")
 func menuTitlesAndKeyEquivalent() {
     let titles = HelpMenuItem.allCases.map(\.title)
-    let expected = ["CLEARView Guide", "Markdown Syntax Reference", "Keyboard Shortcuts", "What is CLEAR?", "Version History"]
-    #expect(titles == expected, "clause 1.1: expected \(expected), got \(titles)")
+    let expected = ["CLEARView Guide", "Markdown Syntax Reference", "Keyboard Shortcuts", "What is CLEAR?", "CLEAR Command Help", "Version History"]
+    #expect(titles == expected, "clause 1.4: expected \(expected), got \(titles)")
     let withKeys = HelpMenuItem.allCases.filter { $0.keyEquivalent != nil }
-    #expect(withKeys == [.guide], "clause 1.1: expected only .guide to have a key equivalent, got \(withKeys)")
-    #expect(HelpMenuItem.guide.keyEquivalent == "?", "clause 1.1: expected \"?\", got \(String(describing: HelpMenuItem.guide.keyEquivalent))")
+    #expect(withKeys == [.guide], "clause 1.4: expected only .guide to have a key equivalent, got \(withKeys)")
+    #expect(HelpMenuItem.guide.keyEquivalent == "?", "clause 1.4: expected \"?\", got \(String(describing: HelpMenuItem.guide.keyEquivalent))")
 }
 
-// clear-clause: help#1.1
-@Test("help#1.1: the standard CLEARView Help item is not kept")
+// clear-clause: help#1.4
+@Test("help#1.4: the standard CLEARView Help item is not kept")
 func menuHasNoStandardHelpItem() {
     let titles = HelpMenuItem.allCases.map(\.title)
-    #expect(!titles.contains("CLEARView Help"), "clause 1.1: expected no \"CLEARView Help\" item, got \(titles)")
-    #expect(HelpMenuItem.allCases.count == 5, "clause 1.1: expected 5 items, got \(HelpMenuItem.allCases.count)")
+    #expect(!titles.contains("CLEARView Help"), "clause 1.4: expected no \"CLEARView Help\" item, got \(titles)")
+    #expect(HelpMenuItem.allCases.count == 6, "clause 1.4: expected 6 items, got \(HelpMenuItem.allCases.count)")
 }
 
-// clear-clause: help#1.1
+// clear-clause: help#1.4
+@Test("help#1.4: CLEAR Command Help opens no guide section and the window clear-command; Version History the window version-history; the guide items no window")
+func menuWindowIDs() {
+    func text(_ value: String?) -> String { value.map { "\"\($0)\"" } ?? "nil" }
+    #expect(HelpMenuItem.clearCommand.sectionID == nil, "clause 1.4: expected .clearCommand.sectionID nil, got \(text(HelpMenuItem.clearCommand.sectionID))")
+    #expect(HelpMenuItem.clearCommand.windowID == "clear-command", "clause 1.4: expected .clearCommand.windowID \"clear-command\", got \(text(HelpMenuItem.clearCommand.windowID))")
+    #expect(HelpMenuItem.versionHistory.windowID == "version-history", "clause 1.4: expected .versionHistory.windowID \"version-history\", got \(text(HelpMenuItem.versionHistory.windowID))")
+    for item in [HelpMenuItem.guide, .syntaxReference, .keyboardShortcuts, .whatIsCLEAR] {
+        #expect(item.windowID == nil, "clause 1.4: expected \(item).windowID nil, got \(text(item.windowID))")
+    }
+}
+
+// clear-clause: help#1.4
 // clear-needs: app
-@Test("help#1.1: in the running app the Help menu shows these items with a divider between Keyboard Shortcuts and What is CLEAR?, ⌘? opens the guide",
-      .disabled("NOT RUN: needs app: open the Help menu: CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, What is CLEAR?, Version History, with the one divider between Keyboard Shortcuts and What is CLEAR? (none above CLEARView Guide, none between What is CLEAR? and Version History), and no CLEARView Help item; press ⌘? and the guide opens"))
+@Test("help#1.4: in the running app, with a CLEAR project in the window in front, the Help menu shows the six items and ⌘? opens the guide",
+      .disabled("NOT RUN: needs app: open a folder holding clear/rules.md (such as the CLEARView repository) and open the Help menu: CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, What is CLEAR?, CLEAR Command Help, Version History, with the one divider between Keyboard Shortcuts and What is CLEAR? (none above CLEARView Guide, none between What is CLEAR? and CLEAR Command Help, or CLEAR Command Help and Version History), and no CLEARView Help item; press ⌘? and the guide opens"))
 func menuInRunningApp() {}
 
 // clear-clause: help#1.2
