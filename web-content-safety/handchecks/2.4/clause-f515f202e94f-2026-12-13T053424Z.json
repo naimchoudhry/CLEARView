@@ -1,0 +1,15 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-13T05:34:24Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-f515f202e94f",
+  "build": "1.5.1 (12)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift"
+  ],
+  "head": "c15509e263a6ffb7867fd6d5e2efc20c6fb387ab",
+  "sample": "c15509e263a6ffb7867fd6d5e2efc20c6fb387ab"
+}
