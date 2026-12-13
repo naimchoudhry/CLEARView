@@ -1,0 +1,14 @@
+{
+  "spec": "help",
+  "clause": "2.7",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-13T05:38:48Z",
+  "note": "Clicked both links in the running app",
+  "key": "clause-4a978bca683b",
+  "build": "1.5.1 (12)",
+  "files": [
+    "units/help/src/GuideContent.swift"
+  ],
+  "head": "c15509e263a6ffb7867fd6d5e2efc20c6fb387ab"
+}
