@@ -1,0 +1,100 @@
+{
+  "spec": "web-content-safety",
+  "tier": 2,
+  "clear": "0.5",
+  "command": "0.5.0",
+  "run": "20261213T043910Z-130837788781854",
+  "written_at": "2026-12-13T04:39:10Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "8c41f6d020fd4125d71847671330c37efadc4875",
+  "fingerprints": {
+    "spec": "dc0064d05b14",
+    "contract": "212503e10d65",
+    "evidence": "4f902391583a",
+    "units": "2ecde48d9dc9",
+    "environment": "3844b0a9b055"
+  },
+  "seed": 130837788781854,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 8,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "NOT RUN",
+      "tests": 5,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "2.2",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "NOT RUN",
+      "tests": 1,
+      "lines": 2,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    }
+  ],
+  "findings": [
+    "CV-1.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d73",
+  "release": "blocked until the auditor observes 2.1, 2.2, 2.4 on the built product, or they pass where their needs are met"
+}
