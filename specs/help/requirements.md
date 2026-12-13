@@ -266,10 +266,13 @@ page).
     project's own subcommands" naming `x-own`; "## Not in this project's command" naming the 17 others.
   - Example: `.lists(project: "P", subcommands: ["status"])` and `.noProject` hold no "## The project's own
     subcommands"; `.noProject` holds no "## Not in this project's command".
+  - Example: `.lists(project: "P", subcommands: [])` → no "### " heading and no group's heading or table, and "## Not
+    in this project's command" naming all 19.
   - Example: `.checking(project: "P")` → the block quote holds "Asking **P**'s command what it offers";
     `.unreadable(project: "P", reason: "No command.")` → it holds "No command.".
   - Example: every "### " section ends with "[↑ Back to top](#the-clear-command)".
   - Decided: 2026-12-13. Settled on the trial build (the owner: "Looks right", 2026-12-13): a summary table at the
     top linking to each command's details, its impact and its options, as the owner asked (2026-12-13). The
-    subcommands are CLEAR 0.5's (`clear capabilities` lists a command's own); what each says is content, not fixed
-    here.
+    subcommands are CLEAR 0.5's (`clear capabilities` lists a command's own); what each says, and the block quote's
+    words, are content, not fixed here. A command that lists an empty array lists no subcommand (16.17), so the page
+    shows none: the evidence auditor asked (2026-12-13).

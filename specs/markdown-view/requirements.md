@@ -286,10 +286,13 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     `https://example.com/docs` once, and `onOpenLocalFile` nothing.
   - Example: in `docs/guide.md`, clicking `[r](../clear/rules.md)` → `onOpenLocalFile` receives `clear/rules.md`
     once, and the opener nothing.
-  - Example: "[u](#usage)", 200 paragraphs, then "## Usage", in a 600-point-high view: clicking the link → the
-    page scrolls until the `h2`'s top is at the top of the view, and neither the opener nor `onOpenLocalFile`
-    receives anything.
-  - Example: "[c](#caf%C3%A9)", 200 paragraphs, then "## Café": clicking the link → the page scrolls to the `h2`.
+  - Example: "[u](#usage)", 200 paragraphs, "## Usage", then 200 more paragraphs, in a 600-point-high view:
+    clicking the link → the page scrolls until the `h2`'s top is at the top of the view, and neither the opener nor
+    `onOpenLocalFile` receives anything.
+  - Example: "[e](#end)", 200 paragraphs, then "## End", the last thing in the document: clicking the link → the page
+    scrolls as far as it reaches, to its end.
+  - Example: "[c](#caf%C3%A9)", 200 paragraphs, "## Café", then 200 more paragraphs: clicking the link → the page
+    scrolls until the `h2`'s top is at the top of the view.
   - Example: clicking `[i](#intro)` in a document with no element `intro`, or `[d](#document)` → the page doesn't
     scroll, and neither receives anything.
   - Example: with no opener in the configuration, an `.external` address opens with the system (`NSWorkspace`).
@@ -297,8 +300,8 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     GitHub, so that a table of contents works; the owner chose them (2026-12-13) for the CLEAR Command page's table
     (help#5.3).
 
-- [4.4] THE Markdown_View SHALL give each heading (`h1` to `h6`) of a shown document that has no id one, as GitHub
-  does: its text, trimmed of white space at either end, in lower case, less every character that isn't a letter, a
+- [4.4] WHEN it shows a document, THE Markdown_View SHALL give each of its headings (`h1` to `h6`) that has no id
+  one, before the document shows (by the time `show` returns), as GitHub does: its text, trimmed of white space at either end, in lower case, less every character that isn't a letter, a
   digit, white space, "-" or "_", with each white space character made "-"; WHEN an earlier heading in the same
   document got the same one, "-1" is added to it, then "-2" for the next, and so on.
   - Must not: change a heading's text, or an id the document gave it.
@@ -307,7 +310,9 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     "151--december-2026".
   - Example: "## Options", "## Options", "## Options" → "options", "options-1", "options-2".
   - Example: `<h2 id="x">Y</h2>` → its `id` stays "x".
-  - Decided: 2026-12-13. GitHub's ids, so that links written for a document on GitHub work here too (4.3).
+  - Decided: 2026-12-13. GitHub's ids, so that links written for a document on GitHub work here too (4.3). The
+    evidence auditor asked (2026-12-13) about an id the document's own HTML gives that an id 4.4 makes repeats:
+    as on GitHub, 4.4 counts only the ids it makes, and the first element with an id is the one a link reaches.
 
 ### Requirement 5: Reading only
 

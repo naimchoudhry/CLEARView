@@ -1836,9 +1836,9 @@ runner under the test's control.
   "This project's clear/bin/clear doesn't say what it can do, so CLEARView runs it as before.", with the help tag
   "clear/bin/clear capabilities didn't succeed, as in a command from before CLEAR 0.5", or why what it printed can't
   be read.
-  - Must not: run `capabilities` but just before a refresh's or an action's run, or in a folder that isn't allowed
-    (16.10) or holds no git repository (16.16); run arguments that no listed subcommand covers; read the command's
-    help text or version numbers.
+  - Must not: run `capabilities` but just before a refresh's or an action's run, or for the CLEAR Command window's
+    check (17.1), or in a folder that isn't allowed (16.10) or holds no git repository (16.16); run arguments that no
+    listed subcommand covers; read the command's help text or version numbers.
   - Example: `clearCovers("todo", ["todo"])` → true; `clearCovers("worktree auditor", ["worktree", "auditor", "a"])`
     → true; `clearCovers("worktree auditor", ["worktree", "builder"])`, `clearCovers("todo", ["todos"])`,
     `clearCovers("todo", [])` and `clearCovers("", ["todo"])` → false.
@@ -1875,7 +1875,9 @@ runner under the test's control.
     records. It asks before each run, so that a branch checked out since, with another command, is asked again. The
     evidence auditor asked (2026-12-10) what a `capabilities` run that doesn't run, is stopped, or lists an empty
     array does: one that doesn't run leaves the alert of 16.9 or 16.13 to say why, as before CLEAR 0.5; one that's
-    stopped stops the whole run; and an empty array lists no subcommand that covers anything.
+    stopped stops the whole run; and an empty array lists no subcommand that covers anything. Clarified 2026-12-13
+    (delta CV-18): the CLEAR Command window's check (17.1) runs `capabilities` too, and what it lists is what the
+    command listed last, for the note under the line as for a refresh's.
 
 - [16.18] THE Tasks list SHALL show each task as a row holding its kind's symbol, its title, under it its `why` in
   the secondary colour, and, when it has a command, the command on one line in a monospaced font, cut in the middle
@@ -2046,7 +2048,9 @@ The CLEAR Command window (help, Requirement 5) shows the subcommands the project
   for before it (16.13), and keep what it lists in `clearCapabilities`, saying meanwhile that a check runs or waits
   (`isCheckingClearCapabilities`); WHEN the command can't be run, it SHALL keep why in `clearCapabilitiesFailure`
   until a check runs it or another folder opens; otherwise it SHALL run nothing.
-  - Must not: ask whether to allow the project (16.10's question), or change the Tasks list.
+  - Must not: ask whether to allow the project (16.10's question), run `todo`, or change the tasks the Tasks list
+    holds or what it lacks (`tasksLack`). What it lists is what the command listed last (16.17), so the note under the
+    Tasks list's line follows it.
   - Example: an allowed CLEAR project with a repository, whose runner answers `capabilities` with status 0 and
     `{"format": 1, "subcommands": ["status", "todo"]}`: `checkClearCapabilities()` → once its task has finished, the
     runner received `["capabilities"]` once, `clearCapabilities` is `.lists(["status", "todo"])`,
@@ -2058,4 +2062,6 @@ The CLEAR Command window (help, Requirement 5) shows the subcommands the project
   - Example: two calls before the first run ends → the runner receives `["capabilities"]` once.
   - Example: a folder without `clear/rules.md` → the runner receives nothing.
   - Decided: 2026-12-13. The owner chose (2026-12-13) that the CLEAR Command page lists the subcommands the
-    project's own command offers once the project is allowed, and never asks to allow it.
+    project's own command offers once the project is allowed, and never asks to allow it. The evidence auditor found
+    (2026-12-13) that 16.17's Must not allowed `capabilities` only before a refresh or an action: 16.17 is clarified
+    to allow this check too, and one `clearCapabilities` holds what the command listed last, from either.

@@ -58,7 +58,7 @@ nonisolated public enum MarkdownPageNames {
     public static let currentFindHighlight = "find-current"
 }
 
-/// Opens web and mail addresses (markdown-view#4.2).
+/// Opens web and mail addresses (markdown-view#4.3).
 public protocol MarkdownLinkOpening: AnyObject {
     func open(_ url: URL)
 }
@@ -127,9 +127,9 @@ public protocol MarkdownFinding: AnyObject {
 public struct MarkdownViewConfiguration {
     /// The opened folder, which relative image addresses are served from; nil serves nothing (web-content-safety#3.1).
     public var root: URL?
-    /// Receives `.external` addresses. With nil, they open with the system (`NSWorkspace`) (markdown-view#4.2).
+    /// Receives `.external` addresses. With nil, they open with the system (`NSWorkspace`) (markdown-view#4.3).
     public var opener: (any MarkdownLinkOpening)?
-    /// Receives `.localFile` paths (markdown-view#4.2).
+    /// Receives `.localFile` paths (markdown-view#4.3).
     public var onOpenLocalFile: (String) -> Void
     /// The page's zoom: 1 for 100% (markdown-view#2.4).
     public var zoom: Double

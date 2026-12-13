@@ -14,4 +14,7 @@ public enum HelpUnit: HelpEntryPoint {
     public static func makeGuideView(navigation: any GuideNavigating, render: @escaping (String) -> AnyView) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeVersionHistoryView(markdown: String, render: @escaping (String) -> AnyView) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func makeHelpMenuItems(navigation: any GuideNavigating, openWindow: @escaping (String) -> Void) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func makeHelpMenuItems(navigation: any GuideNavigating, showsClearCommand: @escaping () -> Bool, openWindow: @escaping (String) -> Void) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func makeClearCommandView(listing: @escaping () -> ClearCommandListing, check: @escaping () -> Void, render: @escaping (String) -> AnyView) -> AnyView { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func clearCommandMarkdown(_ listing: ClearCommandListing) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
 }
