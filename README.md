@@ -22,6 +22,12 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 
 ## What's new
 
+### 1.5.1
+
+- **An Evidence row you select is easy to read.** The Evidence list now marks the selected spec, clause or test with
+  a light tint of the accent colour, as the Tasks list marks its selected task, so PASS stays green and "By hand"
+  grey. Before, the row turned the accent colour, and those labels barely showed on it.
+
 ### 1.5
 
 - **Asks a project's command what it can do.** Before it runs a project's `clear/bin/clear`, CLEARView now asks it

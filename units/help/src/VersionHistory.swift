@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.12
+// clear-implements: help#4.13
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.5.1 — December 2026
+
+    - **An Evidence row you select is easy to read:** The Evidence list now marks the selected spec, clause or test with a light tint of the accent colour, as the Tasks list marks its selected task, so PASS stays green and By hand grey. Before, the row turned the accent colour, and those labels barely showed on it.
+
     ## 1.5 — December 2026
 
     - **Asks a project's command what it can do:** Before it runs a project's `clear/bin/clear`, CLEARView now asks it what it can do, with `clear capabilities`, and runs only what it lists. When it lists no `todo`, the Tasks list says No todo, with no alert; when it lacks what a task runs, an alert says so, and nothing runs. A command from before CLEAR 0.5, which can't say what it can do, runs as before, with a note under the line.

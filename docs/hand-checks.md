@@ -1,7 +1,7 @@
-# CLEARView 1.5: hand checks
+# CLEARView 1.5.1: hand checks
 
 The release is held until a person records the checks below in the installed app, `/Applications/CLEARView.app`, on
-the build that will ship, 1.5 (11). Install it first with `./install.sh`.
+the build that will ship, 1.5.1 (12). Install it first with `./install.sh`.
 
 Since CLEAR 0.5 (PROC-16), a person checks by hand only the clauses that a release's spec deltas add or clarify, and,
 in the Tier 2 specs (evidence, project-files, viewer-window and web-content-safety), one in ten of the clauses the
@@ -25,8 +25,14 @@ evidence unit reads the new parts of `clear/todo.json` (evidence#6.5, in place o
 1.5 (help#4.12, in place of #4.11). Two faults the auditor found in 1.5 (11) are fixed in it: the sidebar keeps its
 pill at the top whatever its section shows (#12.14), and a click on the selected task shows it (#16.22).
 
-Your checks for 1.5 are CV-16's nine, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
-todo` draws from the auditor's observations: each shows its steps in its sheet, and the sections after it hold the
+CV-17 (1.5.1) marks the Evidence list's selected row with a light tint of the accent colour, as the Tasks list marks
+its selected task, so that its labels keep their colours (viewer-window#15.21), and Version History gains 1.5.1
+(help#4.13, in place of #4.12). Your new check for 1.5.1 is #15.21's, which "CV-17: new in 1.5.1" below gives. The
+change to Version History and to the app's help tags lapses the checks of the clauses tagged in the files it touches,
+which `clear/bin/clear todo` lists, each with its steps.
+
+Your checks for 1.5 were CV-16's nine, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
+todo` drew from the auditor's observations: each shows its steps in its sheet, and the sections after it hold the
 steps of every check made by hand up to 1.4.2, under its clause.
 
 ## One-time setup
@@ -73,6 +79,16 @@ that will ship.
 (build 4), 1.2.1 (build 5), 1.2.2 (build 6), 1.3 (build 7), 1.4 (build 8), 1.4.1 (build 9) or the trial build of 1.5
 (build 11), installed beside the app under a name of its own, where it says so. It is not a record: only your own
 check counts.
+
+### CV-17: new in 1.5.1
+
+**viewer-window#15.21: the Evidence list's selected row**
+- Check: choose Evidence, open a spec, and click a clause whose result is PASS and that says "By hand": its row is
+  marked by a light tint of the accent colour, with its ID and statement in the primary colour, PASS in green and "By
+  hand" in grey, none of them white. Click in the page: the tint turns grey. Click a spec's row and a test's row: each
+  is tinted in the same way.
+- Seen: in the trial build of 1.5.1 on 2026-12-13, installed beside the app as CLEARView Trial, a selected clause row
+  showed a light coral tint with PASS in green, and the tint turned grey after a click in the page.
 
 ### CV-16: new in 1.5
 

@@ -11,6 +11,7 @@
 // clear-implements: viewer-window#15.15
 // clear-implements: viewer-window#15.19
 // clear-implements: viewer-window#15.20
+// clear-implements: viewer-window#15.21
 import AppKit
 import EvidenceContract
 import SwiftUI
@@ -86,6 +87,8 @@ private struct EvidenceIndexList: View {
             }
         }
         .listStyle(.sidebar)
+        .environment(\.evidenceRowMark, EvidenceRowMarkState(selected: selectionBinding.wrappedValue,
+                                                              focused: isListFocused))
         .focused($isListFocused)
         .simultaneousGesture(TapGesture().onEnded { isListFocused = true })
         .contextMenu(forSelectionType: EvidenceRowID.self) { _ in
@@ -122,6 +125,48 @@ private struct EvidenceIndexList: View {
     }
 }
 
+/// The selected row, while the list shows it, and whether the list has keyboard focus: what each row needs to mark
+/// itself (15.21).
+private struct EvidenceRowMarkState {
+    var selected: EvidenceRowID?
+    var focused = false
+}
+
+private extension EnvironmentValues {
+    @Entry var evidenceRowMark = EvidenceRowMarkState()
+}
+
+private extension View {
+    /// Tags the view as the row `id`, and marks it while it is selected (15.21).
+    func evidenceRow(_ id: EvidenceRowID) -> some View {
+        modifier(EvidenceRowMark(id: id))
+    }
+}
+
+/// A row's tag, and its mark while it is selected: a light tint of the accent colour while the list has keyboard
+/// focus in the active window, and grey otherwise, in place of the table's own selection, so that its text, symbols
+/// and labels keep their colours (15.21), as the Tasks list marks its selected task (16.7).
+private struct EvidenceRowMark: ViewModifier {
+    let id: EvidenceRowID
+    @Environment(\.evidenceRowMark) private var mark
+    @Environment(\.appearsActive) private var appearsActive
+
+    func body(content: Content) -> some View {
+        content
+            .background(EvidenceListNoHighlight())
+            .tag(id)
+            .listRowBackground(tint)
+    }
+
+    @ViewBuilder private var tint: some View {
+        if mark.selected == id {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(mark.focused && appearsActive ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(.quaternary))
+                .padding(.horizontal, 10)
+        }
+    }
+}
+
 /// A spec: its name and its Gate 2 state, opening to its clauses.
 private struct EvidenceSpecRow: View {
     let spec: EvidenceSpec
@@ -142,7 +187,7 @@ private struct EvidenceSpecRow: View {
                     EvidenceStateLabel(label: gate2, symbol: Self.symbol(of: spec.gate2))
                 }
             }
-            .tag(EvidenceRowID(row: .spec(spec.name), holders: []))
+            .evidenceRow(EvidenceRowID(row: .spec(spec.name), holders: []))
         }
     }
 
@@ -172,7 +217,7 @@ private struct EvidenceClauseRow: View {
                                                 set: { model.setEvidenceRow(key, expanded: $0) })) {
                 ForEach(clause.tests) { test in
                     EvidenceTestRow(test: test)
-                        .tag(EvidenceRowID(row: .test(test), holders: [spec, key]))
+                        .evidenceRow(EvidenceRowID(row: .test(test), holders: [spec, key]))
                 }
             } label: {
                 label
@@ -199,7 +244,7 @@ private struct EvidenceClauseRow: View {
                 productCheck(check)
             }
         }
-        .tag(EvidenceRowID(row: .clause(spec: spec, id: clause.id), holders: [spec]))
+        .evidenceRow(EvidenceRowID(row: .clause(spec: spec, id: clause.id), holders: [spec]))
     }
 
     /// Who checked the clause on the built product, or whom it waits for, after its result (15.19); "Observed" shows
@@ -252,6 +297,35 @@ private struct EvidenceTestRow: View {
         }
         .labelStyle(CentredIconLabelStyle())
         .padding(.leading, -sidebarOutlineIndent)
+    }
+}
+
+/// Stops the Evidence list's table drawing its own selection, a block of the accent colour that turns the row's text
+/// white, so that the selected row can mark itself with a light tint and keep its colours (15.21). It sits behind each
+/// row, finds the table above it, and does it again on each update, in case the list sets its table up again. It
+/// takes no clicks. The Tasks list has its own, as a change to that file lapses the hand checks of all its clauses.
+private struct EvidenceListNoHighlight: NSViewRepresentable {
+    final class Marker: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            removeHighlight()
+        }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        func removeHighlight() {
+            var view = superview
+            while let current = view, !(current is NSTableView) { view = current.superview }
+            if let table = view as? NSTableView, table.selectionHighlightStyle != .none {
+                table.selectionHighlightStyle = .none
+            }
+        }
+    }
+
+    func makeNSView(context: Context) -> Marker { Marker() }
+
+    func updateNSView(_ marker: Marker, context: Context) {
+        marker.removeHighlight()
     }
 }
 
