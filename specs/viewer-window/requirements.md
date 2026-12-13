@@ -2034,3 +2034,28 @@ runner under the test's control.
     16.9 as asking that they join. 16.9 joins a refresh to another of its window's, as each window has a viewer model
     of its own, and 16.13 makes an action's refresh part of its run, the task still "Running…" during it; this clause
     says so. The app's behaviour doesn't change.
+
+### Requirement 17: What the command offers, for the CLEAR Command window
+
+The CLEAR Command window (help, Requirement 5) shows the subcommands the project's command offers, as its
+`clear/bin/clear capabilities` lists them. The window asks the model of the viewer window in front to find out.
+
+- [17.1] WHEN asked to check what the project's command offers (`checkClearCapabilities()`) while a CLEAR project is
+  open, its folder holds a git repository (16.16) and the person allows its `clear/bin/clear` to run (16.10), and no
+  such check runs or waits, THE Viewer SHALL run `clear/bin/clear capabilities` in its turn, after the runs asked
+  for before it (16.13), and keep what it lists in `clearCapabilities`, saying meanwhile that a check runs or waits
+  (`isCheckingClearCapabilities`); WHEN the command can't be run, it SHALL keep why in `clearCapabilitiesFailure`
+  until a check runs it or another folder opens; otherwise it SHALL run nothing.
+  - Must not: ask whether to allow the project (16.10's question), or change the Tasks list.
+  - Example: an allowed CLEAR project with a repository, whose runner answers `capabilities` with status 0 and
+    `{"format": 1, "subcommands": ["status", "todo"]}`: `checkClearCapabilities()` → once its task has finished, the
+    runner received `["capabilities"]` once, `clearCapabilities` is `.lists(["status", "todo"])`,
+    `isCheckingClearCapabilities` is false and `clearCapabilitiesFailure` nil; while it ran,
+    `isCheckingClearCapabilities` was true.
+  - Example: the same project not allowed → the runner receives nothing, and `clearPermissionQuestion` stays nil.
+  - Example: a runner that throws `.noClearCommand` → `clearCapabilitiesFailure` is not nil and `clearCapabilities`
+    stays nil; a later check whose run succeeds → `clearCapabilitiesFailure` is nil.
+  - Example: two calls before the first run ends → the runner receives `["capabilities"]` once.
+  - Example: a folder without `clear/rules.md` → the runner receives nothing.
+  - Decided: 2026-12-13. The owner chose (2026-12-13) that the CLEAR Command page lists the subcommands the
+    project's own command offers once the project is allowed, and never asks to allow it.

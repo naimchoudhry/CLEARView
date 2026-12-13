@@ -19,19 +19,12 @@ fix its structure (chapters, sections and ids), not its wording. Markdown is sho
 passes in (the Markdown view, markdown-view), at the app's zoom.
 
 Subjects: THE Help_Menu, THE Guide (the guide window and its content), THE Guide_Search (the guide's sidebar
-search), THE Version_History (the Version History window and page).
+search), THE Version_History (the Version History window and page), THE CLEAR_Command (the CLEAR Command window and
+page).
 
 ### Requirement 1: The Help menu
 
-- [1.1] THE Help_Menu SHALL replace the standard Help menu with, in order: "CLEARView Guide" (⌘?), "Markdown Syntax
-  Reference", "Keyboard Shortcuts", a divider, "What is CLEAR?" and "Version History".
-  - Must not: keep the standard "CLEARView Help" item, which has no help book behind it.
-  - Example: `HelpMenuItem.allCases.map(\.title)` → the five titles above, in order; only `.guide` has a key
-    equivalent ("?").
-  - Example: in the running app, the Help menu shows these items, and ⌘? opens the guide. (Checked by hand in the
-    running app.)
-  - Decided: 2026-12-05. As in Markdown Studio (its help). The owner asked (2026-12-05) for full Help menu guides
-    like Markdown Studio's, with a version history.
+- [1.1] SUPERSEDED by 1.4 on 2026-12-13 (delta CV-18)
 
 - [1.2] WHEN CLEARView Guide, Markdown Syntax Reference, Keyboard Shortcuts or What is CLEAR? is chosen, THE
   Help_Menu SHALL select the guide section "welcome", "syntax", "shortcuts" or "what-is-clear" and open the guide
@@ -48,6 +41,20 @@ search), THE Version_History (the Version History window and page).
   - Must not: open a second Version History window.
   - Example: in the running app, choosing Version History twice shows one Version History window. (Checked by hand
     in the running app.)
+
+- [1.4] THE Help_Menu SHALL replace the standard Help menu with, in order: "CLEARView Guide" (⌘?), "Markdown Syntax
+  Reference", "Keyboard Shortcuts", a divider, "What is CLEAR?", "CLEAR Command Help" while 5.1 shows it, and
+  "Version History".
+  - Must not: keep the standard "CLEARView Help" item, which has no help book behind it.
+  - Example: `HelpMenuItem.allCases.map(\.title)` → ["CLEARView Guide", "Markdown Syntax Reference", "Keyboard
+    Shortcuts", "What is CLEAR?", "CLEAR Command Help", "Version History"]; only `.guide` has a key equivalent ("?").
+  - Example: `HelpMenuItem.clearCommand.sectionID` → nil and `.windowID` → "clear-command";
+    `.versionHistory.windowID` → "version-history"; `.guide.windowID`, `.syntaxReference.windowID`,
+    `.keyboardShortcuts.windowID` and `.whatIsCLEAR.windowID` → nil.
+  - Example: in the running app, with a CLEAR project in the viewer window in front, the Help menu shows these six
+    items, and ⌘? opens the guide. (Checked by hand in the running app.)
+  - Decided: 2026-12-13. The owner asked (2026-12-13) for CLEAR Command help in the Help menu, only while the opened
+    folder is a CLEAR project. 1.4 is 1.1 with that item.
 
 ### Requirement 2: The guide window
 
@@ -194,3 +201,75 @@ search), THE Version_History (the Version History window and page).
     2026", "## 1.4.1 — December 2026", "## 1.4 — December 2026", "## 1.3 — December 2026", "## 1.2.2 — December
     2026", "## 1.2.1 — December 2026", "## 1.2 — December 2026", "## 1.1.2 — December 2026", "## 1.1 — December
     2026", then "## 1.0 — December 2026".
+
+### Requirement 5: CLEAR Command help
+
+- [5.1] WHILE the viewer window in front (viewer-window#9.4) has a CLEAR project open (viewer-window#5.9), THE
+  Help_Menu SHALL show "CLEAR Command Help", and otherwise leave it out; WHEN it is chosen, THE Help_Menu SHALL open
+  the CLEAR Command window, or bring it to the front if it is open.
+  - Must not: dim the item instead of leaving it out, or open a second CLEAR Command window.
+  - Example: in the running app, with the CLEARView repository open in the window in front, the Help menu holds
+    CLEAR Command Help between What is CLEAR? and Version History; after File ▸ New Window, with the new empty
+    window in front, it doesn't; with the guide in front of the repository's window, it does. (Checked by hand in
+    the running app.)
+  - Example: in the running app, choosing CLEAR Command Help twice shows one CLEAR Command window. (Checked by hand
+    in the running app.)
+  - Decided: 2026-12-13. The owner asked (2026-12-13) for the item only while the opened folder is a CLEAR project.
+    The window in front is the one the File and View menus act for, and it stays the same while a help window is
+    in front.
+
+- [5.2] THE CLEAR_Command window SHALL be a single window, the app's window scene "CLEAR Command" (id
+  "clear-command"), opening at 760 × 800 points and at least 480 × 400, showing the CLEAR Command page (5.3) for the
+  project in the viewer window in front, rendered read-only at the app's zoom (view-options#1.1) and in its
+  appearance (view-options#4.1), with "CLEAR Command — <the opened folder's name>" in its title bar while that window
+  has a CLEAR project open, and "CLEAR Command" otherwise. WHEN it opens, and WHEN another project comes to the front
+  or the project comes to be allowed, it SHALL ask the window in front to check what the project's command offers
+  (viewer-window#17.1).
+  - Must not: ask whether to allow the project, or let the page be edited.
+  - Example: `HelpWindows.clearCommandWindowID` → "clear-command", `.clearCommandWindowTitle` → "CLEAR Command",
+    `.clearCommandDefaultWidth` → 760, `.clearCommandDefaultHeight` → 800, `.clearCommandMinWidth` → 480,
+    `.clearCommandMinHeight` → 400.
+  - Example: in the running app, with the CLEARView repository in front and allowed, the window's title is "CLEAR
+    Command — CLEARView", its page says the command offers the subcommands its `capabilities` lists, and View ▸ Zoom
+    In enlarges the page. (Checked by hand in the running app.)
+  - Decided: 2026-12-13. Settled on the trial build: the owner chose a page in the Markdown view, as the guide is,
+    over a native one, so that it follows the app's zoom (2026-12-13), with in-page links (markdown-view#4.3,
+    #4.4) for its table.
+
+- [5.3] THE CLEAR Command page (`clearCommandMarkdown(_:)`) SHALL hold, in this order:
+  - "# The CLEAR Command";
+  - what the command is, how to run it (a code block holding `clear/bin/clear <subcommand> [options]`), `--help`,
+    the time limits, and what CLEARView's Tasks section runs for the person;
+  - a block quote saying what the page knows of the project's command, by the listing: no CLEAR project in front,
+    not allowed, being asked, the number of subcommands it lists, that it lists nothing, or that it couldn't be
+    asked, and why;
+  - "## Commands at a glance", then for each group its title in bold and a table with the columns Command, What it
+    does and Impact, one row per command, whose Command cell is a link to the command's section ("#" and its
+    heading's id, markdown-view#4.4);
+  - for each group, "## <group>", then for each command "### <command>", its usage in a code block starting
+    `clear/bin/clear `, what it does, its impact, who runs it and its time limit, its options, an example in a code
+    block, and the link "[↑ Back to top](#the-clear-command)".
+
+  The groups and their commands, in this order: "Where things stand": status, todo, ledger, radius, fingerprint,
+  capabilities; "Checking a change": check-pr, ids, tags, examples, selftest; "Evidence and reports": evidence,
+  report, matrix, worktree auditor, qualify; "Your records": approve, handcheck, sign. WHEN the listing gives the
+  subcommands the command lists, the page SHALL keep only the commands it lists, then hold "## The project's own
+  subcommands" naming those it lists that the page doesn't name, and "## Not in this project's command" naming
+  those the page names that it doesn't list, each only when it names any; otherwise the page SHALL hold every
+  command.
+  - Must not: hold a group's heading or table with no command in it.
+  - Example: `clearCommandMarkdown(.notAllowed(project: "P"))` starts with "# The CLEAR Command\n", holds 19 "### "
+    headings, in the order above, and the rows "[`status`](#status)" and "[`worktree auditor`](#worktree-auditor)";
+    its block quote holds "isn't allowed".
+  - Example: `.lists(project: "P", subcommands: ["status", "todo", "x-own"])` → "### status" and "### todo" and no
+    other "### " heading; no "## Checking a change", "## Evidence and reports" or "## Your records"; "## The
+    project's own subcommands" naming `x-own`; "## Not in this project's command" naming the 17 others.
+  - Example: `.lists(project: "P", subcommands: ["status"])` and `.noProject` hold no "## The project's own
+    subcommands"; `.noProject` holds no "## Not in this project's command".
+  - Example: `.checking(project: "P")` → the block quote holds "Asking **P**'s command what it offers";
+    `.unreadable(project: "P", reason: "No command.")` → it holds "No command.".
+  - Example: every "### " section ends with "[↑ Back to top](#the-clear-command)".
+  - Decided: 2026-12-13. Settled on the trial build (the owner: "Looks right", 2026-12-13): a summary table at the
+    top linking to each command's details, its impact and its options, as the owner asked (2026-12-13). The
+    subcommands are CLEAR 0.5's (`clear capabilities` lists a command's own); what each says is content, not fixed
+    here.

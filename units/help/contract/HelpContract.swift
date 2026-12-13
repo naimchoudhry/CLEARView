@@ -55,14 +55,38 @@ nonisolated public enum HelpWindows {
     public static let versionHistoryDefaultHeight = 760.0
     public static let versionHistoryMinWidth = 480.0
     public static let versionHistoryMinHeight = 400.0
+
+    public static let clearCommandWindowID = "clear-command"
+    public static let clearCommandWindowTitle = "CLEAR Command"
+    public static let clearCommandDefaultWidth = 760.0
+    public static let clearCommandDefaultHeight = 800.0
+    public static let clearCommandMinWidth = 480.0
+    public static let clearCommandMinHeight = 400.0
 }
 
-/// The Help menu's items, in order, with a divider before What is CLEAR? (help#1.1).
+/// What the CLEAR Command window knows of the command of the project in the viewer window in front (help#5.2).
+nonisolated public enum ClearCommandListing: Hashable, Sendable {
+    /// The viewer window in front has no CLEAR project open, or there is none.
+    case noProject
+    /// The person doesn't allow the project's `clear/bin/clear` to run, so it hasn't been asked.
+    case notAllowed(project: String)
+    /// Its `clear/bin/clear capabilities` runs or waits for its turn.
+    case checking(project: String)
+    /// The subcommands its `clear/bin/clear capabilities` lists, each as written, in their order.
+    case lists(project: String, subcommands: [String])
+    /// Its `capabilities` didn't succeed, as in a command from before CLEAR 0.5.
+    case listsNothing(project: String)
+    /// Its command couldn't be run or asked, and why.
+    case unreadable(project: String, reason: String)
+}
+
+/// The Help menu's items, in order, with a divider before What is CLEAR? (help#1.4).
 nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
     case guide
     case syntaxReference
     case keyboardShortcuts
     case whatIsCLEAR
+    case clearCommand
     case versionHistory
 
     public var title: String {
@@ -71,18 +95,28 @@ nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
         case .syntaxReference: "Markdown Syntax Reference"
         case .keyboardShortcuts: "Keyboard Shortcuts"
         case .whatIsCLEAR: "What is CLEAR?"
+        case .clearCommand: "CLEAR Command Help"
         case .versionHistory: "Version History"
         }
     }
 
-    /// The guide section the item opens, or nil for Version History.
+    /// The window the item opens, other than the guide's.
+    public var windowID: String? {
+        switch self {
+        case .clearCommand: HelpWindows.clearCommandWindowID
+        case .versionHistory: HelpWindows.versionHistoryWindowID
+        default: nil
+        }
+    }
+
+    /// The guide section the item opens, or nil for CLEAR Command Help and Version History.
     public var sectionID: String? {
         switch self {
         case .guide: GuideSectionID.welcome
         case .syntaxReference: GuideSectionID.syntax
         case .keyboardShortcuts: GuideSectionID.shortcuts
         case .whatIsCLEAR: GuideSectionID.whatIsCLEAR
-        case .versionHistory: nil
+        case .clearCommand, .versionHistory: nil
         }
     }
 
@@ -122,6 +156,19 @@ public protocol HelpEntryPoint {
     static func makeGuideView(navigation: any GuideNavigating, render: @escaping (String) -> AnyView) -> AnyView
     static func makeVersionHistoryView(markdown: String, render: @escaping (String) -> AnyView) -> AnyView
     /// The Help menu's items, replacing the standard Help menu. `openWindow` opens a window by id, or brings it to
-    /// the front (help#1.1–#1.3).
+    /// the front (help#1.2–#1.4).
     static func makeHelpMenuItems(navigation: any GuideNavigating, openWindow: @escaping (String) -> Void) -> AnyView
+    /// The same, with CLEAR Command Help shown only while `showsClearCommand` is true: while the viewer window in front
+    /// has a CLEAR project open (help#5.1).
+    static func makeHelpMenuItems(navigation: any GuideNavigating, showsClearCommand: @escaping () -> Bool,
+                                  openWindow: @escaping (String) -> Void) -> AnyView
+
+    /// The CLEAR Command window's content: the page for what `listing` gives, shown by `render`, the Markdown view at
+    /// the app's zoom. `check` asks the project's command what it offers, as the window opens and as the project in
+    /// front changes or comes to be allowed (help#5.2).
+    static func makeClearCommandView(listing: @escaping () -> ClearCommandListing, check: @escaping () -> Void,
+                                     render: @escaping (String) -> AnyView) -> AnyView
+    /// The CLEAR Command page as Markdown for `listing`: what the command is and how to run it, a table of its
+    /// subcommands, each linked to its section, and each subcommand's details, impact and options (help#5.3).
+    static func clearCommandMarkdown(_ listing: ClearCommandListing) -> String
 }

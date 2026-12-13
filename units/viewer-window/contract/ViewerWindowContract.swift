@@ -526,6 +526,16 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// What the opened project's `clear/bin/clear capabilities` listed last, or nil before it was run since the folder
     /// was opened (viewer-window#16.17).
     var clearCapabilities: EvidenceCapabilities? { get }
+    /// Whether the opened tree is a CLEAR project's: it lists `clear/rules.md` at its top (viewer-window#5.9).
+    var isCLEARProject: Bool { get }
+    /// Whether a check of what the command can do runs or waits for its turn (viewer-window#17.1).
+    var isCheckingClearCapabilities: Bool { get }
+    /// Why the last check of what the command can do couldn't run it, until one does, or nil (viewer-window#17.1).
+    var clearCapabilitiesFailure: String? { get }
+    /// For the CLEAR Command window: once the project is allowed, runs `clear/bin/clear capabilities` in its turn and
+    /// keeps what it lists in `clearCapabilities`. Never asks whether to allow the project: until it is allowed, runs
+    /// nothing. The task finishes once the run has ended, or at once when nothing runs (viewer-window#17.1).
+    @discardableResult func checkClearCapabilities() -> Task<Void, Never>
     /// The subcommand that the last refresh found the project's command lacks, "todo", until a refresh finds it or
     /// another folder opens; or nil (viewer-window#16.17).
     var tasksLack: String? { get }
