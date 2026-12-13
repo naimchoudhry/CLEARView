@@ -2,6 +2,7 @@
 // clear-implements: help#2.4
 // clear-implements: help#4.3
 // clear-implements: help#4.13
+// clear-implements: help#5.2
 // clear-implements: markdown-view#2.4
 // clear-implements: view-options#1.1
 // clear-implements: view-options#4.1
@@ -66,6 +67,30 @@ final class AppServices {
         guideNavigation = HelpUnit.makeGuideNavigation()
         versionHistoryMarkdown = HelpUnit.versionHistoryMarkdown(
             currentVersion: HelpUnit.versionText(bundleInfo: Bundle.main.infoDictionary))
+    }
+
+    /// What the CLEAR Command window knows of the command of the project in the viewer window in front.
+    var clearCommandListing: ClearCommandListing {
+        guard let model = windows.frontModel, model.isCLEARProject, case .open(let tree) = model.state else {
+            return .noProject
+        }
+        let project = tree.root.lastPathComponent
+        guard model.isClearAllowed else { return .notAllowed(project: project) }
+        switch model.clearCapabilities {
+        case .lists(let subcommands)?: return .lists(project: project, subcommands: subcommands)
+        case .listsNothing?: return .listsNothing(project: project)
+        case .unreadable(let reason)?: return .unreadable(project: project, reason: reason)
+        case nil:
+            if let failure = model.clearCapabilitiesFailure, !model.isCheckingClearCapabilities {
+                return .unreadable(project: project, reason: failure)
+            }
+            return .checking(project: project)
+        }
+    }
+
+    /// Whether Help ▸ CLEAR Command Help shows: while the viewer window in front has a CLEAR project open.
+    var showsClearCommand: Bool {
+        windows.frontModel?.isCLEARProject ?? false
     }
 
     /// A tab's document, in the Markdown view at the app's zoom.

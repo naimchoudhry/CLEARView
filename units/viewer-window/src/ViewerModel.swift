@@ -29,6 +29,10 @@ final class ViewerModel: ViewerModeling {
     var clearPermissionQuestion: String?
     /// What the project's `clear/bin/clear capabilities` listed last since the folder was opened (16.17).
     var clearCapabilities: EvidenceCapabilities?
+    /// Whether a check of what the command can do, for the CLEAR Command window, runs or waits for its turn.
+    var isCheckingClearCapabilities = false
+    /// Why the last such check couldn't run the command, until one does.
+    var clearCapabilitiesFailure: String?
     /// The subcommand the last refresh found the project's command lacks, until one finds it (16.17).
     var tasksLack: String?
     /// The refreshes of the list that run or wait for their turn, the one after an action's run included (16.9).

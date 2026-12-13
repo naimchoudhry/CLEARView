@@ -8,7 +8,8 @@
 // clear-implements: markdown-view#1.11
 // clear-implements: markdown-view#2.3
 // clear-implements: markdown-view#3.1
-// clear-implements: markdown-view#4.2
+// clear-implements: markdown-view#4.3
+// clear-implements: markdown-view#4.4
 // clear-implements: markdown-view#6.1
 // clear-implements: markdown-view#6.2
 // clear-implements: markdown-view#6.3
@@ -70,16 +71,46 @@
     // Form controls are read-only: checkboxes keep whether they're checked, and nothing can be typed or chosen.
     fragment.querySelectorAll('input, textarea, select, button').forEach(control => { control.disabled = true; });
     content.replaceChildren(fragment);
+    giveHeadingsIDs();
     applySyntaxHighlighting();
     window.scrollTo(0, place);
     return findState ? searchAgain(keepPlace) : null;
   }
 
-  // Every click on a link is the app's to act on; the page never follows a link or opens a window.
+  // Each heading gets an id as GitHub gives one: its text in lower case, with everything but letters, digits, spaces,
+  // hyphens and underscores removed and each space made a hyphen; a repeated id gets "-1", "-2" and so on. A heading
+  // that already has an id keeps it (7.1).
+  function giveHeadingsIDs() {
+    const used = new Map();
+    for (const heading of content.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+      if (heading.id) continue;
+      const slug = heading.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+      const count = used.get(slug) || 0;
+      used.set(slug, count + 1);
+      heading.id = count ? `${slug}-${count}` : slug;
+    }
+  }
+
+  // The element an in-page address such as "#usage" names in the page's own content, or null (7.2).
+  function inPageTarget(href) {
+    if (!href || !href.startsWith('#') || href.length < 2) return null;
+    let id;
+    try { id = decodeURIComponent(href.slice(1)); } catch { return null; }
+    const target = document.getElementById(id);
+    return target && target !== content && content.contains(target) ? target : null;
+  }
+
+  // Every click on a link is the app's to act on; the page never follows a link or opens a window. A link to a heading
+  // in the page itself scrolls there instead (7.2).
   document.addEventListener('click', event => {
     const link = event.target instanceof Element ? event.target.closest('a[href], area[href]') : null;
     if (!link) return;
     event.preventDefault();
+    const target = inPageTarget(link.getAttribute('href'));
+    if (target) {
+      target.scrollIntoView({ block: 'start' });
+      return;
+    }
     window.webkit.messageHandlers.link.postMessage(link.getAttribute('href'));
   }, true);
 

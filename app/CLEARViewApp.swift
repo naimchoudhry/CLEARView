@@ -1,8 +1,10 @@
-// clear-implements: help#1.1
 // clear-implements: help#1.2
 // clear-implements: help#1.3
+// clear-implements: help#1.4
 // clear-implements: help#2.1
 // clear-implements: help#4.1
+// clear-implements: help#5.1
+// clear-implements: help#5.2
 // clear-implements: view-options#2.5
 // clear-implements: view-options#4.5
 // clear-implements: viewer-window#7.2
@@ -43,7 +45,7 @@ struct CLEARViewApp: App {
         .restorationBehavior(.disabled)
         .commands {
             ViewerCommands(services: services)
-            HelpCommands(navigation: services.guideNavigation)
+            HelpCommands(services: services)
         }
 
         Window(HelpWindows.guideWindowTitle, id: HelpWindows.guideWindowID) {
@@ -56,6 +58,14 @@ struct CLEARViewApp: App {
             HelpUnit.makeVersionHistoryView(markdown: services.versionHistoryMarkdown, render: services.renderReadOnly)
         }
         .defaultSize(width: HelpWindows.versionHistoryDefaultWidth, height: HelpWindows.versionHistoryDefaultHeight)
+        .handlesExternalEvents(matching: [])
+
+        Window(HelpWindows.clearCommandWindowTitle, id: HelpWindows.clearCommandWindowID) {
+            HelpUnit.makeClearCommandView(listing: { [services] in services.clearCommandListing },
+                                          check: { [services] in services.windows.frontModel?.checkClearCapabilities() },
+                                          render: services.renderReadOnly)
+        }
+        .defaultSize(width: HelpWindows.clearCommandDefaultWidth, height: HelpWindows.clearCommandDefaultHeight)
         .handlesExternalEvents(matching: [])
     }
 }
@@ -86,14 +96,17 @@ struct ViewerCommands: Commands {
     }
 }
 
-/// Replaces the standard Help menu with the guide's sections and Version History.
+/// Replaces the standard Help menu with the guide's sections, CLEAR Command Help in a CLEAR project, and Version
+/// History.
 struct HelpCommands: Commands {
-    let navigation: any GuideNavigating
+    let services: AppServices
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .help) {
-            HelpUnit.makeHelpMenuItems(navigation: navigation, openWindow: { [openWindow] id in openWindow(id: id) })
+            HelpUnit.makeHelpMenuItems(navigation: services.guideNavigation,
+                                       showsClearCommand: { [services] in services.showsClearCommand },
+                                       openWindow: { [openWindow] id in openWindow(id: id) })
         }
     }
 }

@@ -291,7 +291,8 @@ enum GuideContent {
 
     - A link to another Markdown file in the project, such as `[Rules](../clear/rules.md)`, shows that file in the current tab and highlights it in the sidebar.
     - A web link opens in your browser, and a mail link in your mail app.
-    - Other links do nothing, including links to a part of a page, such as `[Top](#title)`, and links to files that the sidebar doesn't list.
+    - A link to a heading in the same document, such as `[Usage](#usage)`, scrolls to it. Each heading gets the same id as on GitHub: its text in lower case, with spaces made `-` and punctuation left out, so `## What's new?` is `#whats-new`. A repeated heading gets `-1`, `-2` and so on.
+    - Other links do nothing, including links to a part of another page and links to files that the sidebar doesn't list.
 
     A relative address starts at the folder of the document it's in. One starting with `/` starts at the opened folder, as on GitHub.
 
@@ -417,7 +418,7 @@ enum GuideContent {
     Choose **Tasks** in the sidebar, the checklist, to see what remains to be done in the project, and to check tasks off. The list is the one the project's `clear/bin/clear todo` last wrote to `clear/todo.json`.
 
     - The tasks are grouped by kind. What waits on you comes first: **Gate 1** and **Gate 2**, the approvals that are missing or have lapsed; **Hand checks** to record; and **To sign**, the process deltas to sign. Then what waits on an agent: **Reports** to write; **Observations**, the clauses the auditor has still to observe on the built app, each with an eye; **Findings** to answer; and **Backlog**, the clauses with no evidence. Each title shows how many tasks it holds, and a kind with none isn't shown.
-    - Each task names what it's about, such as `CV-12 (evidence), as spec` under Gate 1 or `markdown-view#4.2` under Hand checks, then why it's outstanding, and the command that clears it. To run the command in Terminal instead, click the copy button beside it, which turns into a green checkmark for a moment once the command is copied, or Control-click the task and choose **Copy Command**. Hold the pointer over a command cut short to see all of it.
+    - Each task names what it's about, such as `CV-12 (evidence), as spec` under Gate 1 or `markdown-view#4.3` under Hand checks, then why it's outstanding, and the command that clears it. To run the command in Terminal instead, click the copy button beside it, which turns into a green checkmark for a moment once the command is copied, or Control-click the task and choose **Copy Command**. Hold the pointer over a command cut short to see all of it.
     - A line at the top says whether the list is **Up to date**, or **Out of date** in orange when files or branches have changed since it was written, or that there's **No list yet**. Click the Refresh button at its end to bring the list up to date: it shows **Updating…** while `clear/bin/clear todo` runs. In a folder with no `.git`, such as a project downloaded from GitHub as a ZIP, the line says **No git repository** instead, with no Refresh button, as `clear/bin/clear` needs a git clone of the project.
     - Before each run, CLEARView asks the project's `clear/bin/clear` what it can do, with `clear capabilities`, and runs only what it lists. When it has no `todo`, the line says **No todo**, and the list stays as it was. A command from before CLEAR 0.5, which doesn't say what it can do, runs as before, with a note under the line.
 
@@ -436,6 +437,12 @@ enum GuideContent {
     `clear/bin/clear` is a script in the project, so CLEARView runs it only in a project you allow. The first time you click Refresh or check a task off in a project, it asks: click **Allow** to let it run there from then on, or **Cancel** to run nothing. Allow only a project you trust. To take it back, Control-click the line at the top of the list and choose **Don't Run This Project's clear**, which also stops a command that runs there and drops those waiting.
 
     In an allowed project, choosing Tasks or coming back to the window brings a list that's out of date up to date by itself. If that fails, an alert says why, once: the list then waits for a click on Refresh before it tries again. In any project, the list is read again each time you choose Tasks, each time its window comes to the front, and each time `clear/todo.json` is written. CLEARView runs nothing else, and nothing is recorded without your click: the approvals, hand checks and signatures are yours.
+
+    ## The CLEAR command
+
+    While the window in front has a CLEAR project open, choose **Help ▸ CLEAR Command Help** to read about the project's `clear/bin/clear`: what it is and how to run it, then a table of its commands, grouped by what they're for, each with a one-line summary and what it changes. Click a command to go to its section, with how to run it, what it does, who runs it, how long it may take, its options and an example; **Back to top** returns to the table.
+
+    The window shows the project in the window in front, and follows it as you switch windows. Until you allow the project, the page lists every command of CLEAR 0.5; once you allow it, CLEARView asks its command what it offers, with `clear capabilities`, and lists only those, with any of its own after them and those it lacks at the end. The page follows the app's zoom and Dark Mode. The item isn't in the Help menu while the window in front has no CLEAR project open.
 
     ## Keeping up with changes
 

@@ -145,6 +145,7 @@ extension ViewerModel {
         tasks = .notRead
         lastRefreshFailed = false
         clearCapabilities = nil
+        clearCapabilitiesFailure = nil
         tasksLack = nil
         watchTasksWhileShown()
     }

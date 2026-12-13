@@ -24,6 +24,12 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 
 ### 1.5.1
 
+- **CLEAR Command help.** With a CLEAR project open, Help ▸ CLEAR Command Help opens a page about the project's
+  `clear/bin/clear`: what it is and how to run it, a table of its commands, each linked to its section, and for each
+  what it does, what it changes, who runs it, its options and an example. Once you've allowed the project, it lists
+  only what its command offers, as `clear capabilities` says. The page follows the app's zoom and Dark Mode.
+- **Links within a document.** A link to a heading in the same document, such as `[Usage](#usage)`, now scrolls to
+  it, with headings given the same ids as on GitHub, so a document's table of contents works.
 - **An Evidence row you select is easy to read.** The Evidence list now marks the selected spec, clause or test with
   a light tint of the accent colour, as the Tasks list marks its selected task, so PASS stays green and "By hand"
   grey. Before, the row turned the accent colour, and those labels barely showed on it.
@@ -257,7 +263,8 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
   CLEARView shows the new version within a second or two, scrolled where you were. Files added to or removed from
   the folder show when you open it again.
 - **Links that stay in the project.** Click a link to another Markdown file or a folder in the project to show it in
-  the current tab and select it in the sidebar. Web and email links open in your browser or mail app. Images load
+  the current tab and select it in the sidebar. A link to a heading in the same document, such as `#usage`, scrolls
+  to it, with GitHub's heading ids. Web and email links open in your browser or mail app. Images load
   from the project folder, with relative addresses resolved against the document's own folder, from the web over
   HTTPS, or inline as `data:` addresses.
 - **Read-only and safe.** CLEARView changes no file itself: in a CLEAR project you allow, only the project's own
@@ -273,7 +280,8 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
   files. Several dropped at once each open in a window of their own.
 - **Help built in.** Help ▸ CLEARView Guide (⌘?) explains every feature, with a searchable sidebar, a Markdown
   syntax reference and the keyboard shortcuts. Help ▸ What is CLEAR? explains CLEAR, with links to its site, and
-  Help ▸ Version History lists what each release brought.
+  Help ▸ Version History lists what each release brought. In a CLEAR project, Help ▸ CLEAR Command Help explains
+  the project's `clear/bin/clear`, with a linked table of its commands and each one's options.
 
 ## Screenshots
 

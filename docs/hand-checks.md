@@ -80,6 +80,36 @@ that will ship.
 (build 11), installed beside the app under a name of its own, where it says so. It is not a record: only your own
 check counts.
 
+### CV-18: new in 1.5.1
+
+**help#5.1: CLEAR Command Help shows only for a CLEAR project**
+- Check: with this project open in the window in front, the Help menu holds CLEAR Command Help between What is
+  CLEAR? and Version History. Choose File ▸ New Window, with no folder open, and open the Help menu again: it isn't
+  there. Open a folder that isn't a CLEAR project, such as `docs`: it isn't there either.
+- Check: back in this project's window, choose CLEAR Command Help twice, also with its window behind others: one
+  window, brought to the front.
+- Seen: in the trial build of 1.5.1 on 2026-12-13, installed as CLEARView Trial CV-18, the item showed with this
+  project in front and was missing with an empty New Window in front. A folder that isn't a CLEAR project was not
+  tried.
+
+**help#5.2: the CLEAR Command window**
+- Check: its title is "CLEAR Command — CLEARView", or the project's folder name. With the project not allowed, its
+  status line says the project's command isn't allowed and every command is listed. Allow the project in Tasks: the
+  page then says how many subcommands the command offers, and lists only those.
+- Check: click `check-pr` in a table: the page scrolls to its section. Click Back to top: it returns to the title.
+  View ▸ Zoom In and Zoom Out change the page's size, and Dark Mode its colours.
+- Check: open another CLEAR project in a second window and bring it to the front: the CLEAR Command window shows that
+  project.
+- Seen: in the trial build, the not-allowed and allowed pages showed ("offers 16 subcommands"; examples, matrix and
+  qualify listed as not in this project's command), a table link scrolled to check-pr, Back to top returned, and Zoom
+  In enlarged the page. A second project was not tried.
+
+**help#1.4: the Help menu**
+- Check: as help#1.4 under Help below.
+
+**markdown-view#4.3: web links**
+- Check: as markdown-view#4.3 under Links and the page below.
+
 ### CV-17: new in 1.5.1
 
 **viewer-window#15.21: the Evidence list's selected row**
@@ -1192,9 +1222,10 @@ rm -r ~/Desktop/TasksDemo/specs/demo/observed
 
 ### Help
 
-**help#1.1: the Help menu**
-- Check: the Help menu holds CLEARView Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts, a divider, What
-  is CLEAR? and Version History, and no CLEARView Help item.
+**help#1.4 (was #1.1): the Help menu**
+- Check: with a CLEAR project in the window in front, the Help menu holds CLEARView Guide (⌘?), Markdown Syntax
+  Reference, Keyboard Shortcuts, a divider, What is CLEAR?, CLEAR Command Help and Version History, and no CLEARView
+  Help item.
 - Check: ⌘? opens the Guide.
 - Seen: CLEARView Guide, Markdown Syntax Reference, Keyboard Shortcuts, What is CLEAR? and Version History, in
   that order, and no CLEARView Help. The divider and ⌘? were not checked.
@@ -1273,7 +1304,7 @@ rm -r ~/Desktop/TasksDemo/specs/demo/observed
 
 ### Links and the page
 
-**markdown-view#4.2: web links**
+**markdown-view#4.3 (was #4.2): web links**
 - Check: click an https link in a document. Your default browser opens the address, and nothing else opens.
 - Seen: not tried. Claude doesn't click web links.
 

@@ -31,6 +31,8 @@ enum VersionHistory {
     private static let releases = #"""
     ## 1.5.1 — December 2026
 
+    - **CLEAR Command help:** With a CLEAR project open, Help ▸ CLEAR Command Help opens a page about the project's `clear/bin/clear`: what it is and how to run it, a table of its commands, each linked to its section, and for each what it does, what it changes, who runs it, its options and an example. Once you've allowed the project, it lists only what its command offers. The page follows the app's zoom and Dark Mode.
+    - **Links within a document:** A link to a heading in the same document, such as `[Usage](#usage)`, now scrolls to it, with headings given the same ids as on GitHub, so a document's table of contents works.
     - **An Evidence row you select is easy to read:** The Evidence list now marks the selected spec, clause or test with a light tint of the accent colour, as the Tasks list marks its selected task, so PASS stays green and By hand grey. Before, the row turned the accent colour, and those labels barely showed on it.
 
     ## 1.5 — December 2026

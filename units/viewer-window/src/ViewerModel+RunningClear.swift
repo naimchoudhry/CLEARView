@@ -7,6 +7,7 @@
 // clear-implements: viewer-window#16.17
 // clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.23
+// clear-implements: viewer-window#17.1
 import EvidenceContract
 import Foundation
 
@@ -48,6 +49,14 @@ extension ViewerModel {
             arguments.append(note)
         }
         return ask(.action(task.id, arguments))
+    }
+
+    /// For the CLEAR Command window: once the project is allowed, asks its command in its turn what it can do. It never
+    /// asks whether to allow the project; until it is allowed, nothing runs.
+    @discardableResult func checkClearCapabilities() -> Task<Void, Never> {
+        guard !hasClosed, case .open(let tree) = state, isCLEARProject, tasks != .noRepository,
+              clear.isAllowed(tree.root), !isCheckingClearCapabilities else { return Task {} }
+        return enqueue(.capabilities, in: tree.root)
     }
 
     func stopRunningTask() {
@@ -97,6 +106,7 @@ extension ViewerModel {
         switch request {
         case .refresh: refreshesUnderWay += 1
         case .action(let id, _): waitingTasks.append(id)
+        case .capabilities: isCheckingClearCapabilities = true
         }
         let job = Task { [weak self] in
             await previous?.value
@@ -118,6 +128,10 @@ extension ViewerModel {
                 await carryOut(arguments, in: root, generation: generation)
                 guard generation == clearGeneration else { return }
                 runningTask = nil
+            case .capabilities:
+                await checkCapabilities(in: root)
+                guard generation == clearGeneration else { return }
+                isCheckingClearCapabilities = false
             }
             clearJobs[number] = nil
         }
@@ -149,6 +163,28 @@ extension ViewerModel {
             return nil
         case .failure:
             return .runs
+        }
+    }
+
+    /// Runs `clear/bin/clear capabilities` and keeps what it lists, or why it couldn't run.
+    private func checkCapabilities(in root: URL) async {
+        // Nothing runs in a folder with no repository (16.16), which the Tasks list may not have read yet.
+        guard await evidenceReader.holdsRepository(root), !Task.isCancelled, !hasClosed else { return }
+        let ran: Result<EvidenceClearRun, EvidenceError>
+        do throws(EvidenceError) {
+            ran = .success(try await clear.run(["capabilities"], in: root))
+        } catch {
+            ran = .failure(error)
+        }
+        guard !Task.isCancelled, !hasClosed else { return }
+        switch ran {
+        case .success(let run):
+            clearCapabilities = evidenceReader.capabilities(status: run.status, output: run.output)
+            clearCapabilitiesFailure = nil
+        case .failure(.stopped):
+            break
+        case .failure(let error):
+            clearCapabilitiesFailure = ViewerMessages.whyNotRun(error)
         }
     }
 
@@ -254,6 +290,7 @@ extension ViewerModel {
         runningTask = nil
         waitingTasks = []
         refreshesUnderWay = 0
+        isCheckingClearCapabilities = false
         askedToRun = []
         clearPermissionQuestion = nil
     }
@@ -264,6 +301,7 @@ extension ViewerModel {
 enum ClearRequest {
     case refresh
     case action(EvidenceTask.ID, [String])
+    case capabilities
 }
 
 /// What the command's capabilities say of arguments about to run: they run, or it lacks their subcommand (16.17).

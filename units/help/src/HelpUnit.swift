@@ -1,23 +1,27 @@
-// clear-implements: help#1.1
 // clear-implements: help#1.2
 // clear-implements: help#1.3
+// clear-implements: help#1.4
 // clear-implements: help#2.3
 // clear-implements: help#2.4
 // clear-implements: help#2.5
 // clear-implements: help#3.2
 // clear-implements: help#4.3
 // clear-implements: help#4.13
+// clear-implements: help#5.1
 import HelpContract
 import SwiftUI
 
 /// Replaces the default Help menu with links into the in-app guide.
 struct HelpMenuItems: View {
     let navigation: any GuideNavigating
+    /// Whether CLEAR Command Help shows: while the viewer window in front has a CLEAR project open.
+    var showsClearCommand: () -> Bool = { false }
     /// Opens a window by id, bringing it to the front if it's open.
     let openWindow: (String) -> Void
 
     var body: some View {
-        ForEach(HelpMenuItem.allCases, id: \.self) { item in
+        let showsClearCommand = showsClearCommand()
+        ForEach(HelpMenuItem.allCases.filter { $0 != .clearCommand || showsClearCommand }, id: \.self) { item in
             if item == .whatIsCLEAR { Divider() }
             Button(item.title) { choose(item) }
                 .keyboardShortcut(item.keyEquivalent.map { KeyboardShortcut(KeyEquivalent($0)) })
@@ -28,8 +32,8 @@ struct HelpMenuItems: View {
         if let sectionID = item.sectionID {
             navigation.selection = sectionID
             openWindow(HelpWindows.guideWindowID)
-        } else {
-            openWindow(HelpWindows.versionHistoryWindowID)
+        } else if let windowID = item.windowID {
+            openWindow(windowID)
         }
     }
 }
@@ -72,5 +76,19 @@ public enum HelpUnit: HelpEntryPoint {
 
     public static func makeHelpMenuItems(navigation: any GuideNavigating, openWindow: @escaping (String) -> Void) -> AnyView {
         AnyView(HelpMenuItems(navigation: navigation, openWindow: openWindow))
+    }
+
+    public static func makeHelpMenuItems(navigation: any GuideNavigating, showsClearCommand: @escaping () -> Bool,
+                                         openWindow: @escaping (String) -> Void) -> AnyView {
+        AnyView(HelpMenuItems(navigation: navigation, showsClearCommand: showsClearCommand, openWindow: openWindow))
+    }
+
+    public static func clearCommandMarkdown(_ listing: ClearCommandListing) -> String {
+        ClearCommandHelp.markdown(listing)
+    }
+
+    public static func makeClearCommandView(listing: @escaping () -> ClearCommandListing, check: @escaping () -> Void,
+                                            render: @escaping (String) -> AnyView) -> AnyView {
+        AnyView(ClearCommandView(listing: listing, check: check, render: render))
     }
 }

@@ -5,7 +5,7 @@
 // clear-implements: markdown-view#2.3
 // clear-implements: markdown-view#2.4
 // clear-implements: markdown-view#3.1
-// clear-implements: markdown-view#4.2
+// clear-implements: markdown-view#4.3
 // clear-implements: markdown-view#6.1
 // clear-implements: markdown-view#6.6
 // clear-implements: markdown-view#6.7
@@ -29,7 +29,7 @@ import WebKit
 ///
 /// Document content reaches the page only as the converter's HTML. The page's Content-Security-Policy lets no script
 /// run but the app's own user scripts, every navigation after the page's own load is cancelled, and no window is
-/// ever opened: a clicked link comes back here as a message, to act on (markdown-view#4.2).
+/// ever opened: a clicked link comes back here as a message, to act on (markdown-view#4.3).
 ///
 /// Showing, finding and selecting a match run one at a time, in the order they're asked for, and each find result the
 /// page comes to goes to `onFindResult` before the call that led to it returns (markdown-view#6.11).
