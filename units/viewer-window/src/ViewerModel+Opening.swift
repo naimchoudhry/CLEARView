@@ -16,7 +16,7 @@
 // clear-implements: viewer-window#10.14
 // clear-implements: viewer-window#10.15
 // clear-implements: viewer-window#12.7
-// clear-implements: viewer-window#12.12
+// clear-implements: viewer-window#12.15
 // clear-implements: viewer-window#15.1
 // clear-implements: viewer-window#15.9
 // clear-implements: viewer-window#15.16
@@ -24,6 +24,7 @@
 // clear-implements: viewer-window#15.18
 // clear-implements: viewer-window#16.13
 // clear-implements: viewer-window#16.16
+// clear-implements: viewer-window#18.1
 import EvidenceContract
 import Foundation
 import ProjectFilesContract
@@ -86,6 +87,7 @@ extension ViewerModel {
         searchProject()
         forgetEvidence()
         forgetTasks()
+        forgetWorktrees()
         let task = Task {
             do throws(ProjectFilesError) {
                 let tree = try await scanner.scan(url)
@@ -144,10 +146,12 @@ extension ViewerModel {
 
     /// The opened tree, with one tab showing the evidence file at `relativePath`, its page or why it can't be read, and
     /// watching it; or the listed file or folder at `relativePath`, if there is one, or else its first file, or nothing.
+    /// The opened folder's worktrees are read once it is open, and the open doesn't wait for them (18.1).
     private func present(_ tree: ProjectTree, showing relativePath: String?,
                          evidenceFile: Result<EvidenceFile, EvidenceError>?) async {
         state = .open(tree)
         list(tree.items)
+        readWorktrees()
         leaveSectionsIfNotOffered()
         if sidebarMode == .evidence {
             readEvidence()

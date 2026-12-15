@@ -3,6 +3,7 @@
 // clear-implements: help#2.6
 // clear-implements: help#2.7
 // clear-implements: help#2.9
+// clear-implements: help#2.10
 import Foundation
 import HelpContract
 
@@ -184,6 +185,8 @@ enum GuideContent {
     - **File ▸ New Window** (⌘N) opens a new window and shows the open panel. Cancel it to leave the window empty, with an **Open…** button.
     - **File ▸ Open…** (⌘O) while only this guide or Version History is open opens a new window with the open panel.
     - Folders and files from Finder open in the front window if it's empty, or else in a new window.
+    - **File ▸ Open Worktree** lists the worktrees of the opened folder's git repository: its main checkout, then each linked worktree made with `git worktree add`, by its folder's name and the branch it has checked out, the one this window shows ticked. Choose one to open its folder in a new window. The line at the foot of the sidebar names this window's branch, and a click on it lists the same worktrees. The window's subtitle starts with the branch too, so two windows on two worktrees can be told apart.
+    - A worktree that isn't a CLEAR project, such as one made from a commit before the project adopted CLEAR, lists its main checkout's Evidence and Tasks, for reading: a line at the top of each says whose they are, with an **Open** button that opens the main checkout in a window of its own, where you can show its files and check its tasks off.
     - Control-click a tab and choose **Move Tab to New Window** to give the tab a window of its own. See **Tabs**.
     - **File ▸ Close Window** (⇧⌘W) closes the front window. When the last window closes, CLEARView quits.
     - The **Window** menu lists the open windows, as in any Mac app.

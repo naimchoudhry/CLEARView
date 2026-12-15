@@ -5,6 +5,8 @@
 // clear-implements: viewer-window#16.16
 // clear-implements: viewer-window#16.17
 // clear-implements: viewer-window#16.20
+// clear-implements: viewer-window#18.6
+// clear-implements: viewer-window#18.8
 import EvidenceContract
 import Foundation
 import MarkdownViewContract
@@ -35,7 +37,7 @@ extension ViewerModel {
     /// What a task shows: for a clause, its spec's `requirements.md` with `[<id>]` found, as a clause of the Evidence
     /// list shows it; else the listed file or folder at its path, as a link to it shows it; else its spec's
     /// `requirements.md`, with the sidebar on the Evidence list and the spec's row open (16.5). Nil when it names
-    /// nothing the tree lists.
+    /// nothing the tree lists, and while the section shows the main checkout's, for reading (18.8).
     private func taskTarget(_ task: EvidenceTask) -> TaskTarget? {
         guard isCLEARProject else { return nil }
         if let spec = task.spec, let clause = task.clause, let file = specRequirementsFile(spec) {
@@ -81,11 +83,11 @@ extension ViewerModel {
             }
     }
 
-    /// Reads the opened project's remaining tasks list, showing that it is reading only until it has first been read,
-    /// and then what it read last until the newest reading is in; in a folder with no git repository, it reads no list,
-    /// and stops what runs and drops what waits (16.20, 16.16).
+    /// Reads the opened project's remaining tasks list, or its main checkout's (18.6), showing that it is reading only
+    /// until it has first been read, and then what it read last until the newest reading is in; in a folder with no git
+    /// repository, it reads no list, and stops what runs and drops what waits (16.20, 16.16).
     @discardableResult func readTasks() -> Task<Void, Never> {
-        guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
+        guard !hasClosed, let folder = sectionsFolder else { return Task {} }
         tasksTask?.cancel()
         tasksNumber += 1
         let number = tasksNumber
@@ -94,9 +96,9 @@ extension ViewerModel {
         }
         let task = Task {
             let read: ViewerTasks
-            if await evidenceReader.holdsRepository(tree.root) {
+            if await evidenceReader.holdsRepository(folder) {
                 do throws(EvidenceError) {
-                    read = try await evidenceReader.tasks(of: tree.root).map(ViewerTasks.read) ?? .noList
+                    read = try await evidenceReader.tasks(of: folder).map(ViewerTasks.read) ?? .noList
                 } catch {
                     read = .failed(ViewerMessages.cantReadTasks(error))
                 }
@@ -119,8 +121,8 @@ extension ViewerModel {
     /// each time it changes (16.16).
     func watchTasksWhileShown() {
         var url: URL?
-        if !hasClosed, sidebarMode == .tasks, case .open(let tree) = state {
-            url = tree.root.appending(path: "clear/todo.json", directoryHint: .notDirectory)
+        if !hasClosed, sidebarMode == .tasks, let folder = sectionsFolder {
+            url = folder.appending(path: "clear/todo.json", directoryHint: .notDirectory)
         }
         guard url != tasksWatchedURL else { return }
         tasksWatchTask?.cancel()
@@ -158,8 +160,9 @@ extension ViewerModel {
         let reading = readTasks()
         return Task { [weak self] in
             await reading.value
-            guard let self, !hasClosed, sidebarMode == .tasks, case .open(let tree) = state, !isRefreshingTasks,
-                  !lastRefreshFailed, clear.isAllowed(tree.root) else { return }
+            // The main checkout's list is for reading: nothing runs for it here (18.8).
+            guard let self, !hasClosed, sidebarMode == .tasks, case .open(let tree) = state, isCLEARProject,
+                  !isRefreshingTasks, !lastRefreshFailed, clear.isAllowed(tree.root) else { return }
             switch tasks {
             case .noList: break
             case .read(let list) where list.isOutOfDate: break

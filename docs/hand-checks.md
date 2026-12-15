@@ -1,7 +1,7 @@
-# CLEARView 1.5.1: hand checks
+# CLEARView 1.5.2: hand checks
 
 The release is held until a person records the checks below in the installed app, `/Applications/CLEARView.app`, on
-the build that will ship, 1.5.1 (12). Install it first with `./install.sh`.
+the build that will ship, 1.5.2 (13). Install it first with `./install.sh`.
 
 Since CLEAR 0.5 (PROC-16), a person checks by hand only the clauses that a release's spec deltas add or clarify, and,
 in the Tier 2 specs (evidence, project-files, viewer-window and web-content-safety), one in ten of the clauses the
@@ -30,6 +30,17 @@ its selected task, so that its labels keep their colours (viewer-window#15.21), 
 (help#4.13, in place of #4.12). Your new check for 1.5.1 is #15.21's, which "CV-17: new in 1.5.1" below gives. The
 change to Version History and to the app's help tags lapses the checks of the clauses tagged in the files it touches,
 which `clear/bin/clear todo` lists, each with its steps.
+
+CV-19 (1.5.2) lists the worktrees of the opened folder's git repository, read from git's files (evidence#9.1 to
+#9.3), in File ▸ Open Worktree and at the foot of the sidebar, and opens the one chosen in a new window
+(viewer-window#18.1 to #18.5); the window's subtitle starts with its branch (#6.4, in place of #6.3). A worktree that
+isn't a CLEAR project shows its main checkout's Evidence and Tasks, for reading, under a line saying whose they are
+(#18.6 to #18.8, and #12.15 in place of #12.12). A CLEAR project's window, and its sidebar's heading, are titled
+with its folder's name, and a linked worktree of one with its main checkout's folder's name (#6.5 and #5.15, in
+place of #6.1 and #5.1). The Guide's Windows section says so (help#2.10), and Version History
+gains 1.5.2 (help#4.14, in place of #4.13). Your new checks for 1.5.2 are the six that "CV-19: new in 1.5.2" below
+gives. The change to the model, the sidebar, the menus and the help unit lapses the checks of the clauses tagged in
+the files it touches, which `clear/bin/clear todo` lists, each with its steps.
 
 Your checks for 1.5 were CV-16's nine, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
 todo` drew from the auditor's observations: each shows its steps in its sheet, and the sections after it hold the
@@ -79,6 +90,66 @@ that will ship.
 (build 4), 1.2.1 (build 5), 1.2.2 (build 6), 1.3 (build 7), 1.4 (build 8), 1.4.1 (build 9) or the trial build of 1.5
 (build 11), installed beside the app under a name of its own, where it says so. It is not a record: only your own
 check counts.
+
+### CV-19: new in 1.5.2
+
+For these, make a clone of this project with three linked worktrees: two on branches of their own, one of them
+under `.claude/worktrees`, and one made from the clone's newest commit with `clear/rules.md` then removed, so that it
+isn't a CLEAR project (delete `~/Desktop/WorktreeDemo*` afterwards, and in `~/Desktop/WorktreeDemo` run
+`git worktree prune`):
+
+```bash
+git clone -q "$PWD" ~/Desktop/WorktreeDemo && cd ~/Desktop/WorktreeDemo && git worktree add -q ../WorktreeDemo-fix -b fix && git worktree add -q .claude/worktrees/agent-1a2b -b claude/agent-1a2b && git worktree add -q --detach ../WorktreeDemo-old && rm ../WorktreeDemo-old/clear/rules.md && cd -
+```
+
+**viewer-window#18.3: File ▸ Open Worktree**
+- Check: open `~/Desktop/WorktreeDemo`. File ▸ Open Worktree, after Open…, lists "WorktreeDemo — develop"
+  (the branch this checkout had checked out), ticked; a line; then "WorktreeDemo-fix — fix",
+  "WorktreeDemo-old — detached at" its commit and "agent-1a2b — claude/agent-1a2b", in the order of their paths. Each item's help tag is its folder's path.
+- Check: choose "WorktreeDemo-fix — fix": a new window opens on that folder, its subtitle starting "fix", and the
+  first window is as it was. Choosing the ticked item opens nothing.
+- Check: in Terminal, `git -C ~/Desktop/WorktreeDemo worktree add -q ../WorktreeDemo-new -b new`, then come back to
+  the window: the submenu lists "WorktreeDemo-new — new" too. Move `~/Desktop/WorktreeDemo-new` to the Trash and come
+  back: its item is dimmed and ends "(missing)", and choosing it opens nothing.
+- Check: open a folder that holds no `.git`, such as `docs`, or a single file: Open Worktree is dimmed.
+
+**viewer-window#18.5: the line at the foot of the sidebar**
+- Check: in `~/Desktop/WorktreeDemo`'s window, the sidebar ends with a hairline and a line holding a branch symbol and
+  the clone's branch, in grey, under Files, Evidence, Tasks and Search alike; its help tag is "Open a worktree of
+  this repository". Click it: it lists the same worktrees as File ▸ Open Worktree, the clone's ticked; choose
+  "WorktreeDemo-fix — fix": a new window opens, whose line says "fix".
+- Check: open enough folders in Files that the list is longer than the sidebar, and scroll it to any place: no row
+  shows on or behind the line, and the arrow keys never select it.
+- Check: with `docs` open, the sidebar ends with its list, and shows no such line.
+
+**viewer-window#18.7: whose Evidence and Tasks a worktree shows**
+- Check: choose "WorktreeDemo-old — detached at …" in Open Worktree. Its pill holds four symbols. Choose Evidence,
+  then Tasks: each starts with "From WorktreeDemo — develop" (its branch), in grey, cut in the middle when
+  the sidebar is narrow, and an Open button whose help tag is the clone's path, above the clone's specs and tasks.
+  Click Open: a window on `~/Desktop/WorktreeDemo` opens, with no such line.
+- Check: open `.claude/worktrees/agent-1a2b` (made from the clone's newest commit, so a CLEAR project): its own
+  Evidence and Tasks show, with no such line.
+
+**viewer-window#18.8: they are for reading**
+- Check: in `WorktreeDemo-old`'s window, click a spec, a clause and a test in Evidence, ⌘-click and double-click
+  one, and select one with the arrow keys and Return: rows open, close and are selected, but nothing changes in the
+  tab. In Tasks, click a task, ⌘-click it, double-click it and Control-click it: nothing changes in the tab, and no
+  shortcut menu shows.
+- Check: Tasks' line says how current the list is, with no Refresh button. No task shows Approve…, Passed…,
+  Failed…, Sign…, Run… or an eye; a task with a command keeps its copy button. CLEARView never asks to let it run the
+  project's `clear`. Without a list in the clone, the section says "Open the main checkout to list what remains to
+  be done".
+- Check: in the clone's own window, opened with Open, each of these works as before.
+
+**viewer-window#5.15: the sidebar's heading**
+- Check: as viewer-window#5.15 under "The sidebar and the project search" below, with `~/Desktop/WorktreeDemo` and
+  its worktrees: each window's title and sidebar heading read "WorktreeDemo", and the subtitle starts with its
+  branch.
+
+**viewer-window#12.15: Files, Evidence, Tasks and Search**
+- Check: as viewer-window#12.15 under the sidebar below, and in `WorktreeDemo-old`'s window: choose Tasks, then in
+  Terminal `rm ~/Desktop/WorktreeDemo/clear/rules.md` and come back to the window: the pill holds two symbols again,
+  and the sidebar shows Files. Restore the file with `git -C ~/Desktop/WorktreeDemo checkout clear/rules.md`.
 
 ### CV-18: new in 1.5.1
 
@@ -429,9 +500,12 @@ mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDe
 
 ### The sidebar and the project search
 
-**viewer-window#5.1: the sidebar's rows**
-- Check: open a folder. The sidebar shows the project's name as a heading, document rows with a document symbol,
+**viewer-window#5.15: the sidebar's rows**
+- Check: open a folder. The sidebar shows the window's title as a heading, document rows with a document symbol,
   and closed folder rows with a folder symbol and a disclosure triangle.
+- Check: open `~/Personal-iOS/days`, a CLEAR project whose README starts with the heading "README": the window's
+  title and the sidebar's heading are both "days", its folder's name. Open a folder that isn't a CLEAR project and
+  whose README starts with a heading: the title and heading are that heading.
 - Check: open a folder, then another whose first file is different, then select another file. Only that file's
   row is selected, and no row from the first folder shows.
 - Seen: the heading "CLEARView", document rows with their symbol, and closed folders with triangles. In 1.0,
@@ -481,7 +555,7 @@ mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDe
   is, a click on a disclosure triangle or below the rows gave the list focus too, and the shortcut menu still
   showed. Before the fix, the clicked row stayed grey and Down scrolled the page.
 
-**viewer-window#12.12: Files, Evidence, Tasks and Search**
+**viewer-window#12.15: Files, Evidence, Tasks and Search**
 - Check: the top of the sidebar shows one pill across its width, as Xcode's navigator bar, of glass on macOS 26 and
   later (on macOS 15, the window's material with a hairline edge), holding a folder symbol and a magnifying glass,
   each in the middle of its half, the chosen one in the accent colour (#D97757, or #E08A6D in Dark Mode) on a grey
@@ -491,7 +565,8 @@ mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDe
 - Check: open CLEARView's own folder, a CLEAR project. The pill holds four symbols: the folder, a checkmark in a
   diamond with the help tag "Evidence", a checklist with the help tag "Tasks", then the magnifying glass. Choose
   Tasks, then open a folder that has no `clear/rules.md`, or a single file: the pill holds two symbols again, and
-  the sidebar shows Files.
+  the sidebar shows Files. A linked worktree that isn't a CLEAR project, of a main checkout that is one, holds the
+  four symbols too (see "CV-19: new in 1.5.2" above).
 - Seen: in a test window given the app's accent colour, in light and Dark Mode, the pill across the sidebar's top,
   the folder in the accent colour on a grey circle and the magnifying glass black (white in Dark Mode), then the
   circle and the colour on the magnifying glass once Search was chosen, and no line under the pill. The window was

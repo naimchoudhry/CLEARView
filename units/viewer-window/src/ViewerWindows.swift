@@ -5,6 +5,8 @@
 // clear-implements: viewer-window#9.6
 // clear-implements: viewer-window#9.8
 // clear-implements: viewer-window#10.14
+// clear-implements: viewer-window#18.4
+import EvidenceContract
 import Foundation
 import Observation
 import ViewerWindowContract
@@ -109,6 +111,18 @@ final class ViewerWindows: ViewerWindowsModeling {
         frontOrder.removeAll { $0 == id }
         if keyModelID == id { keyModelID = nil }
         updateWindowRequests()
+    }
+
+    /// A worktree chosen in a menu: a model for a new window, opening its folder, which waits for its window as an
+    /// item from Finder does (9.3). The one the window shows, or a missing one, opens nothing (18.4).
+    @discardableResult func openWorktree(_ worktree: EvidenceWorktree) -> Task<Void, Never> {
+        guard !worktree.isAskedAbout, !worktree.isMissing else { return Task {} }
+        let model = makeModel()
+        models.append(model)
+        waiting.append(model)
+        let opening = model.open([worktree.folder])
+        updateWindowRequests()
+        return opening
     }
 
     /// Move Tab to New Window: a model for a new window, opening what the tab shows, which waits for its window as an

@@ -14,6 +14,7 @@
 // clear-implements: viewer-window#16.20
 // clear-implements: viewer-window#16.21
 // clear-implements: viewer-window#16.22
+// clear-implements: viewer-window#18.8
 import AppKit
 import EvidenceContract
 import ProjectFilesContract
@@ -41,7 +42,7 @@ struct ViewerTasksList: View {
                 if model.isRefreshingTasks {
                     ProgressView()
                         .controlSize(.small)
-                } else {
+                } else if model.sectionsCheckout == nil {
                     Button("Refresh") { model.refreshTasks() }
                 }
             }
@@ -49,7 +50,9 @@ struct ViewerTasksList: View {
         case .noList:
             VStack(spacing: 0) {
                 TasksListNote(list: nil, model: model)
-                TasksListMessage(text: "Refresh to list what remains to be done")
+                TasksListMessage(text: model.sectionsCheckout == nil
+                    ? "Refresh to list what remains to be done"
+                    : "Open the main checkout to list what remains to be done")
             }
         case .noRepository:
             VStack(spacing: 0) {
@@ -115,13 +118,14 @@ private struct TasksListNote: View {
                 // The project's command has no `todo`: the list stays as it was read (16.17).
                 EvidenceStateLabel(label: ViewerTaskLabels.lackNote(lacking), symbol: "questionmark.circle")
                 Spacer(minLength: 4)
-                refreshButton
+                if model.sectionsCheckout == nil { refreshButton }
             } else {
                 let note = ViewerTaskLabels.listNote(list)
                 EvidenceStateLabel(label: note, symbol: note.tone == .warning ? "exclamationmark.triangle.fill"
                                                                               : list == nil ? "info.circle" : "checkmark.circle")
                 Spacer(minLength: 4)
-                refreshButton
+                // The main checkout's list is for reading: no Refresh (18.8).
+                if model.sectionsCheckout == nil { refreshButton }
             }
         }
         .frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
@@ -255,7 +259,7 @@ private struct TaskGroupsList: View {
         // Right and Left change nothing here: the list has no rows to open or close (16.7).
         .onKeyPress(keys: [.leftArrow, .rightArrow]) { _ in .handled }
         .contextMenu(forSelectionType: String.self) { ids in
-            if let task = ids.first.flatMap(task(withID:)) {
+            if model.sectionsCheckout == nil, let task = ids.first.flatMap(task(withID:)) {
                 if let command = task.command {
                     Button("Copy Command") { ViewerTaskLabels.copy(command, to: .general) }
                 }
@@ -454,8 +458,12 @@ private struct TaskRow: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 2)
         } else {
-            let known = task.actions.indices.filter { ViewerTaskLabels.actionTitle(task.actions[$0].kind) != nil }
-            let observation = ViewerTaskLabels.observation(of: task, in: model.state)
+            // The main checkout's tasks are for reading: no buttons (18.8).
+            let isForReading = model.sectionsCheckout != nil
+            let known = isForReading ? [] : task.actions.indices.filter {
+                ViewerTaskLabels.actionTitle(task.actions[$0].kind) != nil
+            }
+            let observation = isForReading ? nil : ViewerTaskLabels.observation(of: task, in: model.state)
             if !known.isEmpty || observation != nil {
                 HStack(spacing: 6) {
                     ForEach(known, id: \.self) { index in

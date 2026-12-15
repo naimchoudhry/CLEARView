@@ -6,6 +6,7 @@
 // clear-implements: viewer-window#10.9
 // clear-implements: viewer-window#12.2
 // clear-implements: viewer-window#13.9
+// clear-implements: viewer-window#18.3
 import AppKit
 import SwiftUI
 import ViewerWindowContract
@@ -38,6 +39,7 @@ struct ViewerFileMenuItems: View {
             }
         }
         .keyboardShortcut("o")
+        ViewerWorktreeMenu(windows: windows)
         Divider()
         Button("Close Tab") {
             closeTab()

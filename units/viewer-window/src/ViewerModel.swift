@@ -1,7 +1,8 @@
 // clear-implements: viewer-window#8.4
-// clear-implements: viewer-window#12.12
+// clear-implements: viewer-window#12.15
 // clear-implements: viewer-window#15.1
 // clear-implements: viewer-window#16.17
+// clear-implements: viewer-window#18.1
 import EvidenceContract
 import Foundation
 import Observation
@@ -33,6 +34,8 @@ final class ViewerModel: ViewerModeling {
     var isCheckingClearCapabilities = false
     /// Why the last such check couldn't run the command, until one does.
     var clearCapabilitiesFailure: String?
+    /// The opened folder's worktrees, as the evidence reader last gave them (18.1).
+    var worktrees: [EvidenceWorktree] = []
     /// The subcommand the last refresh found the project's command lacks, until one finds it (16.17).
     var tasksLack: String?
     /// The refreshes of the list that run or wait for their turn, the one after an action's run included (16.9).
@@ -75,6 +78,7 @@ final class ViewerModel: ViewerModeling {
     @ObservationIgnored var searchNumber = 0
     @ObservationIgnored var evidenceNumber = 0
     @ObservationIgnored var tasksNumber = 0
+    @ObservationIgnored var worktreesNumber = 0
     @ObservationIgnored var scanTask: Task<Void, Never>?
     @ObservationIgnored var readTask: Task<Void, Never>?
     @ObservationIgnored var watchTask: Task<Void, Never>?

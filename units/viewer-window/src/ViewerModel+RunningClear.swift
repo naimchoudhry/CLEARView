@@ -8,6 +8,7 @@
 // clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.23
 // clear-implements: viewer-window#17.1
+// clear-implements: viewer-window#18.8
 import EvidenceContract
 import Foundation
 

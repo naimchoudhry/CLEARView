@@ -22,6 +22,21 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 
 ## What's new
 
+### 1.5.2
+
+- **Open a worktree.** File ▸ Open Worktree lists the worktrees of the opened folder's git repository, its main
+  checkout and each linked worktree made with `git worktree add`, such as those agents work in under
+  `.claude/worktrees`, by folder and branch, with the window's own ticked. Choose one to open it in a new window. The
+  same list is a click away on the line at the foot of the sidebar, which names the window's branch, and the window's
+  subtitle now starts with the branch, so two windows on two worktrees can be told apart. The list is read again each
+  time you come back to the window.
+- **A worktree shows its main checkout's Evidence and Tasks.** A worktree that isn't a CLEAR project, such as one made
+  from a commit before the project adopted CLEAR, lists its main checkout's Evidence and Tasks, for reading, under a
+  line that says whose they are, with an Open button that opens the main checkout in a window of its own.
+- **A CLEAR project is titled with its folder's name.** A CLEAR project's window, and its sidebar's heading, now
+  show its folder's name rather than its README's first heading, and a worktree of one shows its main checkout's
+  folder's name, so every window of a project has one title and the branch in the subtitle tells them apart.
+
 ### 1.5.1
 
 - **CLEAR Command help.** With a CLEAR project open, Help ▸ CLEAR Command Help opens a page about the project's
@@ -229,6 +244,12 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
   Cancel.
 - **Several windows.** Each window has its own folder, tabs, sidebar and searches. File ▸ New Window (⌘N) opens
   another one and asks which folder or file to show in it.
+- **Worktrees.** File ▸ Open Worktree lists the worktrees of the opened folder's git repository: its main checkout,
+  then each linked worktree, as its folder's name and its branch (or "detached at" a commit), with "(missing)" after
+  one whose folder is gone. The one the window shows is ticked; choose another to open it in a new window. The line
+  at the foot of the sidebar names the window's branch, and a click on it lists the same worktrees. In a worktree
+  that isn't a CLEAR project, Evidence and Tasks show its main checkout's, for reading: a line at their top says
+  whose they are, with an Open button that opens the main checkout, and nothing runs or opens in a tab there.
 - **Tabs, as in Xcode.** A click in the sidebar shows a file, or a folder's page, in the current tab; ⌘-click or
   double-click opens it in a new tab, and File ▸ New Tab (⌘T) opens another tab on the same file. Switching tabs
   highlights that tab's file in the sidebar, and each tab keeps its place in its file. Each tab shows its file's
@@ -249,9 +270,11 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 - **Zoom.** Zoom Out and Zoom In buttons in the toolbar, View ▸ Zoom In, Zoom Out and Actual Size, and pinch to zoom
   on the trackpad, from 70% to 300%. The zoom applies to every window and is remembered.
 - **Dark Mode.** A toolbar menu and View ▸ Dark Mode choose On, Off or System Default for the whole app.
-- **The project's name in the title bar.** CLEARView names the project after the first `#` heading in its README,
-  or else its Xcode workspace or project, its `Package.swift` or `package.json` name, or the folder's own name. The
-  path of the selected file or folder is shown under the name.
+- **The project's name in the title bar.** A CLEAR project is titled with its folder's name, and a linked worktree
+  of one with its main checkout's folder's name. Any other folder is named after the first `#` heading in its
+  README, or else its Xcode workspace or project, its `Package.swift` or `package.json` name, or the folder's own
+  name. The sidebar's heading shows the same title. The branch the folder has checked out and the path of the
+  selected file or folder are shown under the name.
 - **Single files too.** Open one Markdown file to read it on its own: the sidebar lists just that file, and the
   title bar shows its name.
 - **Markdown Studio's rendering.** Documents are converted with Markdown Studio 2.1's converter and styled like its
@@ -404,6 +427,11 @@ the paths it worked from, their fingerprint, and the commits `main` and `clear-r
 reads the file as it is and says it's out of date when that fingerprint, worked out again over the same files, or a
 branch, read from `refs/heads` or `packed-refs`, has changed. The section watches `clear/todo.json` while it shows,
 so the list comes back as soon as the command has run again.
+
+The worktrees are read by the evidence unit from the files git keeps, as `git worktree list` reads them: the opened
+folder's `.git`, the repository's `worktrees/<name>/gitdir` files, which say where each linked worktree is, and each
+one's `HEAD`, which names its branch or commit. It runs no `git`. The window reads them when a folder opens and each
+time it becomes the key window, as agents add worktrees and change branch while the app is open.
 
 Refresh and a task's actions run the project's own `clear/bin/clear` through the evidence unit's runner, which runs
 only in a folder the person has allowed, kept by its real path in the app's defaults. It starts the script with

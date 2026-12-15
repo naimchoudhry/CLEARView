@@ -1,9 +1,9 @@
-// clear-implements: viewer-window#5.1
 // clear-implements: viewer-window#5.2
 // clear-implements: viewer-window#5.9
 // clear-implements: viewer-window#5.10
 // clear-implements: viewer-window#5.13
 // clear-implements: viewer-window#5.14
+// clear-implements: viewer-window#5.15
 // clear-implements: viewer-window#8.5
 // clear-implements: viewer-window#8.6
 // clear-implements: viewer-window#8.7
@@ -15,17 +15,20 @@
 // clear-implements: viewer-window#12.6
 // clear-implements: viewer-window#12.9
 // clear-implements: viewer-window#12.10
-// clear-implements: viewer-window#12.12
 // clear-implements: viewer-window#12.14
+// clear-implements: viewer-window#12.15
+// clear-implements: viewer-window#18.7
 import AppKit
 import ProjectFilesContract
 import SwiftUI
 import ViewerWindowContract
 
 /// The sidebar: a control choosing between its sections, Files, Evidence and Tasks in a CLEAR project, and Search,
-/// and the section chosen.
+/// and the section chosen; Evidence and Tasks start with whose they are when they show the main checkout's.
 struct ViewerSidebar: View {
     let model: any ViewerModeling
+    /// Opens the main checkout from the line that says whose Evidence and Tasks a worktree shows (18.7).
+    let windows: any ViewerWindowsModeling
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,14 +38,16 @@ struct ViewerSidebar: View {
             case .files:
                 ViewerFileList(model: model)
             case .evidence:
+                ViewerSectionsNote(model: model, windows: windows)
                 ViewerEvidenceList(model: model)
             case .tasks:
+                ViewerSectionsNote(model: model, windows: windows)
                 ViewerTasksList(model: model)
             case .search:
                 ProjectSearchSection(model: model)
             }
         }
-        // The control stays at the top of the sidebar whatever its section shows, a message as much as a list (12.12).
+        // The control stays at the top of the sidebar whatever its section shows, a message as much as a list (12.15).
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
@@ -136,7 +141,8 @@ private struct ViewerFileList: View {
             List(selection: selection) {
                 if let tree = openTree {
                     let isCLEARProject = ViewerFolderSymbol.isCLEARProject(tree)
-                    Section(tree.name) {
+                    // The heading is the window's title for the folder (5.15, 6.5).
+                    Section(tree.kind == .folder ? model.windowTitle : tree.name) {
                         ForEach(tree.items) { item in
                             ViewerSidebarRow(item: item, isCLEARProject: isCLEARProject, model: model)
                         }

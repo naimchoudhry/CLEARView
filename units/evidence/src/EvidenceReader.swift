@@ -9,6 +9,7 @@
 // clear-implements: evidence#6.4
 // clear-implements: evidence#6.5
 // clear-implements: evidence#8.1
+// clear-implements: evidence#9.1
 import EvidenceContract
 import Foundation
 
@@ -28,6 +29,14 @@ nonisolated struct EvidenceReader: EvidenceReading {
 
     func capabilities(status: Int32, output: String) -> EvidenceCapabilities {
         Capabilities.read(status: status, output: output)
+    }
+
+    func worktrees(of folder: URL) async -> [EvidenceWorktree] {
+        await Self.worktreesOffTheMainActor(folder)
+    }
+
+    @concurrent private static func worktreesOffTheMainActor(_ url: URL) async -> [EvidenceWorktree] {
+        GitWorktrees.read(in: url)
     }
 
     @concurrent private static func tasksOffTheMainActor(_ url: URL) async throws(EvidenceError) -> EvidenceTaskList? {

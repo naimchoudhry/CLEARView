@@ -7,8 +7,8 @@
 // clear-implements: viewer-window#3.6
 // clear-implements: viewer-window#3.7
 // clear-implements: viewer-window#5.11
-// clear-implements: viewer-window#6.1
-// clear-implements: viewer-window#6.3
+// clear-implements: viewer-window#6.4
+// clear-implements: viewer-window#6.5
 // clear-implements: viewer-window#7.4
 // clear-implements: viewer-window#8.2
 // clear-implements: viewer-window#8.3
@@ -31,6 +31,7 @@
 // clear-implements: viewer-window#15.10
 // clear-implements: viewer-window#15.11
 // clear-implements: viewer-window#16.10
+// clear-implements: viewer-window#18.5
 import AppKit
 import MarkdownViewContract
 import ProjectFilesContract
@@ -89,8 +90,13 @@ private struct ViewerWindowContent: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            ViewerSidebar(model: model)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 260, max: 420)
+            // The branch, and the worktrees to open, at the foot of every section: under the section's list, which
+            // ends above it, so that no row shows through the line (18.5).
+            VStack(spacing: 0) {
+                ViewerSidebar(model: model, windows: windows)
+                ViewerWorktreeLine(model: model, windows: windows)
+            }
+            .navigationSplitViewColumnWidth(min: 180, ideal: 260, max: 420)
         } detail: {
             ViewerDetailArea(model: model, windows: windows, documentView: documentView, toolbarItems: toolbarItems)
         }

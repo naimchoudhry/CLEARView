@@ -25,6 +25,7 @@
 // clear-implements: viewer-window#16.18
 // clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.20
+// clear-implements: viewer-window#18.2
 import AppKit
 import EvidenceContract
 import Foundation
@@ -228,6 +229,14 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func copyCommand(_ command: String, to pasteboard: NSPasteboard) {
         ViewerTaskLabels.copy(command, to: pasteboard)
     }
+
+    public static func worktreeLabel(_ head: EvidenceWorktreeHead) -> String {
+        ViewerWorktreeLabels.label(head)
+    }
+
+    public static func worktreeTitle(_ worktree: EvidenceWorktree) -> String {
+        ViewerWorktreeLabels.title(worktree)
+    }
 }
 
 /// For a model that searches nothing: no file holds a match.
@@ -268,6 +277,10 @@ nonisolated struct NoEvidence: EvidenceReading {
 
     func holdsRepository(_ folder: URL) async -> Bool {
         false
+    }
+
+    func worktrees(of folder: URL) async -> [EvidenceWorktree] {
+        []
     }
 
     func capabilities(status: Int32, output: String) -> EvidenceCapabilities {

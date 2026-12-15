@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.13
+// clear-implements: help#4.14
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,12 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.5.2 — December 2026
+
+    - **Open a worktree:** File ▸ Open Worktree lists the worktrees of the opened folder's git repository, its main checkout and each linked worktree made with `git worktree add`, such as those agents work in under `.claude/worktrees`, by folder and branch. Choose one to open it in a new window. The same list is a click away on the line at the foot of the sidebar, which names the window's branch, and the window's subtitle now starts with the branch, so two windows on two worktrees can be told apart. CLEARView reads the list again each time you come back to the window.
+    - **A worktree shows its main checkout's Evidence and Tasks:** A worktree that isn't a CLEAR project, such as one made from a commit before the project adopted CLEAR, now lists its main checkout's Evidence and Tasks, for reading, under a line that says whose they are, with an Open button that opens the main checkout.
+    - **A CLEAR project is titled with its folder's name:** A CLEAR project's window, and its sidebar's heading, now show its folder's name rather than its README's first heading, and a worktree of one shows its main checkout's folder's name, so every window of a project has one title and the branch in the subtitle tells them apart.
+
     ## 1.5.1 — December 2026
 
     - **CLEAR Command help:** With a CLEAR project open, Help ▸ CLEAR Command Help opens a page about the project's `clear/bin/clear`: what it is and how to run it, a table of its commands, each linked to its section, and for each what it does, what it changes, who runs it, its options and an example. Once you've allowed the project, it lists only what its command offers. The page follows the app's zoom and Dark Mode.

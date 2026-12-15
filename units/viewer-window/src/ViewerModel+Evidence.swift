@@ -4,6 +4,8 @@
 // clear-implements: viewer-window#15.7
 // clear-implements: viewer-window#15.11
 // clear-implements: viewer-window#16.5
+// clear-implements: viewer-window#18.6
+// clear-implements: viewer-window#18.8
 import EvidenceContract
 import MarkdownViewContract
 import ProjectFilesContract
@@ -78,10 +80,10 @@ extension ViewerModel {
         return openInNewTab(target, after: current, detail: detail)
     }
 
-    /// Reads the opened project's evidence index, showing that it is reading only until it has first been read, and
+    /// Reads the opened project's evidence index, or its main checkout's (18.6), showing that it is reading only until it has first been read, and
     /// then what it read last until the newest reading is in (15.1, 15.11).
     @discardableResult func readEvidence() -> Task<Void, Never> {
-        guard !hasClosed, case .open(let tree) = state, isCLEARProject else { return Task {} }
+        guard !hasClosed, let folder = sectionsFolder else { return Task {} }
         evidenceTask?.cancel()
         evidenceNumber += 1
         let number = evidenceNumber
@@ -91,7 +93,7 @@ extension ViewerModel {
         let task = Task {
             let read: ViewerEvidence
             do throws(EvidenceError) {
-                read = .read(try await evidenceReader.index(of: tree.root))
+                read = .read(try await evidenceReader.index(of: folder))
             } catch {
                 read = .failed(ViewerMessages.cantReadEvidence(error))
             }
@@ -111,7 +113,8 @@ extension ViewerModel {
     }
 
     /// What a row of the Evidence list shows: a test's file's page with its `func` line found, or its spec's
-    /// `requirements.md` with a clause's `[<id>]` found (15.6, 15.7).
+    /// `requirements.md` with a clause's `[<id>]` found (15.6, 15.7); nothing while the section shows the main
+    /// checkout's, for reading (18.8).
     private func evidenceTarget(_ row: ViewerEvidenceRow) -> EvidenceTarget? {
         guard isCLEARProject else { return nil }
         switch row {
