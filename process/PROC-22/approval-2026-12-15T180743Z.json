@@ -1,0 +1,13 @@
+{
+  "ticket": "PROC-22",
+  "delta": "clear/deltas/PROC-22-drafter-model.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-15T18:07:43Z",
+  "delta_blob": "999b100195d6ce07ff51b2662d994ca17407e644",
+  "files": {
+    "clear/models.yaml": "06527b48cff65754e1590154e03ce5f1743fe6d0"
+  },
+  "fingerprint": "0a0c86232cab",
+  "head": "b0ac4ebcf1e78ac7e4ec727a82ea3fb6ad077737"
+}
