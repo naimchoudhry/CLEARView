@@ -1,0 +1,19 @@
+{
+  "spec": "evidence",
+  "clause": "5.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-15T21:14:09Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-7ad11d6f4b2f",
+  "build": "1.5.2 (13)",
+  "files": [
+    "units/evidence/src/EvidenceReader.swift",
+    "units/evidence/src/EvidenceUnit.swift",
+    "units/evidence/src/GitRepository.swift",
+    "units/evidence/src/GitWorktrees.swift",
+    "units/evidence/src/TasksList.swift"
+  ],
+  "head": "805464d9f0087524b4153e998fcf879d41bc820e",
+  "sample": "1ef30df65e852a7f696ba7ed3da1a6ea811ca436"
+}
