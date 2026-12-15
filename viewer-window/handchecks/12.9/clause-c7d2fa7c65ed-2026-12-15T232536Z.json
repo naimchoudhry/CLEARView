@@ -1,0 +1,15 @@
+{
+  "spec": "viewer-window",
+  "clause": "12.9",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-15T23:25:36Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-c7d2fa7c65ed",
+  "build": "1.5.2 (13)",
+  "files": [
+    "units/viewer-window/src/ViewerSidebar.swift"
+  ],
+  "head": "e96415dfa378dce53202d17f25ae3a987610565c",
+  "sample": "e96415dfa378dce53202d17f25ae3a987610565c"
+}
