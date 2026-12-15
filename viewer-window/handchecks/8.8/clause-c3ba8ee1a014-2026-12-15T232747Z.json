@@ -1,0 +1,16 @@
+{
+  "spec": "viewer-window",
+  "clause": "8.8",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-15T23:27:47Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-c3ba8ee1a014",
+  "build": "1.5.2 (13)",
+  "files": [
+    "units/viewer-window/src/ViewerModel+OtherApps.swift",
+    "units/viewer-window/src/ViewerWindowUnit.swift",
+    "units/viewer-window/src/ViewerWindowView.swift"
+  ],
+  "head": "e96415dfa378dce53202d17f25ae3a987610565c"
+}
