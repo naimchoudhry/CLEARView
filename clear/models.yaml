@@ -5,6 +5,10 @@ approved:
     models: ["claude-opus-5-5"]
     roles: [drafter, builder, toolsmith]
     data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
+  - tool: "Claude Code (desktop app)"   # the drafter alone, on another model: PROC-22
+    models: ["claude-fable-5-2"]
+    roles: [drafter]
+    data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
   - tool: "Claude Code (desktop app), separate sub-agent session"
     models: ["claude-sonnet-5-5"]
     roles: [auditor]
