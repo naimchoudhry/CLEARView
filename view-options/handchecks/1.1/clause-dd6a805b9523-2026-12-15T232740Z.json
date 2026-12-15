@@ -1,0 +1,15 @@
+{
+  "spec": "view-options",
+  "clause": "1.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-15T23:27:40Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-dd6a805b9523",
+  "build": "1.5.2 (13)",
+  "files": [
+    "app/AppServices.swift",
+    "units/view-options/src/ViewZoom.swift"
+  ],
+  "head": "e96415dfa378dce53202d17f25ae3a987610565c"
+}
