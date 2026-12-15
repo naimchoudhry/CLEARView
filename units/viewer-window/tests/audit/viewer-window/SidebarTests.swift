@@ -7,11 +7,29 @@ import MarkdownViewContract
 
 // Requirement 5: sidebar and selection.
 
-// clear-clause: viewer-window#5.1
+// clear-clause: viewer-window#5.15
 // clear-needs: app
-@Test("viewer-window#5.1: the sidebar lists the tree under the project's name with folder and document rows",
-      .disabled("NOT RUN: needs app: (1) open a folder whose tree is named \"Markdown Studio\" with README.md, specs and specs/a/requirements.md; the sidebar shows the heading \"Markdown Studio\", the row README.md with a document icon, and a closed folder row specs with a folder icon and disclosure triangle. (2) Must not show a row or selected row of an earlier tree: open a folder whose first file is AGENTS.md, then another whose first file is README.md, then select another file; only that file's row is shown selected and no row shows AGENTS.md"))
+@Test("viewer-window#5.15: the sidebar lists the opened tree in order under a heading with the window's title, folders as rows with a folder icon and a disclosure triangle, files as rows with a document icon",
+      .disabled("NOT RUN: needs app: open any folder that lists Markdown files: the sidebar's list has a heading showing the same text as the window's title; each folder is a row with a folder icon and a disclosure triangle, each file a row with a document icon, in the tree's order"))
 func sidebarListing() {}
+
+// clear-clause: viewer-window#5.15
+// clear-needs: app
+@Test("viewer-window#5.15: example: a tree named Markdown Studio listing README.md, specs and specs/a/requirements.md shows the heading Markdown Studio, the row README.md and a closed folder row specs",
+      .disabled("NOT RUN: needs app: open a folder named \"Markdown Studio\" (not a CLEAR project) with README.md, specs and specs/a/requirements.md; the sidebar shows the heading \"Markdown Studio\", the row README.md with a document icon, and a closed folder row specs with a folder icon and disclosure triangle"))
+func sidebarListingExample() {}
+
+// clear-clause: viewer-window#5.15
+// clear-needs: app
+@Test("viewer-window#5.15: example: opening /tmp/days, a CLEAR project whose README's heading is README, shows the heading days, as the window's title",
+      .disabled("NOT RUN: needs app: open a folder named days that lists clear/rules.md and whose README.md starts with the heading \"# README\": the sidebar's heading reads \"days\", the same as the window's title, not \"README\""))
+func sidebarHeadingClearProject() {}
+
+// clear-clause: viewer-window#5.15
+// clear-needs: app
+@Test("viewer-window#5.15: must not show a row, or a selected row, of a tree opened before; example: AGENTS.md, then README.md, then another file selected",
+      .disabled("NOT RUN: needs app: open a folder whose first file is AGENTS.md, then another whose first file is README.md, then select another file; only that file's row is shown selected, and no row shows AGENTS.md"))
+func sidebarNoEarlierTree() {}
 
 // clear-clause: viewer-window#5.2
 @Test("viewer-window#5.2: closing and opening a folder keeps the folders inside it as they were")

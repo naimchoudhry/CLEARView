@@ -7,88 +7,88 @@ import MarkdownViewContract
 
 // Requirements 6 and 7: the title, the app.
 
-// clear-clause: viewer-window#6.1
-@Test("viewer-window#6.1: an open folder titles the window with the project's name")
+// clear-clause: viewer-window#6.5
+@Test("viewer-window#6.5: a folder that doesn't list clear/rules.md, with no worktrees, titles the window with the project's name")
 func titleFolder() async {
     let h = Harness()
     await h.openFolder(url("/tmp/P"), name: "Markdown Studio", files: ["README.md"])
-    #expect(h.model.windowTitle == "Markdown Studio", "clause 6.1: expected \"Markdown Studio\", got \(h.model.windowTitle)")
+    #expect(h.model.windowTitle == "Markdown Studio", "clause 6.5: expected \"Markdown Studio\", got \(h.model.windowTitle)")
 }
 
-// clear-clause: viewer-window#6.1
-@Test("viewer-window#6.1: an open single file titles the window with the file's name")
+// clear-clause: viewer-window#6.5
+@Test("viewer-window#6.5: an open single file titles the window with the file's name")
 func titleSingleFile() async {
     let h = Harness()
     let file = url("/tmp/P/notes.md")
     h.scanner.gate.set(file, .success(TreeOracle.singleFileTree(folder: url("/tmp/P"), fileName: "notes.md")))
     await h.model.open([file]).value
-    #expect(h.model.windowTitle == "notes.md", "clause 6.1: expected \"notes.md\", got \(h.model.windowTitle)")
+    #expect(h.model.windowTitle == "notes.md", "clause 6.5: expected \"notes.md\", got \(h.model.windowTitle)")
 }
 
-// clear-clause: viewer-window#6.1
-@Test("viewer-window#6.1: while loading, the title is the folder's name")
+// clear-clause: viewer-window#6.5
+@Test("viewer-window#6.5: while loading, the title is the folder's name")
 func titleLoading() async {
     let h = Harness()
     let root = url("/tmp/P")
     h.stage(folder: root, name: "Markdown Studio", files: ["README.md"])
     h.scanner.gate.hold(root)
     let task = h.model.open([root])
-    await waitForScan(h, root, clause: "6.1")
-    #expect(h.model.windowTitle == "P", "clause 6.1: expected \"P\" while loading, got \(h.model.windowTitle)")
+    await waitForScan(h, root, clause: "6.5")
+    #expect(h.model.windowTitle == "P", "clause 6.5: expected \"P\" while loading, got \(h.model.windowTitle)")
     h.scanner.gate.release(root)
     await task.value
 }
 
-// clear-clause: viewer-window#6.1
-@Test("viewer-window#6.1: with nothing open the title is CLEARView")
+// clear-clause: viewer-window#6.5
+@Test("viewer-window#6.5: with nothing open the title is CLEARView")
 func titleNothingOpen() {
     let h = Harness()
-    #expect(h.model.windowTitle == "CLEARView", "clause 6.1: expected \"CLEARView\", got \(h.model.windowTitle)")
+    #expect(h.model.windowTitle == "CLEARView", "clause 6.5: expected \"CLEARView\", got \(h.model.windowTitle)")
 }
 
-// clear-clause: viewer-window#6.1
-@Test("viewer-window#6.1: after a failed open the title is CLEARView")
+// clear-clause: viewer-window#6.5
+@Test("viewer-window#6.5: after a failed open the title is CLEARView")
 func titleFailed() async {
     let h = Harness()
     let root = url("/tmp/Locked")
     h.scanner.gate.set(root, .failure(.unreadable))
     await h.model.open([root]).value
-    #expect(h.model.windowTitle == "CLEARView", "clause 6.1: expected \"CLEARView\", got \(h.model.windowTitle)")
+    #expect(h.model.windowTitle == "CLEARView", "clause 6.5: expected \"CLEARView\", got \(h.model.windowTitle)")
 }
 
-// clear-clause: viewer-window#6.3
-@Test("viewer-window#6.3: with a folder open the subtitle is the selected file's or folder's relative path")
+// clear-clause: viewer-window#6.4
+@Test("viewer-window#6.4: with a folder open for which the reader gives no worktrees the subtitle is the selected file's or folder's relative path")
 func subtitleFolder() async {
     let h = Harness()
     await h.openFolder(url("/tmp/P"), files: ["README.md", "specs/a/requirements.md"])
     await h.model.select("specs/a/requirements.md").value
-    #expect(h.model.windowSubtitle == "specs/a/requirements.md", "clause 6.3: expected \"specs/a/requirements.md\", got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "specs/a/requirements.md", "clause 6.4: expected \"specs/a/requirements.md\", got \(h.model.windowSubtitle)")
     await h.model.select("README.md").value
-    #expect(h.model.windowSubtitle == "README.md", "clause 6.3: expected \"README.md\", got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "README.md", "clause 6.4: expected \"README.md\", got \(h.model.windowSubtitle)")
     await h.model.select("specs/a").value
-    #expect(h.model.windowSubtitle == "specs/a", "clause 6.3: expected \"specs/a\", got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "specs/a", "clause 6.4: expected \"specs/a\", got \(h.model.windowSubtitle)")
 }
 
-// clear-clause: viewer-window#6.3
-@Test("viewer-window#6.3: with a single file, nothing selected or nothing open the subtitle is empty")
+// clear-clause: viewer-window#6.4
+@Test("viewer-window#6.4: with a single file, nothing open, or no worktrees and nothing selected the subtitle is empty")
 func subtitleEmpty() async {
     let h = Harness()
-    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" with nothing open, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.4: expected \"\" with nothing open, got \(h.model.windowSubtitle)")
     let file = url("/tmp/P/notes.md")
     h.scanner.gate.set(file, .success(TreeOracle.singleFileTree(folder: url("/tmp/P"), fileName: "notes.md")))
     await h.model.open([file]).value
-    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" for a single file, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.4: expected \"\" for a single file, got \(h.model.windowSubtitle)")
     await h.openFolder(url("/tmp/Q"), files: ["a.md"])
     await h.model.select(nil).value
-    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" with nothing selected, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.4: expected \"\" with nothing selected, got \(h.model.windowSubtitle)")
     let gone = url("/tmp/Gone")
     h.scanner.gate.set(gone, .failure(.notFound))
     await h.model.open([gone]).value
-    #expect(h.model.windowSubtitle == "", "clause 6.3: expected \"\" after a failed open, got \(h.model.windowSubtitle)")
+    #expect(h.model.windowSubtitle == "", "clause 6.4: expected \"\" after a failed open, got \(h.model.windowSubtitle)")
 }
 
-// clear-clause: viewer-window#6.1, viewer-window#6.3
-@Test("viewer-window#6.3: property: title and subtitle follow the open tree and the selection")
+// clear-clause: viewer-window#6.5, viewer-window#6.4
+@Test("viewer-window#6.4: property: with no worktrees held, title and subtitle follow the open tree and the selection")
 func titleSubtitleProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 62)
     for round in 0..<120 {
@@ -96,12 +96,12 @@ func titleSubtitleProperty() async {
         let files = TreeGenerator.randomFiles(&rng)
         let tree = await h.openFolder(url("/tmp/P"), name: "Project \(round)", files: files)
         let listed = TreeOracle.allFiles(tree.items).map(\.relativePath) + TreeOracle.allFolders(tree.items)
-        #expect(h.model.windowTitle == "Project \(round)", "clause 6.1: round \(round): expected the project name, got \(h.model.windowTitle) \(seedNote(rng))")
+        #expect(h.model.windowTitle == "Project \(round)", "clause 6.5: round \(round): expected the project name, got \(h.model.windowTitle) \(seedNote(rng))")
         for _ in 0..<5 {
             let pick: String? = Bool.random(using: &rng) ? nil : listed.randomElement(using: &rng)
             await h.model.select(pick).value
             #expect(h.model.windowSubtitle == (pick ?? ""),
-                    "clause 6.3: round \(round), selected \(describe(pick)): expected subtitle \(describe(pick ?? "")), got \(h.model.windowSubtitle) \(seedNote(rng))")
+                    "clause 6.4: round \(round), selected \(describe(pick)): expected subtitle \(describe(pick ?? "")), got \(h.model.windowSubtitle) \(seedNote(rng))")
         }
     }
 }

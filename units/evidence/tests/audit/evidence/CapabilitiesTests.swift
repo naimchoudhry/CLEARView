@@ -183,30 +183,36 @@ struct CapabilitiesTests {
         let seed = rng.seed
         var listed = 0, unreadable = 0, nothing = 0
         for round in 0..<200 {
-            let status: Int32 = rng.chance(60) ? 0 : Int32(rng.int(1...255))
-            let names = (0..<rng.int(0...6)).map { _ in rng.pick(Self.namePool) }
+            // Every fourth round is made to give each answer (round 0: lists; 1: nothing, a status that isn't 0; 2: unreadable,
+            // output that isn't JSON), so each is seen at least 50 times whatever the seed; the others are drawn freely.
+            let forced = round % 4
+            var status: Int32 = rng.chance(60) ? 0 : Int32(rng.int(1...255))
+            var names = (0..<rng.int(0...6)).map { _ in rng.pick(Self.namePool) }
+            if forced == 0 { status = 0; names = (0..<rng.int(1...4)).map { _ in rng.pick(["todo", "status", "sign"]) } }
+            if forced == 1 { status = Int32(rng.int(1...255)) }
             var object: [String: Any] = ["clear": "0.5", "command": "0.5.0", "checks": [rng.pick(Self.namePool)], "report_only": [String]()]
-            switch rng.int(0...7) {
+            switch forced == 0 ? 7 : rng.int(0...7) {
             case 0: object["format"] = rng.pick([0, 2, 3, 11, -1, 1.5] as [Any])
             case 1: object["format"] = rng.pick(["1", NSNull(), true, [1]] as [Any])
             case 2: break
             default: object["format"] = 1
             }
-            switch rng.int(0...7) {
+            switch forced == 0 ? 7 : rng.int(0...7) {
             case 0: object["subcommands"] = rng.pick([NSNull(), 1, "todo", ["a": "b"], [names, names]] as [Any])
             case 1: object["subcommands"] = names + [rng.pick([1, NSNull(), true, ["x"]] as [Any])]
             case 2: break
             default: object["subcommands"] = names
             }
             var output = String(decoding: try! JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]), as: UTF8.self)
-            if rng.chance(15) { output = String(output.prefix(rng.int(0...output.count))) }
+            if forced != 0 && rng.chance(15) { output = String(output.prefix(rng.int(0...output.count))) }
+            if forced == 2 { output = rng.pick(["not json", "{", "[1, 2", "", "\u{0}", "{\"format\": 1, \"subcommands\": [\"todo\""]); status = 0 }
             if rng.chance(50) { output += "\n" }
             let want = Self.oracle(status: status, output: output)
             let got = read(status, output)
             switch want { case .lists: listed += 1; case .unreadable: unreadable += 1; case .listsNothing: nothing += 1 }
             #expect(Self.agrees(got, want), "clause 8.1 (seed \(seed), round \(round)): status \(status), output \(output.debugDescription): expected \(want), got \(got)")
         }
-        #expect(listed > 30 && unreadable > 30 && nothing > 30, "instrument fault (seed \(seed)): \(listed) listed, \(unreadable) unreadable and \(nothing) nothing were generated")
+        #expect(listed >= 40 && unreadable >= 40 && nothing >= 40, "instrument fault (seed \(seed)): \(listed) listed, \(unreadable) unreadable and \(nothing) nothing were generated, expected at least 40 of each")
     }
 
     // clear-clause: evidence#8.1

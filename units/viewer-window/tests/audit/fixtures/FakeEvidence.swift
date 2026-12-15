@@ -30,6 +30,13 @@ nonisolated final class FakeEvidence: EvidenceReading {
         var taskReadingsAtQuestion: [Int] = []
         var capabilitiesAnswer: EvidenceCapabilities?
         var capabilityReadings: [CapabilityReading] = []
+        var indexByFolder: [String: Result<EvidenceIndex, EvidenceError>] = [:]
+        var tasksByFolder: [String: Result<EvidenceTaskList?, EvidenceError>] = [:]
+        var worktreesByFolder: [String: [EvidenceWorktree]] = [:]
+        var worktreeFolders: [String] = []
+        var worktreeAnswers = 0
+        var holdingWorktrees: Set<String> = []
+        var worktreeWaiters: [String: [CheckedContinuation<Void, Never>]] = [:]
     }
 
     /// What the Viewer gave `capabilities(status:output:)`: the status and the output of a run of `capabilities`.
@@ -39,6 +46,42 @@ nonisolated final class FakeEvidence: EvidenceReading {
     }
 
     private let state: Mutex<State>
+
+    // MARK: Worktrees and answers per folder (viewer-window, Requirements 18)
+
+    /// What `worktrees(of: folder)` answers for the folder at `folderPath`, from now on (a held reading answers with what is
+    /// set when it is released); [] for a folder the test gave nothing for.
+    func setWorktrees(_ worktrees: [EvidenceWorktree], for folderPath: String) {
+        state.withLock { $0.worktreesByFolder[folderPath] = worktrees }
+    }
+
+    /// The folders' paths `worktrees(of:)` was asked about, in order.
+    var worktreeQuestions: [String] { state.withLock { $0.worktreeFolders } }
+    /// How many of those questions were answered.
+    var worktreeAnswers: Int { state.withLock { $0.worktreeAnswers } }
+
+    /// Readings of the worktrees of `folderPath` made from now on wait until `releaseWorktrees(for:)`.
+    func holdWorktrees(for folderPath: String) { _ = state.withLock { $0.holdingWorktrees.insert(folderPath) } }
+
+    func releaseWorktrees(for folderPath: String) {
+        let resumed: [CheckedContinuation<Void, Never>] = state.withLock { s in
+            s.holdingWorktrees.remove(folderPath)
+            return s.worktreeWaiters.removeValue(forKey: folderPath) ?? []
+        }
+        for continuation in resumed { continuation.resume() }
+    }
+
+    /// What the index (the tasks list) of the folder at `folderPath` answers, in place of what `setIndex` (`setTasks`) chose.
+    func setIndex(_ index: EvidenceIndex, for folderPath: String) {
+        state.withLock { $0.indexByFolder[folderPath] = .success(index) }
+    }
+    func setTasks(_ list: EvidenceTaskList?, for folderPath: String) {
+        state.withLock { $0.tasksByFolder[folderPath] = .success(list) }
+    }
+
+    /// Whether the index or the tasks list of the folder at `folderPath` was ever read.
+    func indexWasRead(of folderPath: String) -> Bool { state.withLock { $0.indexFolders.contains(folderPath) } }
+    func tasksWereRead(of folderPath: String) -> Bool { state.withLock { $0.taskFolders.contains(folderPath) } }
 
     init(index: EvidenceIndex = EvidenceIndex(specs: [], records: .read)) {
         state = Mutex(State(index: .success(index)))
@@ -152,8 +195,26 @@ nonisolated final class FakeEvidence: EvidenceReading {
             }
             if !mustWait { continuation.resume() }
         }
-        let result: Result<EvidenceIndex, EvidenceError> = state.withLock { $0.index }
+        let result: Result<EvidenceIndex, EvidenceError> = state.withLock { $0.indexByFolder[folder.path] ?? $0.index }
         return try result.get()
+    }
+
+    func worktrees(of folder: URL) async -> [EvidenceWorktree] {
+        state.withLock { $0.worktreeFolders.append(folder.path) }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let mustWait: Bool = state.withLock { s in
+                if s.holdingWorktrees.contains(folder.path) {
+                    s.worktreeWaiters[folder.path, default: []].append(continuation)
+                    return true
+                }
+                return false
+            }
+            if !mustWait { continuation.resume() }
+        }
+        return state.withLock { s in
+            s.worktreeAnswers += 1
+            return s.worktreesByFolder[folder.path] ?? []
+        }
     }
 
     func capabilities(status: Int32, output: String) -> EvidenceCapabilities {
@@ -191,7 +252,7 @@ nonisolated final class FakeEvidence: EvidenceReading {
             }
             if !mustWait { continuation.resume() }
         }
-        let (result, logs): (Result<EvidenceTaskList?, EvidenceError>, [EventLog]) = state.withLock { ($0.tasks, $0.logs) }
+        let (result, logs): (Result<EvidenceTaskList?, EvidenceError>, [EventLog]) = state.withLock { ($0.tasksByFolder[folder.path] ?? $0.tasks, $0.logs) }
         for log in logs { log.add("read") }
         return try result.get()
     }
