@@ -1,0 +1,16 @@
+{
+  "spec": "help",
+  "clause": "5.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-15T17:33:29Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-9b6098e7dafb",
+  "build": "1.5.2 (13)",
+  "files": [
+    "app/AppServices.swift",
+    "app/CLEARViewApp.swift",
+    "units/help/src/ClearCommandHelp.swift"
+  ],
+  "head": "c15509e263a6ffb7867fd6d5e2efc20c6fb387ab"
+}
