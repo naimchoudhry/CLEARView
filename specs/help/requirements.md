@@ -135,6 +135,11 @@ page).
   - Decided: 2026-12-08. The guide has listed the other keys since 1.2.2, which no clause said until 2.8 (CV-13):
     2.6 lists the menus' shortcuts only. 2.9 adds the Tasks list's (viewer-window CV-12-supersede).
 
+- [2.10] THE guide's Windows section SHALL say that File ▸ Open Worktree lists the worktrees of the opened folder's
+  git repository, and opens the one chosen in a new window (viewer-window#18.3, #18.4); and that a worktree that
+  isn't a CLEAR project lists its main checkout's Evidence and Tasks, for reading (viewer-window#18.6, #18.8).
+  - Example: `guideSection(id: "windows")?.markdown` holds "File ▸ Open Worktree", "worktree" and "main checkout".
+
 ### Requirement 3: Searching the guide
 
 - [3.1] THE Guide's sidebar SHALL have a search field with the prompt "Search the Guide".
@@ -192,15 +197,17 @@ page).
 
 - [4.12] SUPERSEDED by 4.13 on 2026-12-13 (delta CV-17)
 
-- [4.13] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
+- [4.13] SUPERSEDED by 4.14 on 2026-12-15 (delta CV-19)
+
+- [4.14] THE Version History page SHALL be "# Version History", a blank line, "You're using CLEARView
   **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first, each
   listing what the release brought.
-  - Example: `versionHistoryMarkdown(currentVersion: "1.5.1 (12)")` starts with "# Version History\n\nYou're using
-    CLEARView **1.5.1 (12)**.\n\n## 1.5.1 — December 2026".
-  - Example: the release headings run "## 1.5.1 — December 2026", "## 1.5 — December 2026", "## 1.4.2 — December
-    2026", "## 1.4.1 — December 2026", "## 1.4 — December 2026", "## 1.3 — December 2026", "## 1.2.2 — December
-    2026", "## 1.2.1 — December 2026", "## 1.2 — December 2026", "## 1.1.2 — December 2026", "## 1.1 — December
-    2026", then "## 1.0 — December 2026".
+  - Example: `versionHistoryMarkdown(currentVersion: "1.5.2 (13)")` starts with "# Version History\n\nYou're
+    using CLEARView **1.5.2 (13)**.\n\n## 1.5.2 — December 2026".
+  - Example: the release headings run "## 1.5.2 — December 2026", "## 1.5.1 — December 2026", "## 1.5 — December
+    2026", "## 1.4.2 — December 2026", "## 1.4.1 — December 2026", "## 1.4 — December 2026", "## 1.3 — December
+    2026", "## 1.2.2 — December 2026", "## 1.2.1 — December 2026", "## 1.2 — December 2026", "## 1.1.2 — December
+    2026", "## 1.1 — December 2026", then "## 1.0 — December 2026".
 
 ### Requirement 5: CLEAR Command help
 

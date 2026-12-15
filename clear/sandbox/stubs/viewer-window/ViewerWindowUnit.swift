@@ -50,4 +50,6 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func tasksLackNote(_ subcommand: String) -> ViewerEvidenceLabel { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func clearCapabilitiesNote(_ capabilities: EvidenceCapabilities?) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func copyCommand(_ command: String, to pasteboard: NSPasteboard) { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func worktreeLabel(_ head: EvidenceWorktreeHead) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func worktreeTitle(_ worktree: EvidenceWorktree) -> String { fatalError("stub: the auditor's sandbox has no implementation") }
 }

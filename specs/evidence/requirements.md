@@ -21,7 +21,8 @@ the evidence. The viewer shows it (viewer-window, Requirement 15). The reader al
 be done that `clear/bin/clear todo` writes (Requirement 6), which the viewer's Tasks section shows (viewer-window,
 Requirement 16). And the Clear_Runner runs the project's own `clear/bin/clear` for the viewer, once the person allows
 it for the project, to bring that list up to date and to carry out a task the person checks off (Requirement 7). It
-is the only part that runs a program.
+is the only part that runs a program. The reader also lists the checkouts of the opened folder's git repository, its
+main one and its linked worktrees (Requirement 9), which the viewer offers to open (viewer-window, Requirement 18).
 
 "A CLEAR project" is a folder holding the file `clear/rules.md`. "A spec" is a folder anywhere under its `specs`
 folder that holds a `requirements.md`, named by the folder's name, as `clear/bin/clear` names it. Paths are relative
@@ -424,3 +425,84 @@ printed. A command from before CLEAR 0.5 has no `capabilities`.
     reads the help text or compares version numbers. A command whose `capabilities` doesn't succeed is taken as one
     from before 0.5: the owner chose (2026-12-10) that the viewer then runs it as before, with a note
     (viewer-window#16.17).
+
+### Requirement 9: The repository's worktrees
+
+A git repository has one main checkout and any number of linked worktrees, made with `git worktree add`: each a
+folder of its own, with a branch of its own checked out. Agents work in linked worktrees, often in hidden folders with
+made-up names, such as `.claude/worktrees/<name>`. The reader lists a repository's checkouts from the files git keeps
+(5.1), for the viewer to show and open (viewer-window, Requirement 18).
+
+"The repository's folder" is the one 2.1 reads: the `.git` in the folder asked about, when that is a folder; or, when
+it is a file reading `gitdir: <path>`, the folder that path names, or the folder that this one's `commondir` file
+names, where it holds one, as a linked worktree's does. A path in one of git's files that doesn't start with `/` is
+read from the folder that holds the file. A folder's path is given as these files give it, with `.` and `..` worked
+out and no `/` at its end; two paths that differ only in links name one folder (`clear/environment.md`).
+
+- [9.1] WHEN asked for the worktrees of a folder, THE Evidence_Reader SHALL list the checkouts of the repository
+  whose `.git` is in that folder: its main checkout first, then its linked worktrees in the order of their folders'
+  paths' UTF-8 bytes (1.4), each with its folder, whether it is the main checkout, whether it is the folder asked
+  about, and whether it is missing. The main checkout is the folder that holds the repository's folder, when that is
+  named `.git`; or the folder asked about, when its `.git` is a file that names the repository's folder itself; and
+  there is none otherwise, as in a bare repository. A linked worktree is each folder `worktrees/<name>` of the
+  repository's folder that holds a `gitdir` file: its folder is the one that holds the path on that file's first
+  line, and it is missing when nothing is at that path. The folder asked about is the main checkout when its `.git`
+  is the repository's folder or names it, and otherwise the linked worktree whose `worktrees/<name>` its `.git`
+  names. With no `.git` in the folder asked about, or one that is neither such a folder nor such a file, it SHALL
+  list none.
+  - A `gitdir` file whose first line is empty names no folder, and its `worktrees/<name>` isn't listed. Of the
+    folders of `worktrees` that name one folder, the first by its name's UTF-8 bytes is the one listed, and one
+    that names the main checkout's folder isn't listed. A `.git` file whose path names no folder is no such file.
+  - Must not: look for `.git` in a folder around the one asked about (6.4); list a folder of `worktrees` that holds
+    no `gitdir` file, or one folder twice; run git, or write anything (5.1).
+  - Example: `/tmp/P`, a repository on the branch `main` with one commit, after `git worktree add ../P-fix -b fix`
+    and `git worktree add --detach .claude/worktrees/tidy-1a2b` there: asked about `/tmp/P` → three, none missing:
+    `/tmp/P`, the main checkout and the folder asked about; then `/tmp/P-fix`; then
+    `/tmp/P/.claude/worktrees/tidy-1a2b`, as `-` comes before `/` in UTF-8. Asked about `/tmp/P-fix` → the same
+    three, with `/tmp/P-fix` the folder asked about, and `/tmp/P` still the main checkout.
+  - Example: then `/tmp/P-fix` moved to the Trash → the same three, with `/tmp/P-fix` missing; then
+    `git worktree prune` in `/tmp/P` → `/tmp/P` and `/tmp/P/.claude/worktrees/tidy-1a2b` only.
+  - Example: `/tmp/Q`, a repository with no linked worktree → one: `/tmp/Q`, the main checkout and the folder asked
+    about. A folder with no `.git`, or `/tmp/P/docs`, a folder inside a checkout → none.
+  - Example: `/tmp/B.git`, made with `git clone --bare /tmp/P /tmp/B.git`, after
+    `git -C /tmp/B.git worktree add ../B-main main`: asked about `/tmp/B-main` → one: `/tmp/B-main`, the folder asked
+    about, and no main checkout.
+  - Example: `/tmp/P/.git/worktrees/W`, whose `gitdir` file reads `../../../../W/.git`, as
+    `git worktree add --relative-paths` writes it → the folder `/tmp/W`; `/tmp/P/.git/worktrees/x`, holding only a
+    `HEAD` file → not listed.
+  - Example: 9.1's `/tmp/P`, with `/tmp/P/.git/worktrees/e`, whose `gitdir` file is empty or only a line break →
+    not listed; with `worktrees/a` and `worktrees/b`, whose `gitdir` files both read `/tmp/W/.git`, and whose
+    `HEAD` files name the branches `a` and `b` → `/tmp/W` once, on the branch `a`; with `worktrees/m`, whose
+    `gitdir` file reads `/tmp/P/.git` → `/tmp/P` once, the main checkout, with the main checkout's `HEAD`.
+  - Example: `/tmp/P-fix` with its `.git` file deleted and the folder left → listed, and missing. A folder whose
+    `.git` is a file reading `gitdir: /tmp/nowhere`, where nothing is → none.
+
+- [9.2] THE Evidence_Reader SHALL give each worktree (9.1) what it has checked out, from the first line of its `HEAD`
+  file, without the white space at its ends: the `HEAD` of the repository's folder for the main checkout, and of
+  `worktrees/<name>` for a linked worktree. It is a branch, when the line reads `ref: <ref>`: named by the ref
+  without `refs/heads/` at its start, or by the whole ref when it starts otherwise. It is a commit, when the line
+  is 40 or 64 hexadecimal digits, as git leaves `HEAD` when no branch is checked out: named by its first 7 digits.
+  And it is unknown when there is no such file, or its first line is neither.
+  - The ref is what follows `ref:` without the spaces and tabs at its ends, with or without a space after the
+    colon, as git reads the line; with nothing left, the line is neither. A hexadecimal digit is `0` to `9`, `a`
+    to `f` or `A` to `F`, and a commit's 7 digits are given as the file writes them.
+  - Must not: read the commit a branch names, or say whether the branch exists.
+  - Example: a `HEAD` reading `ref: refs/heads/clear-batch-3` and a line break → the branch `clear-batch-3`;
+    `ref: refs/heads/claude/tidy-1a2b` → the branch `claude/tidy-1a2b`; `ref: refs/remotes/origin/main` → the
+    branch `refs/remotes/origin/main`.
+  - Example: `1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d` → the commit `1a2b3c4`; an empty `HEAD`, one reading
+    `hello`, one of 39 hexadecimal digits, or none → unknown.
+  - Example: `ref:refs/heads/main` → the branch `main`; `ref:` or `ref: ` and nothing more → unknown;
+    `1A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D` → the commit `1A2B3C4`.
+  - Example: 9.1's `/tmp/P` → `/tmp/P` has the branch `main`, `/tmp/P-fix` the branch `fix`, and
+    `/tmp/P/.claude/worktrees/tidy-1a2b` the commit that `git rev-parse --short=7 HEAD` prints there. A repository
+    just made with `git init -b main`, with no commit yet → the branch `main`.
+
+- [9.3] THE Evidence_Reader SHALL say of each checkout it lists (9.1) whether its folder is a CLEAR project: whether
+  it holds the file `clear/rules.md`. A missing checkout is not one.
+  - Must not: read the file; say so of a folder in which `clear/rules.md` is a folder.
+  - Example: 9.1's `/tmp/P`, with `clear/rules.md` committed on `main` after `/tmp/P-fix` was made, and so not in
+    `/tmp/P-fix` → `/tmp/P` is a CLEAR project, and `/tmp/P-fix` is not; once a file `/tmp/P-fix/clear/rules.md`
+    is written, committed or not → both are.
+  - Example: a checkout in which `clear/rules.md` is a folder → not one; a worktree whose branch holds
+    `clear/rules.md` and whose folder was then removed, so that it is missing → not one.

@@ -24,6 +24,7 @@ find bar of its own. This spec covers:
 - the app's windows, a window's tabs, the toolbar, the project search and the find bar;
 - folder pages: what a folder holds and, in a CLEAR project, what it is for.
 - in a CLEAR project, its audit evidence and what remains to be done.
+- the worktrees of the opened folder's git repository, and opening one in a window of its own.
 
 Each window's state is held by its viewer model (`ViewerModeling`), which the window's views show. The app's
 windows are held by the window set (`ViewerWindowsModeling`), made by `ViewerWindowEntryPoint.makeWindows`.
@@ -160,12 +161,16 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 
 ### Requirement 5: Sidebar and selection
 
-- [5.1] THE Viewer's sidebar SHALL list the opened tree in order (project-files#2.6) under a heading with the
-  project's name: each folder as a row with a folder icon and a disclosure triangle, and each file as a row with a
-  document icon.
+- [5.1] SUPERSEDED by 5.15 on 2026-12-15 (delta CV-19)
+
+- [5.15] THE Viewer's sidebar SHALL list the opened tree in order (project-files#2.6) under a heading with the
+  window's title for the folder (6.5): each folder as a row with a folder icon and a disclosure triangle, and each
+  file as a row with a document icon.
   - Example: opening a folder whose tree is named "Markdown Studio" and lists `README.md`, `specs`,
     `specs/a/requirements.md` → the sidebar shows the heading "Markdown Studio", the row `README.md`, and a
     closed folder row `specs`. (Checked by hand in the running app.)
+  - Example: opening `/tmp/days`, whose tree is named "README" and lists `clear/rules.md` → the heading "days",
+    as the window's title. (Checked by hand in the running app.)
   - Must not: show a row, or a selected row, of a tree opened before.
   - Example: opening a folder whose first file is `AGENTS.md`, then another whose first file is `README.md`, then
     selecting another file → only that file's row is shown selected, and no row shows `AGENTS.md`. (Checked by
@@ -333,20 +338,51 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
 
 ### Requirement 6: Title
 
-- [6.1] THE Viewer SHALL title the window with the project's name (project-files#4.1) while a folder is open; with
-  the file's name while a single file is open; with the folder's or file's name while it is loading; and
-  "CLEARView" when nothing is open or opening failed.
-  - Example: a folder tree named "Markdown Studio" → `windowTitle` "Markdown Studio".
-  - Example: a single-file tree for `/tmp/P/notes.md` → "notes.md"; loading `/tmp/P` → "P"; a new model → "CLEARView";
-    a failed open → "CLEARView".
+- [6.1] SUPERSEDED by 6.5 on 2026-12-15 (delta CV-19)
 
 - [6.2] SUPERSEDED by 6.3 on 2026-12-06 (delta CV-5)
 
-- [6.3] THE Viewer SHALL give the window a subtitle: the path, relative to the opened folder, of the current tab's
-  file or folder while a folder is open, and nothing otherwise.
-  - Example: selection `specs/a/requirements.md` in a folder tree → `windowSubtitle` "specs/a/requirements.md";
-    selection `specs/a` → "specs/a".
-  - Example: a single-file tree, or nothing selected, or nothing open → "".
+- [6.3] SUPERSEDED by 6.4 on 2026-12-15 (delta CV-19)
+
+- [6.4] THE Viewer SHALL give the window a subtitle while a folder is open: the label (18.2) of what the opened
+  folder has checked out, as the worktrees the window holds say of the folder asked about (18.1), then the path,
+  relative to the opened folder, of the current tab's file or folder, the two joined by " — " when there are both;
+  and nothing otherwise.
+  - Example: `/tmp/P` open, the evidence reader giving `/tmp/P` as the folder asked about, on the branch `fix`:
+    selection `specs/a/requirements.md` → `windowSubtitle` "fix — specs/a/requirements.md"; selection `specs/a` →
+    "fix — specs/a"; nothing selected → "fix".
+  - Example: the same folder on the branch `claude/tidy-1a2b`, with the selection `README.md` →
+    "claude/tidy-1a2b — README.md"; on the commit `1a2b3c4` → "detached at 1a2b3c4 — README.md".
+  - Example: a folder for which the reader gives no worktrees, or gives the folder asked about with what it has
+    checked out unknown: selection `specs/a/requirements.md` → "specs/a/requirements.md"; selection `specs/a` →
+    "specs/a"; nothing selected → "".
+  - Example: a single-file tree, or nothing open → "".
+
+- [6.5] THE Viewer SHALL title the window, while a folder is open, with the first of these that applies: the
+  name of the main checkout's folder, while the worktrees the window holds (18.1) give the folder asked about as a
+  linked worktree and give a main checkout, and either the opened tree lists `clear/rules.md` or the main checkout
+  is a CLEAR project (evidence#9.3); the opened folder's own name, while its tree lists `clear/rules.md`; and
+  otherwise the project's name (project-files#4.1). A folder's own name is the last part of its path. It SHALL
+  title the window with the file's name while a single file is open; with the folder's or file's name while it is
+  loading; and "CLEARView" when nothing is open or opening failed.
+  - Must not: title a CLEAR project, or a linked worktree of one, with the name its README's heading or its Xcode
+    project gives (project-files#4.1).
+  - Example: `/tmp/days` open, its tree named "README" and listing `clear/rules.md`: with the evidence reader
+    giving no worktrees → `windowTitle` "days"; with the reader giving `/tmp/days` as the main checkout and the
+    folder asked about → "days".
+  - Example: `/tmp/days/.claude/worktrees/agents-9fed56` open, its tree named "README" and listing only
+    `README.md`, with the reader giving `/tmp/days` as the main checkout, a CLEAR project, and the opened folder as
+    a linked worktree and the folder asked about → "days", once the worktrees are read, and "README" until then;
+    with the main checkout not a CLEAR project → "README"; with the opened tree listing `clear/rules.md` and the
+    main checkout not a CLEAR project → "days"; with the opened tree listing `clear/rules.md` and the reader
+    giving no main checkout, as in a bare repository → "agents-9fed56".
+  - Example: a folder tree named "Markdown Studio" that doesn't list `clear/rules.md`, with no worktrees →
+    "Markdown Studio".
+  - Example: a single-file tree for `/tmp/P/notes.md` → "notes.md"; loading `/tmp/P` → "P"; a new model →
+    "CLEARView"; a failed open → "CLEARView".
+  - Decided (2026-12-15, the owner): "I would always like the project name if the folder is from a clear
+    project", after `days` showed "README", its README's heading; of the readings offered, the folder's name, and
+    the main checkout's folder's name in a linked worktree.
 
 ### Requirement 7: The app
 
@@ -951,9 +987,12 @@ sidebar's Search section.
 
 - [12.11] SUPERSEDED by 12.12 on 2026-12-08 (delta CV-12)
 
-- [12.12] THE Viewer's sidebar SHALL have two sections, Files, the opened tree (Requirement 5), and Search, the
+- [12.12] SUPERSEDED by 12.15 on 2026-12-15 (delta CV-19)
+
+- [12.15] THE Viewer's sidebar SHALL have two sections, Files, the opened tree (Requirement 5), and Search, the
   project search; and, while the opened folder's tree lists `clear/rules.md`, as for CLEAR's folder symbols (5.9),
-  two more between them: Evidence (Requirement 15), then Tasks (Requirement 16). A control at the top of the sidebar
+  or the window shows its main checkout's Evidence and Tasks (18.6), two more between them: Evidence (Requirement
+  15), then Tasks (Requirement 16). A control at the top of the sidebar
   SHALL choose between them, drawn as Xcode's navigator bar draws its tools: one pill across the sidebar's width, of
   glass on macOS 26 and later and before that of the window's material with a hairline edge, with no line under it,
   holding, in this order, a folder symbol with the help tag "Files", while there are Evidence and Tasks sections a
@@ -961,8 +1000,10 @@ sidebar's Search section.
   glass with the help tag "Search", each in the middle of its part of the pill, the chosen one in the accent colour
   on a grey circle and the others in the primary colour. Each SHALL be named by its help tag for accessibility, the
   chosen one marked selected. Each window SHALL start on Files, and SHALL go back to Files when, showing Evidence or
-  Tasks, it opens a folder or file that has no such section.
-  - Must not: offer Evidence or Tasks while the opened tree doesn't list `clear/rules.md`, as for a single file.
+  Tasks, it comes to have no such section: when it opens a folder or file that has none, and when it stops showing
+  its main checkout's (18.6).
+  - Must not: offer Evidence or Tasks while the opened tree doesn't list `clear/rules.md` and the window doesn't
+    show its main checkout's (18.6), as for a single file.
   - Example: a new model → `sidebarMode` is `.files`, and `sidebarModes` is [.files, .search]; setting it to
     `.search` → `.search`, and the opened tree, the tabs and `expandedFolders` are unchanged.
   - Example: opening a folder whose tree lists `clear/rules.md` → `sidebarModes` is [.files, .evidence, .tasks,
@@ -970,6 +1011,11 @@ sidebar's Search section.
     `sidebarModes` is [.files, .search], and `sidebarMode` is `.files`.
   - Example: with a folder open whose tree doesn't list `clear/rules.md`, setting `sidebarMode` to `.evidence` or
     `.tasks` → it stays as it was.
+  - Example: with a reader that gives for `/tmp/W` the worktrees [`/tmp/P` (the main checkout, a CLEAR project),
+    `/tmp/W` (the folder asked about)]: opening `/tmp/W`, whose tree doesn't list `clear/rules.md` →
+    `sidebarModes` is [.files, .evidence, .tasks, .search]; setting `sidebarMode` to `.tasks` → `.tasks`; the
+    reader then giving `/tmp/P` as not a CLEAR project, and `windowDidBecomeKey()` → `sidebarModes` is [.files,
+    .search], and `sidebarMode` is `.files`.
   - Example: in the running app, the sidebar's top shows one pill holding the two symbols, the folder in the
     accent colour on a grey circle, as Xcode's navigator bar shows its tools; choosing Search moves the circle and
     the accent colour to the magnifying glass. With a CLEAR project open, the pill holds four symbols: the folder,
@@ -979,7 +1025,10 @@ sidebar's Search section.
     pill, as Xcode's navigator bar has its tools, and then for the chosen one in the accent colour. 2026-12-08
     (delta CV-11): 12.1, with the Evidence section, only for a CLEAR project, as the owner asked, and second, before
     Search, as the owner then asked. 2026-12-08 (delta CV-12): 12.11, with the Tasks section after Evidence, which
-    the owner chose over a page in a tab or a window of its own.
+    the owner chose over a page in a tab or a window of its own. 2026-12-15 (delta CV-19): 12.12, with the two
+    sections also in a linked worktree that isn't a CLEAR project, showing its main checkout's (18.6): on the
+    trial build the owner found that none of a project's older worktrees showed them, and chose "Show main's
+    instead" over leaving such a worktree without them.
 
 - [12.13] WHEN the project search is stopped for running too long (project-files#8.10), THE Viewer SHALL show
   "Search took too long" in red in place of the summary, and no results.
@@ -2066,3 +2115,141 @@ The CLEAR Command window (help, Requirement 5) shows the subcommands the project
     (2026-12-13) that 16.17's Must not allows `capabilities` only before a refresh or an action: the owner chose
     (2026-12-13) that 17.1 says it is the one other run, and 16.17 stays as it is; one `clearCapabilities` holds what
     the command listed last, from either.
+
+### Requirement 18: Worktrees
+
+A git repository has a main checkout and any number of linked worktrees, each a folder with a branch of its own
+checked out (evidence, Requirement 9). Agents work in linked worktrees, often in hidden folders with made-up names,
+such as `.claude/worktrees/<name>`, which the open panel doesn't show. The Viewer lists the worktrees of the opened
+folder's repository, names what each has checked out, and opens one in a window of its own, so that the person can
+watch the work in each. It reads what git keeps in its files, and runs no program for it (evidence#5.1). Examples use
+the model made by `makeModel(scanner:reader:watcher:editor:searcher:revealer:evidence:xcode:)`, its evidence reader
+under the test's control. A worktree is written as its folder with what it has checked out, such as `/tmp/P-fix` (on
+`fix`).
+
+- [18.1] WHEN a folder has been opened (3.1), and WHEN its window becomes the key window, whatever the sidebar
+  shows, THE Viewer SHALL ask the evidence reader for the opened folder's worktrees (evidence#9.1) and hold them
+  (`worktrees`), holding what it read last until then. It SHALL hold none while nothing is open, while a single file
+  is open, and while a folder is loading or couldn't be opened.
+  - Must not: hold one folder's worktrees once another folder is opened or loading; ask about a single file's
+    folder; run a program to learn them.
+  - Example: with a reader that counts how often it is asked for worktrees, and gives for `/tmp/P` the list
+    [`/tmp/P` (the main checkout and the folder asked about, on `develop`), `/tmp/P/.claude/worktrees/w1` (on
+    `clear-batch-3`)]: opening `/tmp/P` → asked once, and `worktrees` is that list; `windowDidBecomeKey()` → asked
+    twice; the reader then giving that list with `/tmp/P-fix` (on `fix`) as well, and `windowDidBecomeKey()` →
+    `worktrees` is the new list, with the sidebar showing Files, Search, Evidence or Tasks.
+  - Example: then opening `/tmp/Q`, its scan held back → `worktrees` is []; the scan returning, with the reader
+    giving none for `/tmp/Q` → still [].
+  - Example: a new model, a model whose open failed, and one with the single file `/tmp/P/notes.md` open →
+    `worktrees` is [], and `windowDidBecomeKey()` asks the reader for none.
+  - Example: opening `/tmp/A`, the reader's answer for it held back, then opening `/tmp/B` → once both answers have
+    come, `worktrees` is what the reader gave for `/tmp/B`.
+
+- [18.2] THE Viewer SHALL say what a worktree has checked out (evidence#9.2) in a label (`worktreeLabel`): a
+  branch's name; "detached at <commit>" for a commit; and nothing when it is unknown. It SHALL title a worktree
+  (`worktreeTitle`) with its folder's name, then " — " and its label when it has one, then " (missing)" when it is
+  missing (evidence#9.1).
+  - Example: the labels of the branch `clear-batch-3` → "clear-batch-3"; of the branch `claude/tidy-1a2b` →
+    "claude/tidy-1a2b"; of the commit `1a2b3c4` → "detached at 1a2b3c4"; of unknown → "".
+  - Example: the titles of `/tmp/days` (on `develop`) → "days — develop"; of
+    `/tmp/days/.claude/worktrees/project-rewrite-traced-2ce0ca` (on `clear-batch-3`) →
+    "project-rewrite-traced-2ce0ca — clear-batch-3"; of `/tmp/My Fix` (on the commit `1a2b3c4`) →
+    "My Fix — detached at 1a2b3c4"; of `/tmp/W`, unknown → "W"; of `/tmp/P-fix` (on `fix`), missing →
+    "P-fix — fix (missing)".
+
+- [18.3] THE App SHALL have the menu File ▸ Open Worktree, after Open…: a submenu that lists the worktrees the
+  window in front holds (18.1), in their order, with a line between the main checkout and the linked worktrees;
+  each item titled as 18.2 titles its worktree, with the folder's path as its help tag, and a tick on the one that
+  is the folder asked about, which the window shows. The item of a missing worktree SHALL be dimmed. WHILE the
+  window in front holds no worktrees, or no viewer window is open, Open Worktree itself SHALL be dimmed.
+  - Example: in the running app, with a clone of a demo project open that has two linked worktrees, one of them
+    under `.claude/worktrees/`, File ▸ Open Worktree lists the clone's folder with its branch, ticked; a line; then
+    the two worktrees, each as its folder's name, " — " and its branch. Choosing one opens a new window that shows
+    its folder, with its branch in the subtitle (6.4), and the first window is as it was. After
+    `git worktree add` makes a third in Terminal, coming back to the window lists it too; after a worktree's folder
+    is moved to the Trash, coming back shows its item dimmed, ending "(missing)". With a folder open that holds no
+    `.git`, or a single file, Open Worktree is dimmed. (Checked by hand in the running app.)
+
+- [18.4] WHEN the user chooses a worktree (18.3, 18.5), THE Window_Set SHALL open its folder in a new window
+  (`openWorktree`), as when Finder hands the app a folder while the window in front shows one (9.3). Choosing the
+  worktree that is the folder asked about, which the window already shows, or a missing one, SHALL open nothing.
+  - Must not: open it in the window in front, in place of what that shows (2.3), or change what another window
+    shows.
+  - Example: a set whose front model shows `/tmp/P` open: `openWorktree` of `/tmp/P-fix` (on `fix`), neither the
+    folder asked about nor missing → `models` holds a second model, which opens `/tmp/P-fix`;
+    `modelForNewWindow()` then returns that model, whose `isOpenPanelShown` → false; and the first model still shows
+    `/tmp/P`.
+  - Example: the same set: `openWorktree` of `/tmp/P` (the folder asked about), or of `/tmp/G` (missing) → `models`
+    still holds one model, which shows `/tmp/P`.
+  - Example: `openWorktree` of `/tmp/P-fix`, whose scan then throws `.notFound`, as when the folder was removed
+    after the list was read → the new model's `detail` is the message titled "Can't Open “P-fix”" (3.4).
+
+- [18.5] WHILE the window holds worktrees (18.1), THE Viewer SHALL show at the foot of the sidebar, under whichever
+  section it shows, one line: a branch symbol (`arrow.triangle.branch`), then the label (18.2) of the folder asked
+  about, or "No branch" when it has none, in the secondary colour, with the help tag "Open a worktree of this
+  repository". The line SHALL be a menu: a click on it SHALL list the worktrees as File ▸ Open Worktree lists them
+  (18.3), with the same titles, line, tick, dimmed items and help tags, and choosing one SHALL open it (18.4).
+  The section's list SHALL end above the line, under a hairline, so that no row shows through it. WHILE the window
+  holds no worktrees, the sidebar SHALL show no such line.
+  - Must not: be a row of a list: the line can't be selected, and the arrow keys (5.14, 12.10, 15.12, 16.7) pass
+    over it; lie over the list, its rows scrolling behind it.
+  - Example: in the running app, with the clone of 18.3's Example open, the foot of the sidebar shows the branch
+    symbol and the clone's branch in grey, under Files, Search, Evidence and Tasks alike; a click on it lists the
+    same worktrees as File ▸ Open Worktree, the clone's ticked, and choosing another opens it in a new window,
+    whose line names its own branch. With a list longer than the sidebar, scrolled to any place, no row shows on
+    or behind the line. With a folder open that holds no `.git`, the sidebar ends with its list, and shows no such
+    line. (Checked by hand in the running app.)
+
+- [18.6] WHILE a folder is open whose tree doesn't list `clear/rules.md`, the folder asked about is a linked
+  worktree, and the worktrees the window holds (18.1) list a main checkout that is a CLEAR project (evidence#9.3),
+  THE Viewer SHALL show that main checkout's Evidence and Tasks in the window (`sectionsCheckout` is the main
+  checkout then, and nil otherwise): the sidebar has the two sections (12.15), and the Evidence section lists the
+  evidence index (15.1), and the Tasks section the remaining tasks list (16.20), that the evidence reader gives
+  for the main checkout's folder, read when 15.11 and 16.16 read an opened project's, with the main checkout's
+  folder in the opened folder's place.
+  - Must not: show the main checkout's while the opened folder's own tree lists `clear/rules.md`, as a worktree
+    that is a CLEAR project shows its own; show another linked worktree's; ask the evidence reader for the index
+    or the list of the opened folder then.
+  - Example: with a reader that gives for `/tmp/W` the worktrees [`/tmp/P` (the main checkout, a CLEAR project, on
+    `develop`), `/tmp/W` (the folder asked about, on `fix`)], for `/tmp/P` an index with the spec `a` and a list
+    with one task, and that counts what it is asked: opening `/tmp/W`, whose tree lists only `README.md` →
+    `sectionsCheckout` is `/tmp/P`'s; setting `sidebarMode` to `.evidence` → `evidence` is `/tmp/P`'s index;
+    setting it to `.tasks` → `tasks` is `/tmp/P`'s list; and the reader was asked for no index or list of
+    `/tmp/W`.
+  - Example: the same reader, `/tmp/W`'s tree listing `clear/rules.md` → `sectionsCheckout` is nil, and Evidence
+    lists the index the reader gives for `/tmp/W`.
+  - Example: `sectionsCheckout` is nil, and `sidebarModes` is [.files, .search], with `/tmp/P` itself open, its
+    tree not listing `clear/rules.md`; with `/tmp/W` open and the reader giving `/tmp/P` as not a CLEAR project;
+    with it giving no main checkout, as for a bare repository's worktree (evidence#9.1); and with it giving no
+    worktrees.
+
+- [18.7] WHILE the window shows its main checkout's Evidence and Tasks (18.6), THE Viewer SHALL start each of the
+  two sections with a line above whatever the section shows: "From " and the main checkout's title (18.2), such as
+  "From days — develop", in the secondary colour, cut in its middle when it doesn't fit; and, at its end, an Open
+  button, which opens the main checkout in a new window (18.4), with the help tag "Open " and its folder's path.
+  WHILE it doesn't, the sections SHALL show no such line.
+  - Must not: be a row of a list: the line can't be selected, and the arrow keys (15.12, 16.7) pass over it.
+  - Example: in the running app, with a clone of a demo CLEAR project open in a linked worktree made from a commit
+    before the project had `clear/rules.md`, the sidebar's pill holds four symbols; Evidence and Tasks each start
+    with "From ", the clone's folder's name, " — " and its branch, in grey, with an Open button, above the
+    clone's specs and tasks; Open opens the clone in a new window, which shows no such line. A worktree made from
+    the clone's newest commit shows its own Evidence and Tasks, with no such line. (Checked by hand in the
+    running app.)
+
+- [18.8] WHILE the window shows its main checkout's Evidence and Tasks (18.6), the two sections SHALL be for
+  reading. Their rows open and close and are selected as elsewhere (15.1, 15.12, 16.7), but choosing a row of the
+  Evidence list or a task, by a click, a ⌘-click, a double-click or the arrow keys, SHALL show nothing in a tab.
+  The Tasks section SHALL show its line saying how current the list is (16.15) without the Refresh button; no
+  task SHALL have the buttons that carry it out or show its observation (16.11, 16.21), or a shortcut menu; and
+  where there is no list it SHALL say "Open the main checkout to list what remains to be done". THE Viewer SHALL run no `clear/bin/clear` there, for a click, by itself (16.16)
+  or to check what the command offers (17.1), and SHALL not ask to allow one (16.10).
+  - Must not: read a document of the main checkout into a tab of the worktree's window, whose documents are its
+    own folder's; run the main checkout's `clear/bin/clear` from another folder's window.
+  - Example: 18.6's first Example, with Tasks shown: `showEvidence` of `a`'s row, `showTask` of the task,
+    `refreshTasks()` and `checkClearCapabilities()` → the tabs are as they were, the runner has run nothing, and
+    `clearPermissionQuestion` is nil; `windowDidBecomeKey()`, with the list out of date and `/tmp/P` and `/tmp/W`
+    both allowed → the list is read again, and the runner has still run nothing.
+  - Example: in the running app, in 18.7's worktree, clicking a spec, a clause, a test and a task changes nothing
+    in the tab; the Tasks section shows how current the list is with no Refresh button, and its tasks show no
+    buttons but the one that copies a command; in the clone's own window, opened with Open, each of them works as before. (Checked by hand in the
+    running app.)

@@ -140,7 +140,7 @@ nonisolated public struct ViewerMovedTab: Hashable, Sendable {
     }
 }
 
-/// The sidebar's sections, in the order its control shows them (viewer-window#12.12).
+/// The sidebar's sections, in the order its control shows them (viewer-window#12.15).
 nonisolated public enum ViewerSidebarMode: Hashable, Sendable, CaseIterable {
     /// The opened tree (viewer-window, Requirement 5).
     case files
@@ -347,7 +347,10 @@ public protocol ViewerModeling: AnyObject, Observable {
     var expandedFolders: Set<String> { get }
     /// What the current tab shows, or a message when there is no tab (viewer-window#10.2).
     var detail: ViewerDetail { get }
+    /// The window's title: for a folder, the main checkout's folder's name in a linked worktree of a CLEAR project,
+    /// the folder's own name in a CLEAR project, and otherwise the project's name (viewer-window#6.5).
     var windowTitle: String { get }
+    /// What the opened folder has checked out, then the current tab's path (viewer-window#6.4).
     var windowSubtitle: String { get }
     /// Whether the open panel is showing; the window sets it back to false when the panel closes.
     var isOpenPanelShown: Bool { get set }
@@ -432,10 +435,10 @@ public protocol ViewerModeling: AnyObject, Observable {
     // The sidebar and the project search (viewer-window, Requirement 12).
 
     /// Which section the sidebar shows; the sidebar's control sets it. Choosing Evidence reads the evidence index
-    /// again, and choosing Tasks the remaining tasks list (viewer-window#12.12, #15.11, #16.16).
+    /// again, and choosing Tasks the remaining tasks list (viewer-window#12.15, #15.11, #16.16).
     var sidebarMode: ViewerSidebarMode { get set }
     /// The sections the sidebar's control offers, in order: Evidence and Tasks only while the opened folder's tree
-    /// lists `clear/rules.md` (viewer-window#12.12).
+    /// lists `clear/rules.md`, or the window shows its main checkout's (viewer-window#12.15, #18.6).
     var sidebarModes: [ViewerSidebarMode] { get }
     /// The project search's text and options (viewer-window#12.3).
     var projectSearch: ProjectSearchQuery { get }
@@ -473,10 +476,21 @@ public protocol ViewerModeling: AnyObject, Observable {
     /// The toolbar's Open in Xcode button (viewer-window#15.9).
     @discardableResult func openInXcode() -> Task<Void, Never>
     /// The window became the key window: reads the evidence index again while the sidebar shows Evidence, and the
-    /// remaining tasks list while it shows Tasks, refreshing it when it is out of date and the project is allowed.
-    /// The task finishes once it has been read, and refreshed and read again if it was, or at once when nothing is
-    /// read (viewer-window#15.11, #16.16).
+    /// remaining tasks list while it shows Tasks, refreshing it when it is out of date and the project is allowed;
+    /// and reads the opened folder's worktrees again, whatever the sidebar shows. The task finishes once they have
+    /// been read, and the list refreshed and read again if it was, or at once when nothing is read
+    /// (viewer-window#15.11, #16.16, #18.1).
     @discardableResult func windowDidBecomeKey() -> Task<Void, Never>
+
+    // The worktrees of the opened folder's git repository (viewer-window, Requirement 18).
+
+    /// The opened folder's worktrees, as the evidence reader last gave them, or none while no folder is open
+    /// (viewer-window#18.1).
+    var worktrees: [EvidenceWorktree] { get }
+
+    /// The main checkout whose Evidence and Tasks the window shows, for reading: while the opened folder is a linked
+    /// worktree that isn't a CLEAR project and its main checkout is one; nil otherwise (viewer-window#18.6, #18.8).
+    var sectionsCheckout: EvidenceWorktree? { get }
 
     // The sidebar's Tasks section, in a CLEAR project (viewer-window, Requirement 16).
 
@@ -596,6 +610,10 @@ public protocol ViewerWindowsModeling: AnyObject, Observable {
     /// window shows, and that window then closes the tab (viewer-window#10.14). The task finishes once the new
     /// window's model has opened it and read the tab's file.
     @discardableResult func moveTabToNewWindow(_ id: ViewerTab.ID, of model: any ViewerModeling) -> Task<Void, Never>
+    /// A worktree chosen in File ▸ Open Worktree or at the foot of the sidebar: a new window opening its folder,
+    /// unless it is the folder asked about or is missing (viewer-window#18.4). The task finishes once it has been
+    /// opened, or at once when nothing opens.
+    @discardableResult func openWorktree(_ worktree: EvidenceWorktree) -> Task<Void, Never>
 }
 
 /// What a tab's pane asks `app/` to show: a document, the opened folder its images come from, and what the page
@@ -652,8 +670,8 @@ public protocol ViewerWindowEntryPoint {
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                           searcher: any ProjectSearching, revealer: any ViewerFileRevealing,
                           evidence: any EvidenceReading, xcode: any ViewerFileEditing) -> any ViewerModeling
-    /// As above, with an evidence reader that finds no specs, no records and no tasks list, and an Xcode that isn't
-    /// installed.
+    /// As above, with an evidence reader that finds no specs, no records, no tasks list and no worktrees, and an
+    /// Xcode that isn't installed.
     static func makeModel(scanner: any ProjectScanning, reader: any ProjectFileReading,
                           watcher: any ProjectFileWatching, editor: any ViewerFileEditing,
                           searcher: any ProjectSearching, revealer: any ViewerFileRevealing) -> any ViewerModeling
@@ -681,8 +699,8 @@ public protocol ViewerWindowEntryPoint {
     /// (viewer-window#11.2).
     static func makeWindowView(windows: any ViewerWindowsModeling, documentView: @escaping ViewerDocumentViewMaker,
                                toolbarItems: AnyView) -> AnyView
-    /// File menu: New Window, New Tab, Open…, Close Tab and Close Window, acting on the window in front
-    /// (viewer-window#9.2, #9.5, #10.9, #7.2).
+    /// File menu: New Window, New Tab, Open…, Open Worktree, Close Tab and Close Window, acting on the window in
+    /// front (viewer-window#9.2, #9.5, #10.9, #7.2, #18.3).
     static func makeFileMenuItems(windows: any ViewerWindowsModeling) -> AnyView
     /// Edit ▸ Find: Find…, Find Next, Find Previous, Hide Find Bar and Find in Project… (viewer-window#13.9).
     static func makeFindMenuItems(windows: any ViewerWindowsModeling) -> AnyView
@@ -751,4 +769,10 @@ public protocol ViewerWindowEntryPoint {
     static func clearCapabilitiesNote(_ capabilities: EvidenceCapabilities?) -> ViewerEvidenceLabel?
     /// Puts `command` on `pasteboard` as plain text, in place of what it held (viewer-window#16.4).
     static func copyCommand(_ command: String, to pasteboard: NSPasteboard)
+    /// What a worktree has checked out, as the subtitle and the foot of the sidebar say it: a branch's name,
+    /// "detached at 1a2b3c4", or "" when it is unknown (viewer-window#18.2).
+    static func worktreeLabel(_ head: EvidenceWorktreeHead) -> String
+    /// A worktree's title in a menu, such as "project-rewrite-traced-2ce0ca — clear-batch-3" or
+    /// "P-fix — fix (missing)" (viewer-window#18.2).
+    static func worktreeTitle(_ worktree: EvidenceWorktree) -> String
 }

@@ -2,8 +2,9 @@
 import Foundation
 
 // What CLEARView reads about a CLEAR project's audit evidence (evidence): each spec's clauses and the audit tests
-// tagged with them, the newest report and Gate 2 approval on `clear-records`, and the evidence fingerprint; and the
-// list of what remains to be done that `clear/bin/clear todo` writes.
+// tagged with them, the newest report and Gate 2 approval on `clear-records`, and the evidence fingerprint; the
+// list of what remains to be done that `clear/bin/clear todo` writes; and the checkouts of the opened folder's git
+// repository.
 
 /// A CLEAR project's evidence index (evidence, Requirements 1–3).
 nonisolated public struct EvidenceIndex: Hashable, Sendable {
@@ -395,6 +396,45 @@ nonisolated public enum EvidenceCapabilities: Hashable, Sendable {
     case unreadable(String)
 }
 
+/// One checkout of a git repository: its main checkout, or a linked worktree made with `git worktree add`
+/// (evidence#9.1).
+nonisolated public struct EvidenceWorktree: Hashable, Sendable, Identifiable {
+    /// Its folder's path, which no other worktree of the list has.
+    public var id: String { folder.path }
+    /// The checkout's folder, as git's files give it.
+    public let folder: URL
+    /// Whether it is the repository's main checkout, not a linked worktree.
+    public let isMain: Bool
+    /// What it has checked out (evidence#9.2).
+    public let head: EvidenceWorktreeHead
+    /// Whether it is the folder that was asked about.
+    public let isAskedAbout: Bool
+    /// Whether nothing is where git has its folder, as after the folder was removed without `git worktree remove`.
+    public let isMissing: Bool
+    /// Whether its folder is a CLEAR project, holding the file `clear/rules.md`; a missing one isn't (evidence#9.3).
+    public let isCLEARProject: Bool
+
+    public init(folder: URL, isMain: Bool, head: EvidenceWorktreeHead, isAskedAbout: Bool, isMissing: Bool,
+                isCLEARProject: Bool) {
+        self.folder = folder
+        self.isMain = isMain
+        self.head = head
+        self.isAskedAbout = isAskedAbout
+        self.isMissing = isMissing
+        self.isCLEARProject = isCLEARProject
+    }
+}
+
+/// What a worktree has checked out, from its `HEAD` file (evidence#9.2).
+nonisolated public enum EvidenceWorktreeHead: Hashable, Sendable {
+    /// A branch, named without `refs/heads/`, such as "clear-batch-3"; or any other ref, named in full.
+    case branch(String)
+    /// No branch: a commit, named by its first 7 digits, such as "1a2b3c4".
+    case detached(String)
+    /// Its `HEAD` is missing, or reads as neither.
+    case unknown
+}
+
 /// Reads a CLEAR project's evidence, only reading files: it runs no program and writes nothing (evidence#5.1).
 nonisolated public protocol EvidenceReading: Sendable {
     /// The evidence index of the CLEAR project at `folder` (evidence, Requirements 1–3).
@@ -410,6 +450,9 @@ nonisolated public protocol EvidenceReading: Sendable {
     /// What a run of `clear/bin/clear capabilities` that ended with `status` and printed `output` says the command
     /// can do (evidence#8.1).
     func capabilities(status: Int32, output: String) -> EvidenceCapabilities
+    /// The checkouts of the repository whose `.git` is in `folder`: its main checkout, then its linked worktrees,
+    /// each with what it has checked out; none when `folder` holds no `.git` (evidence, Requirement 9).
+    func worktrees(of folder: URL) async -> [EvidenceWorktree]
 }
 
 /// Runs a CLEAR project's own `clear/bin/clear`, only in the folders the person allows. It is the only part of
@@ -426,8 +469,8 @@ nonisolated public protocol EvidenceClearRunning: Sendable {
 
 /// The entry point the evidence and `app/` call: `public enum EvidenceUnit: EvidenceEntryPoint` in `src/`.
 public protocol EvidenceEntryPoint {
-    /// The reader of evidence files, of the `clear-records` branch, of the remaining tasks list and of what the
-    /// command can do (evidence, Requirements 1–6 and 8).
+    /// The reader of evidence files, of the `clear-records` branch, of the remaining tasks list, of what the
+    /// command can do and of the repository's worktrees (evidence, Requirements 1–6, 8 and 9).
     static func makeReader() -> any EvidenceReading
     /// The runner of CLEAR projects' own `clear/bin/clear`, which keeps the folders the person allows in `defaults`
     /// (evidence, Requirement 7).
