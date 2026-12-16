@@ -42,19 +42,25 @@ page).
   - Example: in the running app, choosing Version History twice shows one Version History window. (Checked by hand
     in the running app.)
 
-- [1.4] THE Help_Menu SHALL replace the standard Help menu with, in order: "CLEARView Guide" (⌘?), "Markdown Syntax
+- [1.4] SUPERSEDED by 1.5 on 2026-12-16 (delta CV-20)
+
+- [1.5] THE Help_Menu SHALL replace the standard Help menu with, in order: "CLEARView Guide", "Markdown Syntax
   Reference", "Keyboard Shortcuts", a divider, "What is CLEAR?", "CLEAR Command Help" while 5.1 shows it, and
-  "Version History".
-  - Must not: keep the standard "CLEARView Help" item, which has no help book behind it.
+  "Version History", none of them with a keyboard shortcut.
+  - Must not: keep the standard "CLEARView Help" item, which has no help book behind it, or give an item ⌘?, which
+    macOS keeps for its own Show Help menu.
   - Example: `HelpMenuItem.allCases.map(\.title)` → ["CLEARView Guide", "Markdown Syntax Reference", "Keyboard
-    Shortcuts", "What is CLEAR?", "CLEAR Command Help", "Version History"]; only `.guide` has a key equivalent ("?").
+    Shortcuts", "What is CLEAR?", "CLEAR Command Help", "Version History"].
   - Example: `HelpMenuItem.clearCommand.sectionID` → nil and `.windowID` → "clear-command";
     `.versionHistory.windowID` → "version-history"; `.guide.windowID`, `.syntaxReference.windowID`,
     `.keyboardShortcuts.windowID` and `.whatIsCLEAR.windowID` → nil.
   - Example: in the running app, with a CLEAR project in the viewer window in front, the Help menu shows these six
-    items, and ⌘? opens the guide. (Checked by hand in the running app.)
+    items, with no shortcut beside any of them, the first time it is opened and the second. (Checked by hand in the
+    running app.)
   - Decided: 2026-12-13. The owner asked (2026-12-13) for CLEAR Command help in the Help menu, only while the opened
-    folder is a CLEAR project. 1.4 is 1.1 with that item.
+    folder is a CLEAR project. 1.4 was 1.1 with that item.
+  - Decided: 2026-12-16. On macOS 27.0.1, a Help menu's item loses ⌘? for good the first time that menu is
+    opened, in a bare test app as in this one. The owner chose (2026-12-16) no shortcut for the guide over ⌥⌘/.
 
 ### Requirement 2: The guide window
 
@@ -99,12 +105,7 @@ page).
   - Example: `guideSection(id: "shortcuts")?.title` → "Keyboard Shortcuts"; `guideSection(id: "nope")` → nil;
     `guideSection(id: nil)` → nil.
 
-- [2.6] THE guide's Keyboard Shortcuts section SHALL list every keyboard shortcut of the app's own menu
-  items, with what it does: those of File, Edit ▸ Find, View, Window's tab items and Help. The standard items macOS
-  gives every app, such as Hide, Quit, Copy, Minimize and Enter Full Screen, are left out, as in Markdown Studio's
-  guide.
-  - Example: the section's Markdown holds "⌘N", "⌘T", "⌘O", "⌘W", "⇧⌘W", "⇧⌘]", "⇧⌘[", "⌘F", "⌘G", "⇧⌘G",
-    "⇧⌘F", "⌘+", "⌘−", "⌘0" and "⌘?".
+- [2.6] SUPERSEDED by 2.11 on 2026-12-16 (delta CV-20)
 
 - [2.7] THE guide's What is CLEAR? section SHALL say what CLEAR is, then end with a bulleted list of two links to the
   CLEAR site: its overview, `https://naimchoudhry.github.io/CLEAR-Principles/`, then its reference,
@@ -139,6 +140,15 @@ page).
   git repository, and opens the one chosen in a new window (viewer-window#18.3, #18.4); and that a worktree that
   isn't a CLEAR project lists its main checkout's Evidence and Tasks, for reading (viewer-window#18.6, #18.8).
   - Example: `guideSection(id: "windows")?.markdown` holds "File ▸ Open Worktree", "worktree" and "main checkout".
+
+- [2.11] THE guide's Keyboard Shortcuts section SHALL list every keyboard shortcut of the app's own menu items, with
+  what it does: those of File, Edit ▸ Find, View and Window's tab items; the Help menu's items have none (1.5). The
+  standard items macOS gives every app, such as Hide, Quit, Copy, Minimize and Enter Full Screen, are left out, as in
+  Markdown Studio's guide.
+  - Must not: name ⌘? in any section of the guide.
+  - Example: the section's Markdown holds "⌘N", "⌘T", "⌘O", "⌘W", "⇧⌘W", "⇧⌘]", "⇧⌘[", "⌘F", "⌘G", "⇧⌘G",
+    "⇧⌘F", "⌘+", "⌘−" and "⌘0".
+  - Example: no section's Markdown in `guideChapters` holds "⌘?".
 
 ### Requirement 3: Searching the guide
 

@@ -80,7 +80,7 @@ nonisolated public enum ClearCommandListing: Hashable, Sendable {
     case unreadable(project: String, reason: String)
 }
 
-/// The Help menu's items, in order, with a divider before What is CLEAR? (help#1.4).
+/// The Help menu's items, in order, with a divider before What is CLEAR? (help#1.5). None has a shortcut.
 nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
     case guide
     case syntaxReference
@@ -119,9 +119,6 @@ nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
         case .clearCommand, .versionHistory: nil
         }
     }
-
-    /// ⌘? for the guide; the others have no shortcut.
-    public var keyEquivalent: Character? { self == .guide ? "?" : nil }
 }
 
 /// Which guide section the guide window shows. One for the app, shared by the Help menu and the guide window
@@ -156,7 +153,7 @@ public protocol HelpEntryPoint {
     static func makeGuideView(navigation: any GuideNavigating, render: @escaping (String) -> AnyView) -> AnyView
     static func makeVersionHistoryView(markdown: String, render: @escaping (String) -> AnyView) -> AnyView
     /// The Help menu's items, replacing the standard Help menu. `openWindow` opens a window by id, or brings it to
-    /// the front (help#1.2–#1.4).
+    /// the front (help#1.2, #1.3, #1.5).
     static func makeHelpMenuItems(navigation: any GuideNavigating, openWindow: @escaping (String) -> Void) -> AnyView
     /// The same, with CLEAR Command Help shown only while `showsClearCommand` is true: while the viewer window in front
     /// has a CLEAR project open (help#5.1).

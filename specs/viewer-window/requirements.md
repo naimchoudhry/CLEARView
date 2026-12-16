@@ -640,6 +640,16 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Decided: 2026-12-06. The item opened, but the panel stayed up over it, a gap found testing 1.1. The owner asked
     (2026-12-06) for it to be fixed.
 
+- [9.11] WHEN a viewer window comes to the front with a sheet on it, such as the open panel, an alert or the question
+  of 16.10, THE Window_Set SHALL make that window's model `frontModel` (9.4), as it does for a window with none.
+  - Must not: wait for the sheet to be closed.
+  - Example: in the running app, with a CLEAR project in one window and a new window showing the open panel (9.2),
+    clicking the project's window and then the new one takes CLEAR Command Help out of the Help menu (help#5.1)
+    while the panel is still up. (Checked by hand in the running app.)
+  - Example: in the running app, with the same two windows, and the question of 16.10 up in the project's window,
+    clicking the new window and then the project's puts CLEAR Command Help back in the Help menu while the question
+    is still up. (Checked by hand in the running app.)
+
 ### Requirement 10: Tabs
 
 - [10.1] SUPERSEDED by 10.15 on 2026-12-08 (delta CV-11)
