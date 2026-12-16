@@ -470,3 +470,18 @@ the one the result's `current` names, counting from 0. A word character is a let
   - Example: `find(nil)` → it receives `.none`.
   - Decided: 2026-12-05. The window's find bar shows the result the page reported last (viewer-window#13.7), which
     is the page's state whichever call or change of document led to it.
+
+- [6.12] WHILE a search has matches, THE Markdown_View SHALL paint the colours of 6.9 behind every match in the text
+  `#document` shows, whatever elements hold it, so also where the text lies directly in an element that holds a
+  block too, such as a list item's text above its nested list.
+  - Must not: change the document's text, or where a document of Markdown without HTML shows it, to do so; a find
+    still leaves the markup as it was (6.9).
+  - Example: "- [1.6] cat\n  - dog", query "[1.6]" → in a picture of the page, the pixels behind "[1.6]" are
+    #FFC800; after `find(nil)`, none are.
+  - Example: "- cat\n  - cat", query "cat" → the pixels behind the first "cat" are #FFC800, and those behind the
+    second are rgba(255, 200, 0, 0.35) over the page's background.
+  - Example: "1. cat\n   - a", "- **b** cat\n  - a", "- cat\n  > a", "- [ ] cat\n  - a" and
+    "<div>cat<div>a</div></div>", query "cat" → the pixels behind "cat" are #FFC800 in each.
+  - Example: "- cat\n  - dog" → the text of `#document` is the same as the converter's HTML gives.
+  - Decided: 2026-12-16. WebKit (macOS 27.0.1) paints no CSS highlight on such text, though `CSS.highlights` holds
+    its range, so 6.9 alone passed while the running app showed "1 of 1" and no yellow.
