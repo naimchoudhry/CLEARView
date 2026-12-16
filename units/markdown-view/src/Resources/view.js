@@ -19,6 +19,7 @@
 // clear-implements: markdown-view#6.7
 // clear-implements: markdown-view#6.8
 // clear-implements: markdown-view#6.9
+// clear-implements: markdown-view#6.12
 // clear-implements: web-content-safety#1.1
 // clear-implements: web-content-safety#1.2
 // clear-implements: web-content-safety#2.2
@@ -71,10 +72,36 @@
     // Form controls are read-only: checkboxes keep whether they're checked, and nothing can be typed or chosen.
     fragment.querySelectorAll('input, textarea, select, button').forEach(control => { control.disabled = true; });
     content.replaceChildren(fragment);
+    wrapLooseText();
     giveHeadingsIDs();
     applySyntaxHighlighting();
     window.scrollTo(0, place);
     return findState ? searchAgain(keepPlace) : null;
+  }
+
+  // WebKit paints no CSS highlight on text that lies directly in an element that also holds a block, such as a list
+  // item's text above its nested list, so a match there would show no colour (6.12). Each such text gets a plain
+  // <span> of its own, as the document is shown, which changes neither the text nor, for what Markdown makes, the
+  // layout. Any child that isn't laid out inline counts as a block, such as a table's row.
+  const INLINE_DISPLAY = /^(inline|ruby|none)/;
+
+  function wrapLooseText() {
+    const holdsBlock = new Map();
+    const loose = [];
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent.firstElementChild || !(parent instanceof HTMLElement) || !node.nodeValue.trim()) continue;
+      if (!holdsBlock.has(parent)) {
+        holdsBlock.set(parent, [...parent.children].some(child => !INLINE_DISPLAY.test(getComputedStyle(child).display)));
+      }
+      if (holdsBlock.get(parent)) loose.push(node);
+    }
+    for (const node of loose) {
+      const span = document.createElement('span');
+      node.replaceWith(span);
+      span.append(node);
+    }
   }
 
   // Each heading gets an id as GitHub gives one: its text in lower case, with everything but letters, digits, spaces,

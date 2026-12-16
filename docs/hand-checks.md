@@ -1,7 +1,7 @@
-# CLEARView 1.5.2: hand checks
+# CLEARView 1.5.3: hand checks
 
 The release is held until a person records the checks below in the installed app, `/Applications/CLEARView.app`, on
-the build that will ship, 1.5.2 (13). Install it first with `./install.sh`.
+the build that will ship, 1.5.3 (14). Install it first with `./install.sh`.
 
 Since CLEAR 0.5 (PROC-16), a person checks by hand only the clauses that a release's spec deltas add or clarify, and,
 in the Tier 2 specs (evidence, project-files, viewer-window and web-content-safety), one in ten of the clauses the
@@ -41,6 +41,11 @@ place of #6.1 and #5.1). The Guide's Windows section says so (help#2.10), and Ve
 gains 1.5.2 (help#4.14, in place of #4.13). Your new checks for 1.5.2 are the six that "CV-19: new in 1.5.2" below
 gives. The change to the model, the sidebar, the menus and the help unit lapses the checks of the clauses tagged in
 the files it touches, which `clear/bin/clear todo` lists, each with its steps.
+
+CV-21 (1.5.3) paints the yellow behind every match, also in a list item's text above a nested list, where WebKit
+painted none (markdown-view#6.12), and Version History gains 1.5.3 (help#4.15, in place of #4.14). It brings no new check
+for you. The change to the page's script and to the app's help tags lapses the checks of the clauses tagged in the
+files it touches, which `clear/bin/clear todo` lists, each with its steps.
 
 Your checks for 1.5 were CV-16's nine, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
 todo` drew from the auditor's observations: each shows its steps in its sheet, and the sections after it hold the

@@ -23,6 +23,12 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 
 ## What's new
 
+### 1.5.3
+
+- **Every match shows in yellow.** Finding text in a list item with a nested list under it, such as a clause chosen in
+  the Tasks or Evidence list, now shows it in yellow. Before, the find bar counted the match and the page scrolled to
+  it, but some matches had no colour.
+
 ### 1.5.2
 
 - **Open a worktree.** File ▸ Open Worktree lists the worktrees of the opened folder's git repository, its main

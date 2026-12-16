@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.14
+// clear-implements: help#4.15
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.5.3 — December 2026
+
+    - **Every match shows in yellow:** Finding text in a list item with a nested list under it, such as a clause chosen in the Tasks or Evidence list, now shows it in yellow. Before, the find bar counted the match and the page scrolled to it, but some matches had no colour.
+
     ## 1.5.2 — December 2026
 
     - **Open a worktree:** File ▸ Open Worktree lists the worktrees of the opened folder's git repository, its main checkout and each linked worktree made with `git worktree add`, such as those agents work in under `.claude/worktrees`, by folder and branch. Choose one to open it in a new window. The same list is a click away on the line at the foot of the sidebar, which names the window's branch, and the window's subtitle now starts with the branch, so two windows on two worktrees can be told apart. CLEARView reads the list again each time you come back to the window.
