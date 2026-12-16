@@ -1,0 +1,276 @@
+{
+  "spec": "markdown-view",
+  "tier": 3,
+  "clear": "0.5",
+  "command": "0.5.0",
+  "run": "20261216T134931Z-115802665794529",
+  "written_at": "2026-12-16T13:49:31Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "0ada73059880ce4c7e3322a3e1d6cf9713f6a301",
+  "fingerprints": {
+    "spec": "f5771d20ec70",
+    "contract": "212503e10d65",
+    "evidence": "b8f481f6ec91",
+    "units": "04283bb9f12b",
+    "environment": "3844b0a9b055"
+  },
+  "seed": 115802665794529,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 5,
+      "notes": "4 live tests for 5 lines"
+    },
+    {
+      "id": "1.5",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "1.6",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "1.7",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "1.8",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "1.9",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.10",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.11",
+      "result": "PASS",
+      "tests": 19,
+      "lines": 8,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 live tests for 4 lines"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 7,
+      "notes": "6 live tests for 7 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 live tests for 4 lines"
+    },
+    {
+      "id": "2.6",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "2 live tests for 4 lines"
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "1 live tests for 2 lines"
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 9,
+      "notes": ""
+    },
+    {
+      "id": "4.3",
+      "result": "NOT RUN",
+      "tests": 13,
+      "lines": 9,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "4.4",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "5.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "6.1",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "6.2",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "6.3",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "6.4",
+      "result": "PASS",
+      "tests": 12,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "6.5",
+      "result": "PASS",
+      "tests": 11,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "6.6",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "6.7",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "6.8",
+      "result": "PASS",
+      "tests": 13,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "6.9",
+      "result": "NOT RUN",
+      "tests": 11,
+      "lines": 6,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "6.10",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "6.11",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "6.12",
+      "result": "PASS",
+      "tests": 11,
+      "lines": 6,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "CV-1.md",
+    "CV-2.md",
+    "CV-21.md",
+    "CV-4.md",
+    "CV-5-4.md",
+    "CV-5.md",
+    "CV-7.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d72",
+  "release": "blocked until the auditor observes 4.3, 6.9 on the built product, or they pass where their needs are met"
+}
