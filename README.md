@@ -10,15 +10,16 @@
   Made for CLEAR projects, with their specs, deltas and findings, and just as good for any folder of <code>.md</code> files.
 </p>
 
-![CLEARView showing a spec's front matter as a panel above its requirements, beside the project's folders and files, with two files open in tabs](docs/images/main-light.png)
+![CLEARView showing a spec's front matter as a panel above its requirements, beside the project's folders and files, with two files open in tabs and the branch, develop, on the line at the foot of the sidebar](docs/images/main-light.png)
 
 ## Demo
 
-https://github.com/user-attachments/assets/e063a859-73b1-4c07-aab9-50883c558038
+https://github.com/user-attachments/assets/3917f9c5-0c3c-4179-8482-6661446e72ce
 
-A 52-second tour: folder pages, a spec with its front matter panel, find in a tab, a clause's evidence and its test,
-the Tasks list and a hand check's confirmation sheet, a second tab, searching the project, zoom and Dark Mode, then a
-file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/demo.mp4))
+A 65-second tour: folder pages, a spec with its front matter panel, find in a tab, a clause's evidence and its test,
+the Tasks list and a hand check's confirmation sheet, a second tab, searching the project, zoom and Dark Mode, a file
+updating by itself when another app changes it, then the branch line at the foot of the sidebar and File ▸ Open
+Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/demo.mp4))
 
 ## What's new
 
@@ -310,7 +311,7 @@ file updating by itself when another app changes it. ([MP4, 4.2 MB](docs/videos/
 
 **Searching the project**
 
-![The sidebar's Search section listing the lines that match "folder page" in six files, with the chosen match picked out in a spec and the find bar showing 3 of 3](docs/images/project-search.png)
+![The sidebar's Search section listing the lines that match "folder page" in eleven files, with the chosen match picked out in a spec and the find bar showing 3 of 3](docs/images/project-search.png)
 
 | Folder pages | What is CLEAR? |
 | --- | --- |
