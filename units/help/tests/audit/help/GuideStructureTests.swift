@@ -4,7 +4,7 @@ import HelpContract
 import Help
 import Observation
 
-// help#2.3 - #2.6: the guide's content and structure.
+// help#2.3 - #2.5, #2.11: the guide's content and structure.
 
 private let expectedApp: [(id: String, title: String, symbol: String)] = [
     ("welcome", "Welcome", "hand.wave"),
@@ -190,14 +190,37 @@ func guideSectionLookup() {
     }
 }
 
-// clear-clause: help#2.6
-@Test("help#2.6: the Keyboard Shortcuts section holds every shortcut the menus give")
+private let menuShortcuts = ["⌘N", "⌘T", "⌘O", "⌘W", "⇧⌘W", "⇧⌘]", "⇧⌘[", "⌘F", "⌘G", "⇧⌘G", "⇧⌘F", "⌘+", "⌘\u{2212}", "⌘0"]
+
+// clear-clause: help#2.11
+@Test("help#2.11: Example: the Keyboard Shortcuts section holds every shortcut the menus give")
 func shortcutsSectionHoldsShortcuts() {
     let markdown = HelpUnit.guideSection(id: "shortcuts")?.markdown ?? ""
-    let shortcuts = ["⌘N", "⌘T", "⌘O", "⌘W", "⇧⌘W", "⇧⌘]", "⇧⌘[", "⌘F", "⌘G", "⇧⌘G", "⇧⌘F", "⌘+", "⌘\u{2212}", "⌘0", "⌘?"]
-    for shortcut in shortcuts {
-        #expect(markdown.contains(shortcut), "clause 2.6: expected the Keyboard Shortcuts Markdown to hold \(shortcut), got none in \(markdown.count) characters")
+    for shortcut in menuShortcuts {
+        #expect(markdown.contains(shortcut), "clause 2.11: expected the Keyboard Shortcuts Markdown to hold \(shortcut), got none in \(markdown.count) characters")
     }
+}
+
+// clear-clause: help#2.11
+@Test("help#2.11: Must not: no section of the guide names ⌘?, whichever chapter it is in")
+func noSectionNamesHelpShortcut() {
+    let sections = HelpUnit.guideChapters.flatMap(\.sections)
+    #expect(!sections.isEmpty, "clause 2.11: expected the guide to hold sections, got none")
+    for section in sections {
+        #expect(!section.markdown.contains("⌘?"), "clause 2.11: expected section \(section.id) not to name ⌘?, got it in \(section.markdown.count) characters")
+        #expect(!section.title.contains("⌘?"), "clause 2.11: expected the title of section \(section.id) not to name ⌘?, got \(section.title)")
+    }
+    for id in ["welcome", "shortcuts"] {
+        let markdown = HelpUnit.guideSection(id: id)?.markdown ?? ""
+        #expect(!markdown.contains("⌘?"), "clause 2.11: expected section \(id) not to name ⌘?, got it in \(markdown.count) characters")
+    }
+}
+
+// clear-clause: help#2.11
+@Test("help#2.11: Example: no section's Markdown in guideChapters holds ⌘?")
+func noGuideChapterMarkdownHoldsHelpShortcut() {
+    let offending = HelpUnit.guideChapters.flatMap { chapter in chapter.sections.filter { $0.markdown.contains("⌘?") }.map { "\(chapter.id)/\($0.id)" } }
+    #expect(offending.isEmpty, "clause 2.11: expected no section holding ⌘?, got \(offending)")
 }
 
 /// The cells of each Markdown table row in `markdown`, header and separator rows left out.
@@ -220,44 +243,43 @@ private func shortcutTokens(_ cell: String) -> [String] {
     cell.components(separatedBy: CharacterSet(charactersIn: " \t,/`\u{00A0}")).filter { !$0.isEmpty }
 }
 
-// clear-clause: help#2.6
-@Test("help#2.6: every shortcut of the clause's Example is a shortcut of its own in a table row, with a description in the same row")
+// clear-clause: help#2.11
+@Test("help#2.11: Must: every shortcut of the clause's Example is a shortcut of its own in a table row, with a description in the same row")
 func shortcutsRowsHaveShortcutAndDescription() {
     let markdown = HelpUnit.guideSection(id: "shortcuts")?.markdown ?? ""
     let rows = tableRows(markdown)
-    #expect(!rows.isEmpty, "clause 2.6: expected the Keyboard Shortcuts section to hold a Markdown table, got no table rows in \(markdown.count) characters")
-    let shortcuts = ["⌘N", "⌘T", "⌘O", "⌘W", "⇧⌘W", "⇧⌘]", "⇧⌘[", "⌘F", "⌘G", "⇧⌘G", "⇧⌘F", "⌘+", "⌘\u{2212}", "⌘0", "⌘?"]
-    for shortcut in shortcuts {
+    #expect(!rows.isEmpty, "clause 2.11: expected the Keyboard Shortcuts section to hold a Markdown table, got no table rows in \(markdown.count) characters")
+    for shortcut in menuShortcuts {
         let matching = rows.filter { $0.contains { shortcutTokens($0).contains(shortcut) } }
-        #expect(!matching.isEmpty, "clause 2.6: expected a table row with \(shortcut) as a shortcut of its own, got none in \(rows)")
+        #expect(!matching.isEmpty, "clause 2.11: expected a table row with \(shortcut) as a shortcut of its own, got none in \(rows)")
         let described = matching.contains { row in
             row.indices.contains { index in
                 !shortcutTokens(row[index]).contains(shortcut)
                     && row[index].contains { $0.isLetter }
             }
         }
-        #expect(matching.isEmpty || described, "clause 2.6: expected the row for \(shortcut) to say what it does in another cell, got \(matching)")
+        #expect(matching.isEmpty || described, "clause 2.11: expected the row for \(shortcut) to say what it does in another cell, got \(matching)")
     }
 }
 
-// clear-clause: help#2.6
-@Test("help#2.6: the section's table gives no shortcut of the standard macOS items")
+// clear-clause: help#2.11
+@Test("help#2.11: Must: the section's table gives no shortcut of the standard macOS items")
 func shortcutsLeaveOutStandardItems() {
     let markdown = HelpUnit.guideSection(id: "shortcuts")?.markdown ?? ""
     let rows = tableRows(markdown)
-    #expect(!rows.isEmpty, "clause 2.6: expected the Keyboard Shortcuts section to hold a Markdown table, got no table rows in \(markdown.count) characters")
+    #expect(!rows.isEmpty, "clause 2.11: expected the Keyboard Shortcuts section to hold a Markdown table, got no table rows in \(markdown.count) characters")
     // Quit, Hide, Hide Others, Minimize, Copy, Paste, Cut, Select All, Undo, Redo, Enter Full Screen.
     let standard = ["⌘Q", "⌘H", "⌥⌘H", "⌘M", "⌘C", "⌘V", "⌘X", "⌘A", "⌘Z", "⇧⌘Z", "⌃⌘F"]
     for shortcut in standard {
         let offending = rows.filter { $0.contains { shortcutTokens($0).contains(shortcut) } }
-        #expect(offending.isEmpty, "clause 2.6: expected no row for the standard shortcut \(shortcut), got \(offending)")
+        #expect(offending.isEmpty, "clause 2.11: expected no row for the standard shortcut \(shortcut), got \(offending)")
     }
 }
 
-// clear-clause: help#2.6
+// clear-clause: help#2.11
 // clear-needs: app
-@Test("help#2.6: the shortcuts page lists every shortcut the menus give, with what it does",
-      .disabled("NOT RUN: needs app: compare each key equivalent in the app's menus (File, Edit/Find, View, Window, Help) with the Keyboard Shortcuts page: none missing, each with a description"))
+@Test("help#2.11: Must: the shortcuts page lists every shortcut the app's menus give, with what it does, and the Help menu's items have none",
+      .disabled("NOT RUN: needs app: compare each shortcut shown in the app's menus (File, Edit > Find, View, Window's tab items) with the Keyboard Shortcuts page: none missing, each with a description; the Help menu's items show no shortcut and the page lists none for them"))
 func shortcutsMatchMenusInRunningApp() {}
 
 // MARK: 2.7
