@@ -28,6 +28,11 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 - **Every match shows in yellow.** Finding text in a list item with a nested list under it, such as a clause chosen in
   the Tasks or Evidence list, now shows it in yellow. Before, the find bar counted the match and the page scrolled to
   it, but some matches had no colour.
+- **The menus follow the window in front.** A window showing the open panel, or another sheet, now counts as the one in
+  front as soon as you come back to it, so the menus act on it. Before, they went on acting on the window you came from
+  until the panel was closed.
+- **The Guide has no shortcut.** Help ▸ CLEARView Guide opens the Guide, and ⌘?, which macOS keeps for itself, no
+  longer stands beside it.
 
 ### 1.5.2
 
@@ -308,7 +313,7 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 - **Asks what to open.** Started on its own, CLEARView shows the open panel. It also opens folders and Markdown
   files from Finder's Open With menu or dropped on its Dock icon, without becoming the default app for Markdown
   files. Several dropped at once each open in a window of their own.
-- **Help built in.** Help ▸ CLEARView Guide (⌘?) explains every feature, with a searchable sidebar, a Markdown
+- **Help built in.** Help ▸ CLEARView Guide explains every feature, with a searchable sidebar, a Markdown
   syntax reference and the keyboard shortcuts. Help ▸ What is CLEAR? explains CLEAR, with links to its site, and
   Help ▸ Version History lists what each release brought. In a CLEAR project, Help ▸ CLEAR Command Help explains
   the project's `clear/bin/clear`, with a linked table of its commands and each one's options.
@@ -385,7 +390,6 @@ Spotlight and the Dock pick up the new copy and its icon. Run it again after mak
 | Zoom out | ⌘− |
 | Actual size | ⌘0 |
 | Zoom smoothly | Pinch on the trackpad |
-| Open the CLEARView Guide | ⌘? |
 
 CLEARView quits when its last window closes.
 

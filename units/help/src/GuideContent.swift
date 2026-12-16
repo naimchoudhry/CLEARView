@@ -1,9 +1,9 @@
 // clear-implements: help#2.3
 // clear-implements: help#2.5
-// clear-implements: help#2.6
 // clear-implements: help#2.7
 // clear-implements: help#2.9
 // clear-implements: help#2.10
+// clear-implements: help#2.11
 import Foundation
 import HelpContract
 
@@ -51,7 +51,7 @@ enum GuideContent {
     - **What is CLEAR?** explains the way of building software that CLEARView is made for.
     - **Markdown Syntax** (in the sidebar) is a complete reference, with examples.
 
-    > Tip: press ⌘? at any time to open this guide, or use the search field in its sidebar to find a topic.
+    > Tip: choose **Help ▸ CLEARView Guide** at any time to open this guide, and use the search field in its sidebar to find a topic.
     """#)
 
     static let opening = GuideSection(id: "opening", title: "Opening a Folder or File", symbol: "folder", markdown: #"""
@@ -498,12 +498,6 @@ enum GuideContent {
     | Zoom out | ⌘− |
     | Actual size | ⌘0 |
     | Zoom smoothly | Pinch on the trackpad |
-
-    ## Help
-
-    | Action | Shortcut |
-    | --- | --- |
-    | Open this guide | ⌘? |
     """#)
 
     static let tips = GuideSection(id: "tips", title: "Tips & Limitations", symbol: "lightbulb", markdown: #"""

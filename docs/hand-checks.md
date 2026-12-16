@@ -44,8 +44,11 @@ the files it touches, which `clear/bin/clear todo` lists, each with its steps.
 
 CV-21 (1.5.3) paints the yellow behind every match, also in a list item's text above a nested list, where WebKit
 painted none (markdown-view#6.12), and Version History gains 1.5.3 (help#4.15, in place of #4.14). It brings no new check
-for you. The change to the page's script and to the app's help tags lapses the checks of the clauses tagged in the
-files it touches, which `clear/bin/clear todo` lists, each with its steps.
+for you. CV-22 makes a window that comes to the front with a sheet on it, such as the open panel, the one the menus act
+on (viewer-window#9.11), and CV-20 takes ⌘? off CLEARView Guide in the Help menu and out of the Guide (help#1.5 and
+#2.11, in place of #1.4 and #2.6). Your new checks for 1.5.3 are the three that "CV-20 and CV-22: new in 1.5.3" below
+gives. The changes lapse the checks of the clauses tagged in the files they touch, which `clear/bin/clear todo` lists,
+each with its steps.
 
 Your checks for 1.5 were CV-16's nine, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
 todo` drew from the auditor's observations: each shows its steps in its sheet, and the sections after it hold the
@@ -95,6 +98,21 @@ that will ship.
 (build 4), 1.2.1 (build 5), 1.2.2 (build 6), 1.3 (build 7), 1.4 (build 8), 1.4.1 (build 9) or the trial build of 1.5
 (build 11), installed beside the app under a name of its own, where it says so. It is not a record: only your own
 check counts.
+
+### CV-20 and CV-22: new in 1.5.3
+
+**viewer-window#9.11: the menus follow a window with a sheet**
+- Check: open this project in one window, then press ⌘N and leave the new window's open panel up. Click the project's
+  window, then the new one, and open the Help menu: CLEAR Command Help isn't in it. Click the project's window: it is.
+- Check: have a copy of this project that CLEARView isn't allowed to run open in one window, and a new window beside
+  it. In the copy's window, choose Tasks, then Refresh: the question whether to run its command shows. Click the new
+  window, then the copy's, with the question still up: the Help menu holds CLEAR Command Help. Click Cancel.
+
+**help#1.5 (was #1.4): the Help menu**
+- Check: as help#1.5 under Help below.
+
+**help#2.11 (was #2.6): every shortcut listed**
+- Check: as help#2.11 under Help below.
 
 ### CV-19: new in 1.5.2
 
@@ -180,8 +198,8 @@ git clone -q "$PWD" ~/Desktop/WorktreeDemo && cd ~/Desktop/WorktreeDemo && git w
   qualify listed as not in this project's command), a table link scrolled to check-pr, Back to top returned, and Zoom
   In enlarged the page. A second project was not tried.
 
-**help#1.4: the Help menu**
-- Check: as help#1.4 under Help below.
+**help#1.5 (then #1.4): the Help menu**
+- Check: as help#1.5 under Help below.
 
 **markdown-view#4.3: web links**
 - Check: as markdown-view#4.3 under Links and the page below.
@@ -1302,13 +1320,13 @@ rm -r ~/Desktop/TasksDemo/specs/demo/observed
 
 ### Help
 
-**help#1.4 (was #1.1): the Help menu**
-- Check: with a CLEAR project in the window in front, the Help menu holds CLEARView Guide (⌘?), Markdown Syntax
+**help#1.5 (was #1.1, then #1.4): the Help menu**
+- Check: with a CLEAR project in the window in front, the Help menu holds CLEARView Guide, Markdown Syntax
   Reference, Keyboard Shortcuts, a divider, What is CLEAR?, CLEAR Command Help and Version History, and no CLEARView
   Help item.
-- Check: ⌘? opens the Guide.
+- Check: no item has a shortcut beside it, the first time the menu is opened after CLEARView starts and the second.
 - Seen: CLEARView Guide, Markdown Syntax Reference, Keyboard Shortcuts, What is CLEAR? and Version History, in
-  that order, and no CLEARView Help. The divider and ⌘? were not checked.
+  that order, and no CLEARView Help. The divider was not checked.
 
 **help#1.2 and #2.4: one Guide window, one selection**
 - Check: with the Guide open at Links, choose Help ▸ Keyboard Shortcuts: the same window shows it. Choose CLEARView
@@ -1347,9 +1365,9 @@ rm -r ~/Desktop/TasksDemo/specs/demo/observed
   smallest size were not tried. In 1.2 (build 4) on 2026-12-07, Version History said "You're using CLEARView 1.2
   (4)", with 1.2 first, in Dark Mode.
 
-**help#2.6: every shortcut listed**
-- Check: compare each shortcut of the app's own menu items (File, Edit ▸ Find, View, Window's tab items and Help)
-  with the Guide's Keyboard Shortcuts page. None is missing, and each says what it does. The standard items macOS
+**help#2.11 (was #2.6): every shortcut listed**
+- Check: compare each shortcut of the app's own menu items (File, Edit ▸ Find, View and Window's tab items)
+  with the Guide's Keyboard Shortcuts page. None is missing, and each says what it does. ⌘? isn't there. The standard items macOS
   gives every app, such as Hide, Quit, Copy and Minimize, aren't listed.
 - Seen: not compared in full. On 2026-12-05 the page listed ⌃⌘S for the sidebar, which no menu gives, and Hide
   and Quit; those rows were removed.

@@ -1,6 +1,6 @@
 // clear-implements: help#1.2
 // clear-implements: help#1.3
-// clear-implements: help#1.4
+// clear-implements: help#1.5
 // clear-implements: help#2.3
 // clear-implements: help#2.4
 // clear-implements: help#2.5
@@ -24,7 +24,6 @@ struct HelpMenuItems: View {
         ForEach(HelpMenuItem.allCases.filter { $0 != .clearCommand || showsClearCommand }, id: \.self) { item in
             if item == .whatIsCLEAR { Divider() }
             Button(item.title) { choose(item) }
-                .keyboardShortcut(item.keyEquivalent.map { KeyboardShortcut(KeyEquivalent($0)) })
         }
     }
 

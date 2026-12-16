@@ -18,6 +18,7 @@
 // clear-implements: viewer-window#9.4
 // clear-implements: viewer-window#9.6
 // clear-implements: viewer-window#9.8
+// clear-implements: viewer-window#9.11
 // clear-implements: viewer-window#10.2
 // clear-implements: viewer-window#10.11
 // clear-implements: viewer-window#11.2
@@ -136,6 +137,8 @@ private struct ViewerWindowContent: View {
                 model.windowDidBecomeKey()
             }
         }
+        // With a sheet on the window, `appearsActive` stays false when it comes to the front (9.11).
+        .background(ViewerWindowFront { windows.activate(model) })
         .onChange(of: requestedWindows, initial: true) {
             while (windows as? ViewerWindows)?.takeWindowRequest() == true {
                 openWindow(id: ViewerWindowNames.windowGroupID)

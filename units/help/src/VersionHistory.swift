@@ -32,6 +32,8 @@ enum VersionHistory {
     ## 1.5.3 — December 2026
 
     - **Every match shows in yellow:** Finding text in a list item with a nested list under it, such as a clause chosen in the Tasks or Evidence list, now shows it in yellow. Before, the find bar counted the match and the page scrolled to it, but some matches had no colour.
+    - **The menus follow the window in front:** A window showing the open panel, or another sheet, now counts as the one in front as soon as you come back to it, so the menus act on it. Before, they went on acting on the window you came from until the panel was closed.
+    - **The Guide has no shortcut:** Help ▸ CLEARView Guide opens the Guide, and ⌘?, which macOS keeps for itself, no longer stands beside it.
 
     ## 1.5.2 — December 2026
 
