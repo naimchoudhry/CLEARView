@@ -1,0 +1,16 @@
+{
+  "spec": "viewer-window",
+  "clause": "13.9",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-17T17:40:54Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-3a57f7be07d7",
+  "build": "1.5.3 (14)",
+  "files": [
+    "app/CLEARViewApp.swift",
+    "units/viewer-window/src/ViewerMenuItems.swift"
+  ],
+  "head": "6c44d437881fab1ba5bd4ae2dd653a8b6f1531bc",
+  "sample": "6c44d437881fab1ba5bd4ae2dd653a8b6f1531bc"
+}
