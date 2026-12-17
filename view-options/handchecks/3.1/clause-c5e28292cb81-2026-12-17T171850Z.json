@@ -1,0 +1,15 @@
+{
+  "spec": "view-options",
+  "clause": "3.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-17T17:18:50Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-c5e28292cb81",
+  "build": "1.5.3 (14)",
+  "files": [
+    "app/CLEARViewAppDelegate.swift",
+    "units/view-options/src/PinchToZoom.swift"
+  ],
+  "head": "6c44d437881fab1ba5bd4ae2dd653a8b6f1531bc"
+}
