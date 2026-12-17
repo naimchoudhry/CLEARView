@@ -650,6 +650,17 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     clicking the new window and then the project's puts CLEAR Command Help back in the Help menu while the question
     is still up. (Checked by hand in the running app.)
 
+- [9.12] WHEN the app is launched after a launch that ended without quitting, as after a crash or a force quit, THE App
+  SHALL open as after any other launch (9.8): one viewer window, with the open panel or the item it was asked to open,
+  and no window from the earlier launch, a Help window included.
+  - Example: in the running app, with CLEARView Guide and Version History open for over a minute, force-quitting
+    CLEARView and launching it again shows one viewer window with the open panel, and no Help window. (Checked by hand
+    in the running app.)
+  - Example: in the running app, the same with only a viewer window open when CLEARView was force-quit. (Checked by
+    hand in the running app.)
+  - Example: in the running app, force-quit in the same way and then launched with a folder, CLEARView shows one viewer
+    window, with that folder and without the open panel. (Checked by hand in the running app.)
+
 ### Requirement 10: Tabs
 
 - [10.1] SUPERSEDED by 10.15 on 2026-12-08 (delta CV-11)
