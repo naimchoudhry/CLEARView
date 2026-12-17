@@ -1,0 +1,16 @@
+{
+  "spec": "viewer-window",
+  "clause": "13.10",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-17T17:40:58Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-42248079c2ed",
+  "build": "1.5.3 (14)",
+  "files": [
+    "units/viewer-window/src/ViewerFindBarView.swift",
+    "units/viewer-window/src/ViewerWindowView.swift"
+  ],
+  "head": "6c44d437881fab1ba5bd4ae2dd653a8b6f1531bc",
+  "sample": "6c44d437881fab1ba5bd4ae2dd653a8b6f1531bc"
+}
