@@ -1,0 +1,266 @@
+{
+  "spec": "help",
+  "tier": 3,
+  "clear": "0.5",
+  "command": "0.5.0",
+  "run": "20261217T134349Z-119250927005745",
+  "written_at": "2026-12-17T13:43:50Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "f426b72ad43b9bffe84288572113978243657eca",
+  "fingerprints": {
+    "spec": "5b26c53149a2",
+    "contract": "4dd335a9a4a9",
+    "evidence": "e3d9dda0aca0",
+    "units": "06f78d5a48be",
+    "environment": "fedfb3cf01cc"
+  },
+  "seed": 119250927005745,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.2",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "1.3",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 3,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "1.5",
+      "result": "NOT RUN",
+      "tests": 7,
+      "lines": 5,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "2.1",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 2,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "observed by the auditor in 1.5.3 (14) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/help/observed/1.5.3-14.md"
+      }
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": "observed by the auditor in 1.5.3 (14) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/help/observed/1.5.3-14.md"
+      }
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.7",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "observed by the auditor in 1.5.3 (14) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/help/observed/1.5.3-14.md"
+      }
+    },
+    {
+      "id": "2.9",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "2.10",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 2,
+      "notes": ""
+    },
+    {
+      "id": "2.11",
+      "result": "NOT RUN",
+      "tests": 6,
+      "lines": 4,
+      "notes": "needs app; waits for a person: the release's deltas add or change it, so a person checks it",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": null
+      }
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 18,
+      "lines": 6,
+      "notes": "observed by the auditor in 1.5.3 (14) (needs app)",
+      "product_check": {
+        "by": "auditor",
+        "waits": null,
+        "observation": "specs/help/observed/1.5.3-14.md"
+      }
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-09, carried from 1.4.1 (9) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": null
+      }
+    },
+    {
+      "id": "4.1",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 2,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.15",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "5.1",
+      "result": "NOT RUN",
+      "tests": 3,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "5.2",
+      "result": "NOT RUN",
+      "tests": 7,
+      "lines": 4,
+      "notes": "needs app; waits for the auditor: the auditor observes it on the built product",
+      "product_check": {
+        "by": null,
+        "waits": "auditor",
+        "observation": null
+      }
+    },
+    {
+      "id": "5.3",
+      "result": "PASS",
+      "tests": 14,
+      "lines": 8,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "CV-11.md",
+    "CV-12.md",
+    "CV-13.md",
+    "CV-14.md",
+    "CV-15.md",
+    "CV-16.md",
+    "CV-19.md",
+    "CV-20.md",
+    "CV-21.md",
+    "CV-5-2.md",
+    "CV-5-4.md",
+    "CV-5.md",
+    "CV-6.md",
+    "CV-7.md",
+    "CV-8.md",
+    "CV-9.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d78",
+  "release": "blocked until a person checks 1.5, 2.11 and the auditor observes 1.2, 1.3, 2.1, 4.1, 5.1, 5.2 on the built product, or they pass where their needs are met"
+}
