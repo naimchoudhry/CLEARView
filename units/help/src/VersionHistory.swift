@@ -35,6 +35,7 @@ enum VersionHistory {
     - **The menus follow the window in front:** A window showing the open panel, or another sheet, now counts as the one in front as soon as you come back to it, so the menus act on it. Before, they went on acting on the window you came from until the panel was closed.
     - **The Guide has no shortcut:** Help ▸ CLEARView Guide opens the Guide, and ⌘?, which macOS keeps for itself, no longer stands beside it.
     - **Find in Project from a hidden sidebar:** With the sidebar hidden, ⇧⌘F now shows the sidebar with the cursor in its search field, so you can type at once. Before, the field had to be clicked first.
+    - **A window after a crash or a force quit:** CLEARView now opens as usual the next time. Before, it opened with no window, or with only the Help windows that had been open.
 
     ## 1.5.2 — December 2026
 

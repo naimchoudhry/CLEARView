@@ -35,6 +35,8 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
   longer stands beside it.
 - **Find in Project from a hidden sidebar.** With the sidebar hidden, ⇧⌘F now shows the sidebar with the cursor in its
   search field, so you can type at once. Before, the field had to be clicked first.
+- **A window after a crash or a force quit.** CLEARView now opens as usual the next time. Before, it opened with no
+  window, or with only the Help windows that had been open.
 
 ### 1.5.2
 

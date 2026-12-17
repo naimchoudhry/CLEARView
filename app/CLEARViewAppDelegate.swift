@@ -7,6 +7,7 @@
 // clear-implements: viewer-window#9.3
 // clear-implements: viewer-window#9.7
 // clear-implements: viewer-window#9.8
+// clear-implements: viewer-window#9.12
 import AppKit
 
 /// Owns the app-wide objects; passes the app's launch, and the folders and files Finder hands it, to the window set.
@@ -36,8 +37,9 @@ final class CLEARViewAppDelegate: NSObject, NSApplicationDelegate {
         hasFinishedLaunching = true
         services.windows.appDidFinishLaunching()
         // Launched to open items, SwiftUI opens no window, as no scene takes them (`handlesExternalEvents`), so the
-        // app opens the window the first item waits for.
-        if !services.windows.models.isEmpty, !NSApp.windows.contains(where: \.isVisible) {
+        // app opens the window the first item waits for. Nor does it open one on the launch after a crash or a force
+        // quit (9.12).
+        if !NSApp.windows.contains(where: \.isVisible) {
             openViewerWindow()
         }
     }

@@ -14,6 +14,7 @@
 // clear-implements: viewer-window#9.3
 // clear-implements: viewer-window#9.5
 // clear-implements: viewer-window#9.8
+// clear-implements: viewer-window#9.12
 // clear-implements: viewer-window#10.9
 // clear-implements: viewer-window#13.9
 import Help
@@ -52,12 +53,15 @@ struct CLEARViewApp: App {
             HelpUnit.makeGuideView(navigation: services.guideNavigation, render: services.renderReadOnly)
         }
         .defaultSize(width: HelpWindows.guideDefaultWidth, height: HelpWindows.guideDefaultHeight)
+        // As the viewer windows: none comes back after a crash or a force quit (9.12).
+        .restorationBehavior(.disabled)
         .handlesExternalEvents(matching: [])
 
         Window(HelpWindows.versionHistoryWindowTitle, id: HelpWindows.versionHistoryWindowID) {
             HelpUnit.makeVersionHistoryView(markdown: services.versionHistoryMarkdown, render: services.renderReadOnly)
         }
         .defaultSize(width: HelpWindows.versionHistoryDefaultWidth, height: HelpWindows.versionHistoryDefaultHeight)
+        .restorationBehavior(.disabled)
         .handlesExternalEvents(matching: [])
 
         Window(HelpWindows.clearCommandWindowTitle, id: HelpWindows.clearCommandWindowID) {
@@ -66,6 +70,7 @@ struct CLEARViewApp: App {
                                           render: services.renderReadOnly)
         }
         .defaultSize(width: HelpWindows.clearCommandDefaultWidth, height: HelpWindows.clearCommandDefaultHeight)
+        .restorationBehavior(.disabled)
         .handlesExternalEvents(matching: [])
     }
 }
