@@ -33,6 +33,8 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
   until the panel was closed.
 - **The Guide has no shortcut.** Help ▸ CLEARView Guide opens the Guide, and ⌘?, which macOS keeps for itself, no
   longer stands beside it.
+- **Find in Project from a hidden sidebar.** With the sidebar hidden, ⇧⌘F now shows the sidebar with the cursor in its
+  search field, so you can type at once. Before, the field had to be clicked first.
 
 ### 1.5.2
 

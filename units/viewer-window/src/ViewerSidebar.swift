@@ -17,6 +17,7 @@
 // clear-implements: viewer-window#12.10
 // clear-implements: viewer-window#12.14
 // clear-implements: viewer-window#12.15
+// clear-implements: viewer-window#12.16
 // clear-implements: viewer-window#18.7
 import AppKit
 import ProjectFilesContract
@@ -264,6 +265,8 @@ enum ViewerFolderSymbol {
 private struct ProjectSearchSection: View {
     let model: any ViewerModeling
     @FocusState private var isFieldFocused: Bool
+    /// Whether the field is on screen: while the sidebar is hidden, the field can't take keyboard focus (12.16).
+    @State private var isFieldOnScreen = false
     @State private var clickedRow: ResultRow?
     /// Whether the results have keyboard focus, which any click in them gives them, as the Files list's.
     @FocusState private var isResultsFocused: Bool
@@ -279,6 +282,7 @@ private struct ProjectSearchSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             field
+                .background(ViewerOnScreen(isOnScreen: $isFieldOnScreen))
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
             if let error = model.projectSearchError {
@@ -309,8 +313,8 @@ private struct ProjectSearchSection: View {
                 clickedRow = nil
             }
         }
-        .onChange(of: model.focusedField, initial: true) { _, field in
-            guard field == .project else { return }
+        .onChange(of: model.focusedField == .project && isFieldOnScreen, initial: true) { _, takesFocus in
+            guard takesFocus else { return }
             isFieldFocused = true
             model.focusedField = nil
         }

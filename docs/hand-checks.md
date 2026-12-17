@@ -44,11 +44,12 @@ the files it touches, which `clear/bin/clear todo` lists, each with its steps.
 
 CV-21 (1.5.3) paints the yellow behind every match, also in a list item's text above a nested list, where WebKit
 painted none (markdown-view#6.12), and Version History gains 1.5.3 (help#4.15, in place of #4.14). It brings no new check
-for you. CV-22 makes a window that comes to the front with a sheet on it, such as the open panel, the one the menus act
-on (viewer-window#9.11), and CV-20 takes ⌘? off CLEARView Guide in the Help menu and out of the Guide (help#1.5 and
-#2.11, in place of #1.4 and #2.6). Your new checks for 1.5.3 are the three that "CV-20 and CV-22: new in 1.5.3" below
-gives. The changes lapse the checks of the clauses tagged in the files they touch, which `clear/bin/clear todo` lists,
-each with its steps.
+for you. CV-22 makes a window that comes to the front with a sheet on it, such as the open panel, the one the menus
+act on (viewer-window#9.11), and CV-20 takes ⌘? off CLEARView Guide in the Help menu and out of the Guide (help#1.5
+and #2.11, in place of #1.4 and #2.6). CV-23 gives the project search's field the cursor when ⇧⌘F shows a hidden
+sidebar (viewer-window#12.16). Your new checks for 1.5.3 are the four that "CV-20, CV-22 and CV-23: new in 1.5.3"
+below gives. The changes lapse the checks of the clauses tagged in the files they touch, which `clear/bin/clear todo`
+lists, each with its steps.
 
 Your checks for 1.5 were CV-16's nine, which "CV-16: new in 1.5" below lists, and the sample that `clear/bin/clear
 todo` drew from the auditor's observations: each shows its steps in its sheet, and the sections after it hold the
@@ -99,7 +100,7 @@ that will ship.
 (build 11), installed beside the app under a name of its own, where it says so. It is not a record: only your own
 check counts.
 
-### CV-20 and CV-22: new in 1.5.3
+### CV-20, CV-22 and CV-23: new in 1.5.3
 
 **viewer-window#9.11: the menus follow a window with a sheet**
 - Check: open this project in one window, then press ⌘N and leave the new window's open panel up. Click the project's
@@ -107,6 +108,11 @@ check counts.
 - Check: have a copy of this project that CLEARView isn't allowed to run open in one window, and a new window beside
   it. In the copy's window, choose Tasks, then Refresh: the question whether to run its command shows. Click the new
   window, then the copy's, with the question still up: the Help menu holds CLEAR Command Help. Click Cancel.
+
+**viewer-window#12.16: Find in Project… with the sidebar hidden**
+- Check: with the sidebar on Files, hide it with the toolbar's button, press ⇧⌘F and type abc at once: the sidebar
+  shows its Search section with abc in the field.
+- Check: hide the sidebar again, now on Search, press ⇧⌘F and type xyz: xyz takes abc's place in the field.
 
 **help#1.5 (was #1.4): the Help menu**
 - Check: as help#1.5 under Help below.

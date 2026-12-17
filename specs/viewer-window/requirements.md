@@ -905,6 +905,13 @@ sidebar's Search section.
   section, showing the sidebar if it is hidden, and give its search field keyboard focus.
   - Example: `showProjectSearch()` → `sidebarMode` is `.search` and `focusedField` is `.project`.
 
+- [12.16] WHEN Find in Project… is chosen while the sidebar is hidden, THE Viewer SHALL give the search field keyboard
+  focus (12.2) once the sidebar shows it, so that what the user types then goes into the field.
+  - Example: in the running app, with the sidebar on Files and hidden by the toolbar's button, ⇧⌘F and then typing
+    "abc" shows the Search section with "abc" in its field. (Checked by hand in the running app.)
+  - Example: in the running app, the same with the sidebar on Search when it was hidden. (Checked by hand in the
+    running app.)
+
 - [12.3] THE project search's field SHALL have an options menu at its start, holding the toggles Match Case and
   Regular Expression, a divider, and the choice Contains, Starts With, Whole Word or Ends With, with exactly one
   chosen; its symbol SHALL be a filled magnifying glass in a circle while Regular Expression is on, and a plain
