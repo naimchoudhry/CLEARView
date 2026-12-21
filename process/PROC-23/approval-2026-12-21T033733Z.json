@@ -1,0 +1,13 @@
+{
+  "ticket": "PROC-23",
+  "delta": "clear/deltas/PROC-23-fewer-git-runs.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-21T03:37:33Z",
+  "delta_blob": "f05182becada0f81efac8dfd10b18b671545c315",
+  "files": {
+    "clear/bin/clear": "2da0cc5ea9170f2218d7434676655ed2fe02bb80"
+  },
+  "fingerprint": "31c93b029dc6",
+  "head": "6c44d437881fab1ba5bd4ae2dd653a8b6f1531bc"
+}
