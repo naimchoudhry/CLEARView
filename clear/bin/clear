@@ -261,6 +261,12 @@ def fingerprint_of(paths):
     return hashlib.sha1(listing.encode()).hexdigest()[:12]
 
 
+def toolchain():
+    """The Swift and Xcode versions, asked for once in a run."""
+    return memo(("toolchain",), lambda: [subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+                                         for cmd in (["swift", "--version"], ["xcodebuild", "-version"])])
+
+
 def fingerprints(spec):
     s = load_spec(spec)
     rel = s["folder"].relative_to(ROOT).as_posix()
@@ -277,8 +283,7 @@ def fingerprints(spec):
         if unit_uses_vendor(u):
             units += files_under("vendor")
     env = "\n".join([
-        subprocess.run(["swift", "--version"], capture_output=True, text=True).stdout.strip(),
-        subprocess.run(["xcodebuild", "-version"], capture_output=True, text=True).stdout.strip(),
+        *toolchain(),
         (ROOT / "clear/VERSION").read_text().strip(),
         (UNITS / "Package.swift").read_text(),
     ])
@@ -408,8 +413,9 @@ def releases_since(build, at):
     """How many releases a hand check has been carried into since the build it was made on: the release tags (v*)
     of later versions, so that a tag moved or made again for an earlier release isn't counted (PROC-11). A check
     that names no build counts the release tags made after it, as PROC-10 did."""
-    tags = [t.split() for t in git("for-each-ref", "--format=%(refname:short) %(creatordate:iso-strict)",
-                                   "refs/tags/v*", check=False).splitlines() if t.strip()]
+    tags = memo(("release tags",), lambda: [t.split() for t in git(
+        "for-each-ref", "--format=%(refname:short) %(creatordate:iso-strict)", "refs/tags/v*",
+        check=False).splitlines() if t.strip()])
     made_on = version_of(build)
     if made_on:
         return sum(1 for name, _ in tags if (version_of(name) or ()) > made_on)
@@ -503,6 +509,36 @@ def state_words(g):
     return "waits for " + ("a person" if g["waits"] == "person" else "the auditor")
 
 
+def contents_of(ids):
+    """The content, in bytes, of each of the objects that ids name, read by one git."""
+    if not ids:
+        return []
+    data = subprocess.run(["git", "-C", str(ROOT), "cat-file", "--batch"], capture_output=True, check=True,
+                          input="\n".join(ids).encode()).stdout
+    found, at = [], 0
+    for _ in ids:
+        end = data.index(b"\n", at)
+        size = int(data[at:end].split()[2])
+        found.append(data[end + 1:end + 1 + size])
+        at = end + 1 + size + 1
+    return found
+
+
+def records_in(folder):
+    """path in the folder -> the ID of its content, for every file under a folder of clear-records, in git's order.
+    The branch's tip is asked for each time, so a record written meanwhile is seen; its tree is read once."""
+    tip = git("rev-parse", "--verify", "-q", f"{RECORDS}^{{commit}}", check=False).strip()
+    if not tip:
+        return {}
+    blobs = memo(("records", tip), lambda: View(tip).blobs)
+    return {path[len(folder):]: blob for path, blob in blobs.items() if path.startswith(folder)}
+
+
+def read_records(blobs):
+    """The records, read from JSON, that blobs' values name, under the same keys."""
+    return {name: json.loads(data.decode("utf-8")) for name, data in zip(blobs, contents_of(list(blobs.values())))}
+
+
 class View:
     """The files git sees, by path, with the ID of each one's content: at a commit, its tree; with no commit, the
     working tree's tracked files and the untracked ones git doesn't ignore, as they are now. A hand check's key reads
@@ -533,15 +569,8 @@ class View:
         paths = [p for p in paths if p in self.blobs]
         if not self.commit:
             return {p: read_or_empty(ROOT / p) for p in paths}
-        data = subprocess.run(["git", "-C", str(ROOT), "cat-file", "--batch"], capture_output=True, check=True,
-                              input="\n".join(self.blobs[p] for p in paths).encode()).stdout
-        found, at = {}, 0
-        for p in paths:
-            end = data.index(b"\n", at)
-            size = int(data[at:end].split()[2])
-            found[p] = data[end + 1:end + 1 + size].decode("utf-8", errors="replace")
-            at = end + 1 + size + 1
-        return found
+        return {p: data.decode("utf-8", errors="replace")
+                for p, data in zip(paths, contents_of([self.blobs[p] for p in paths]))}
 
 
 def view_implemented(view):
@@ -602,8 +631,8 @@ def commit_time(commit):
 
 
 def is_ancestor(commit, of):
-    return subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", commit, of],
-                          capture_output=True).returncode == 0
+    """Whether `of` holds the commit, named by its full hash, or is it."""
+    return commit in memo(("history", of), lambda: set(git("rev-list", of, "--", check=False).split()))
 
 
 def epoch(at):
@@ -699,9 +728,11 @@ def voided_by(spec):
     def make():
         found = git("grep", "-l", "-e", '"sample"', RECORDS, "--", f"{spec}/handchecks/", check=False).splitlines()
         seeds = set()
-        for name in found:
+        blobs = records_in("") if found else {}
+        names = [name.partition(":")[2] for name in found]
+        for data in contents_of([blobs[name] for name in names if name in blobs]):
             try:
-                record = json.loads(git("show", name, check=False))
+                record = json.loads(data.decode("utf-8"))
             except ValueError:
                 continue
             if record.get("result") == "fail" and record.get("sample"):
@@ -802,7 +833,7 @@ def product_checks(spec, ids):
         if why:
             problems[o["clause"]] = f"Observed in {o['file']}, and it doesn't count: {why}"
     observed_before = {o["clause"] for o in read_observations(spec)}
-    checked_before = set(git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/", check=False).split())
+    checked_before = {name.split("/")[0] for name in records_in(f"{spec}/handchecks/")}
     gate = {}
     for cid in ids:
         h, o = checks.get(cid), standing.get(cid)
@@ -1164,24 +1195,27 @@ def hand_checks(spec):
     now, or under the earlier rule's key while the clause's key is still the baseline's, and in either case carried
     into fewer than CARRY_LIMIT releases since the build it was made on. Each gets its `build`, the baseline's for
     one recorded under the earlier rule, and `releases`, how many it has been carried into (PROC-11)."""
-    keys, base, checks = clause_keys(spec), handcheck_baseline(), {}
-    for cid in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/", check=False).split():
+    keys, base, blobs, latest = clause_keys(spec), handcheck_baseline(), records_in(f"{spec}/handchecks/"), {}
+    recorded = {}
+    for path in blobs:
+        cid, _, name = path.partition("/")
+        recorded.setdefault(cid, []).append(name)
+    for cid, names in recorded.items():
         key = keys.get(cid)
         if not key:
             continue
         prefixes = [key + "-"]
         if base["clauses"].get(f"{spec}#{cid}") == key and base["specs"].get(spec):
             prefixes.append(base["specs"][spec] + "-")
-        names = git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/", check=False).split()
         mine = sorted((n[len(pre):], n) for n in names for pre in prefixes if n.startswith(pre))
         if mine:
-            check = json.loads(git("show", f"{RECORDS}:{spec}/handchecks/{cid}/{mine[-1][1]}"))
-            if not check.get("build") and not mine[-1][1].startswith(key + "-"):
-                check["build"] = base.get("build", "")  # recorded under the earlier rule, on the baseline's build
-            check["releases"] = releases_since(check.get("build"), check.get("at", ""))
-            if check["releases"] < CARRY_LIMIT:
-                checks[cid] = check
-    return checks
+            latest[cid] = mine[-1][1]
+    checks = read_records({cid: blobs[f"{cid}/{name}"] for cid, name in latest.items()})
+    for cid, check in checks.items():
+        if not check.get("build") and not latest[cid].startswith(keys[cid] + "-"):
+            check["build"] = base.get("build", "")  # recorded under the earlier rule, on the baseline's build
+        check["releases"] = releases_since(check.get("build"), check.get("at", ""))
+    return {cid: check for cid, check in checks.items() if check["releases"] < CARRY_LIMIT}
 
 
 def by_hand(report):
@@ -1347,11 +1381,10 @@ def judged(spec, fp=None):
     a re-run on the same fingerprints can't clear, or the latest isn't PASS. STALE: no report has these
     fingerprints, and `changed` names those that moved since the latest report. UNCERTIFIED: no report at all."""
     fp = fp or fingerprints(spec)
-    names = [n for n in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/reports/", check=False).split()
-             if n.endswith(".json")]
-    if not names:
+    blobs = {n: blob for n, blob in records_in(f"{spec}/reports/").items() if n.endswith(".json") and "/" not in n}
+    if not blobs:
         return "UNCERTIFIED", None, [], f"no report on {RECORDS}"
-    reports = {n: json.loads(git("show", f"{RECORDS}:{spec}/reports/{n}")) for n in names}
+    reports = read_records(blobs)
     key = report_key(fp)
     mine = [r for n, r in reports.items() if n == f"{key}.json" or n.startswith(f"{key}-")]
     if not mine:
@@ -1570,10 +1603,7 @@ def capacities(approval):
 
 
 def approvals_for(spec, ticket):
-    out = []
-    for name in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/approvals/{ticket}/", check=False).split():
-        out.append(json.loads(git("show", f"{RECORDS}:{spec}/approvals/{ticket}/{name}")))
-    return out
+    return list(read_records(records_in(f"{spec}/approvals/{ticket}/")).values())
 
 
 def check_approvals(deltas):
@@ -2130,11 +2160,10 @@ def process_baseline():
 def process_approvals():
     """delta path -> the process owner's approvals of it on clear-records, oldest first (CLEAR 0.5, PROC-14)."""
     out = {}
-    for ticket in git("ls-tree", "--name-only", f"{RECORDS}:process/", check=False).split():
-        for name in git("ls-tree", "--name-only", f"{RECORDS}:process/{ticket}/", check=False).split():
-            if name.endswith(".json"):
-                record = json.loads(git("show", f"{RECORDS}:process/{ticket}/{name}"))
-                out.setdefault(record.get("delta", ""), []).append(record)
+    blobs = {name: blob for name, blob in records_in("process/").items()
+             if name.count("/") == 1 and name.endswith(".json")}
+    for record in read_records(blobs).values():
+        out.setdefault(record.get("delta", ""), []).append(record)
     for records in out.values():
         records.sort(key=lambda r: r.get("at", ""))
     return out
