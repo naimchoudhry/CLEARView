@@ -1,0 +1,17 @@
+{
+  "ticket": "PROC-25",
+  "delta": "clear/deltas/PROC-25-deltas-08.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-22T20:40:02Z",
+  "delta_blob": "11a330090a6324f17cc6e0dc64335dbabfdbb8f1",
+  "files": {
+    "clear/VERSION": "52087f2d0c9eddf46e6c5795b1cadc7ed7e0b891",
+    "clear/bin/clear": "879e673b698cdb8ecd1f7b708b5a7b6d710312ed",
+    "clear/hazards.md": "feb21171e344adc3dd3b0ca12cbb8dd46c667ca2",
+    "clear/roles/drafter.md": "5f95d9903ea26d3ea79d23548eb8bda28ee3a681",
+    "clear/rules.md": "3d4e9cc4d6d9cc5130abdaecd3db86f2f09df388"
+  },
+  "fingerprint": "4ab11c276f4e",
+  "head": "02f0d208e9c417db3d704e42004a95b280d00a2a"
+}
