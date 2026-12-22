@@ -1782,36 +1782,7 @@ runner under the test's control.
 
 - [16.12] SUPERSEDED by 16.19 on 2026-12-10 (delta CV-16)
 
-- [16.13] WHEN the person confirms an action, THE Viewer SHALL, once the project is allowed (16.10), run
-  `clear/bin/clear` with the action's arguments, followed by the note field's text for an action with a note, and by
-  nothing for one without (evidence#7.2); for an action with a note, given no note or one that 16.12's button doesn't
-  take, it SHALL run nothing. It SHALL run one `clear/bin/clear` at a time, refreshes too, in the order they were
-  asked for: the task whose action runs SHALL show "Running…" in the secondary colour, with a small progress indicator
-  and a Stop button, and one whose action waits for its turn "Waiting…"; `waitingTasks` SHALL hold a task once for
-  each of its actions that waits. WHEN the action's run ends, whether it succeeded or not or was stopped, THE Viewer
-  SHALL refresh the list (16.9), the task still showing "Running…", and only once the list has been read show the task
-  as the list has it, or not at all; a run that couldn't start SHALL be followed by no refresh. WHEN the run didn't
-  succeed, or couldn't start, it SHALL show an alert titled "Couldn't carry out the task", whose text is the last 20
-  lines of its output, as in 16.9, or why it couldn't start. Stop SHALL stop the action's run (evidence#7.3), with no
-  alert. WHEN the window opens another folder or file (3.1, 4.1), or closes (9.6), the Viewer SHALL stop what runs,
-  with no alert and no refresh, and drop what waits and any question 16.10 asks.
-  - Example: with a clear runner that allows `/tmp/P` and the task "gate1 CV-1 a spec": `perform` of its approve
-    action, with no note → the runner ran ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"] in
-    `/tmp/P`, then ["todo"]; then the list was read, and `runningTask` is nil.
-  - Example: `perform` of the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Looks
-    right" → the runner ran ["handcheck", "a#1.1", "--result", "pass", "--note", "Looks right"]; with the note nil,
-    "", "  " or "a\nb" → nothing runs.
-  - Example: a run that exits with 1, with the output "clear: no ticket" → `alert` is titled "Couldn't carry out the
-    task", with the text "clear: no ticket", and ["todo"] ran after it.
-  - Example: a second action confirmed while the first runs → `waitingTasks` holds the second task's id until the
-    first run ends, and then the second runs.
-  - Example: with the first action running and a second waiting in `/tmp/P`, opening `/tmp/Q` → the first run is
-    stopped, `runningTask` is nil, `waitingTasks` is empty, `alert` is nil, and nothing more runs in `/tmp/P`, not
-    ["todo"] either.
-  - Example: in the running app, in an allowed demo CLEAR project, Passed… on a hand check and then Record Pass
-    shows the task "Running…", then the list without it, within 5 seconds. Run… on a report shows it "Running…"
-    until the report is written; Stop then ends the run and shows the task as it was. (Checked by hand in the
-    running app.)
+- [16.13] SUPERSEDED by 16.24 on 2026-12-21 (delta CV-25)
 
 - [16.14] SUPERSEDED by 16.20 on 2026-12-10 (delta CV-16)
 
@@ -2111,6 +2082,55 @@ runner under the test's control.
     16.9 as asking that they join. 16.9 joins a refresh to another of its window's, as each window has a viewer model
     of its own, and 16.13 makes an action's refresh part of its run, the task still "Running…" during it; this clause
     says so. The app's behaviour doesn't change.
+
+- [16.24] WHEN the person confirms an action, THE Viewer SHALL, once the project is allowed (16.10), run
+  `clear/bin/clear` with the action's arguments, followed by the note field's text for an action with a note, and by
+  nothing for one without (evidence#7.2); for an action with a note, given no note or one that 16.12's button doesn't
+  take, it SHALL run nothing. It SHALL run one `clear/bin/clear` at a time, refreshes too, in the order they were
+  asked for: the task whose action runs SHALL show "Running…" in the secondary colour, with a small progress indicator
+  and a Stop button, and one whose action waits for its turn "Waiting…"; `waitingTasks` SHALL hold a task once for
+  each of its actions that waits. WHEN the action's run ends, whether it succeeded or not or was stopped, and no other
+  action of the window waits, THE Viewer SHALL refresh the list (16.9), the task still showing "Running…", and only
+  once the list has been read show the task as the list has it, or not at all; a run that couldn't start SHALL be
+  followed by no refresh. WHEN another action of the window waits as the run ends, THE Viewer SHALL put that refresh
+  off and run what comes next in its turn; a task whose action succeeded SHALL then show in no section, unless one of
+  its actions runs or waits, until the list is next read after a run of `clear/bin/clear todo` (`finishedTasks`
+  holds it meanwhile), and one whose action didn't succeed or was stopped SHALL show as the list has it. WHEN an
+  action's turn ends with no other action of the window waiting, and a refresh has been put off since the list was
+  last refreshed, THE Viewer SHALL refresh the list in that turn, even when the action's own run couldn't start or
+  was stopped before it ran. WHEN the run didn't succeed, or couldn't start, it SHALL show an alert titled "Couldn't
+  carry out the task", whose text is the last 20 lines of its output, as in 16.9, or why it couldn't start. Stop
+  SHALL stop the action's run (evidence#7.3), with no alert. WHEN the window opens another folder or file (3.1, 4.1),
+  or closes (9.6), the Viewer SHALL stop what runs, with no alert and no refresh, and drop what waits, any refresh put
+  off and any question 16.10 asks.
+  - Example: with a clear runner that allows `/tmp/P` and the task "gate1 CV-1 a spec": `perform` of its approve
+    action, with no note → the runner ran ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"] in
+    `/tmp/P`, then ["todo"]; then the list was read, and `runningTask` is nil.
+  - Example: `perform` of the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Looks
+    right" → the runner ran ["handcheck", "a#1.1", "--result", "pass", "--note", "Looks right"]; with the note nil,
+    "", "  " or "a\nb" → nothing runs.
+  - Example: a run that exits with 1, with the output "clear: no ticket" → `alert` is titled "Couldn't carry out the
+    task", with the text "clear: no ticket", and ["todo"] ran after it.
+  - Example: a second action confirmed while the first runs → `waitingTasks` holds the second task's id until the
+    first run ends, and then the second runs.
+  - Example: the pass actions of three hand checks A, B and C, confirmed while A's runs → the runner ran A's
+    arguments, B's, C's, then ["todo"] once; while C's runs, `finishedTasks` holds A and B and the list shows neither;
+    once the list has been read, `finishedTasks` is empty.
+  - Example: A's run exits with 1 while B's waits → the alert is shown, A still shows, B's arguments run, then
+    ["todo"] once.
+  - Example: A's run succeeds while B's waits, and B is stopped before its action runs → ["todo"] runs once after
+    it, and the list is read.
+  - Example: with the first action running and a second waiting in `/tmp/P`, opening `/tmp/Q` → the first run is
+    stopped, `runningTask` is nil, `waitingTasks` and `finishedTasks` are empty, `alert` is nil, and nothing more runs
+    in `/tmp/P`, not ["todo"] either.
+  - Example: in the running app, in an allowed demo CLEAR project, Passed… on a hand check and then Record Pass
+    shows the task "Running…", then the list without it, within 5 seconds. Run… on a report shows it "Running…"
+    until the report is written; Stop then ends the run and shows the task as it was. Passed… and Record Pass on
+    three hand checks in a row, the second and third while the first runs, shows each leave the list once its own run
+    ends, and the list read once, after the third. (Checked by hand in the running app.)
+  - Decided: 2026-12-21 (delta CV-25). The owner found recording hand checks one after another slow: each ran the
+    list's refresh, about 3 seconds, before the next could start. A refresh is now run once, after the last action
+    waiting, and a task whose action succeeded leaves the list as it would after that refresh.
 
 ### Requirement 17: What the command offers, for the CLEAR Command window
 

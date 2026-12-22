@@ -1,0 +1,39 @@
+---
+kind: supersede
+clauses: { supersede: ["16.13"], add: ["16.24"] }
+ticket: CV-25
+tier: 2
+emergency: false
+visible: true        # user docs change in the same change
+---
+Why: the owner asked (2026-12-19) why each hand check takes so long to record in CLEARView. Each confirmed action runs
+`clear/bin/clear` with its arguments and then refreshes the list with `clear/bin/clear todo` (16.13), and the next
+action waits for that refresh. PROC-23 (2026-12-21) brought one hand check from about 11 to about 4 seconds, of which
+the refresh is about 3. Twelve hand checks recorded in a row still take about 50 seconds; with one refresh at the end
+they would take about 18.
+
+16.24 is 16.13 with one change: WHEN another action of the window waits as an action's run ends, the refresh is put
+off to the end of the last action's turn, and a task whose action succeeded leaves the list at once
+(`finishedTasks`), as it would after that refresh, unless one of its actions still runs or waits. A refresh is never
+skipped: one put off runs at the end even when the last action couldn't start or was stopped before it ran. A task
+whose action failed or was stopped stays, as the list has it, and the alert is as before. Opening another folder drops
+a put-off refresh with what waits. A single action, and a Refresh asked for while actions run (16.23), are as before.
+
+Contract: `ViewerModeling` gains `finishedTasks: Set<EvidenceTask.ID>`, read only.
+
+Expected radius: `units/viewer-window/src/ViewerModel+RunningClear.swift`, `ViewerModel.swift`,
+`ViewerTasksList.swift` and the contract; the auditor's evidence for 16.24 (16.13's evidence moves to it); README
+(What's new), Version History and `docs/hand-checks.md`.
+
+Product checks: viewer-window#16.24 (needs app: recording several hand checks in a row in the running app).
+
+Trial: none. 16.24 sets no new look: a finished task leaves the list as a refresh would remove it, only sooner.
+
+Version: CLEARView 1.5.4 (15), proposed.
+
+Open questions for Gate 1:
+- A finished task leaves the list before the refresh confirms it. If the refresh then still lists it (a hand check
+  that needs another record, say), it comes back. The alternative is to keep it showing "Running…" until the end,
+  which looks stuck when many are queued.
+- 16.13 is cited by 22 other clauses for running one command at a time; those citations stay as they are, as with
+  earlier supersedes (5.1 in CV-19). Its evidence and its hand check move to 16.24.
