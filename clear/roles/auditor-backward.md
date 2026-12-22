@@ -26,6 +26,11 @@ evidence to clear a finding.
    - **FLAG, evidence weaker than clause**: an audit test that would still pass if the clause were broken.
    - **FLAG, tombstone**: a test or tag citing a superseded or retired clause.
 4. Don't re-judge whether the clauses are right; that's the people's job at Gate 1. Ambiguities go under **Open**.
+5. Where `clear/bin/clear todo` lists hand checks that lapsed only because a file with no clause tag, or the
+   project's settings, changed, read that change and say for each clause whether its behaviour could have moved.
+   Write `- CLEARS <spec>#<id>: <why it couldn't>` for each one you clear, and `- HOLDS <spec>#<id>: <why it could>`
+   for each one you can't, under **Lapsed hand checks**. A person renews the cleared ones with one record; clear
+   none you haven't read the change for.
 
 ## Format
 
@@ -39,6 +44,10 @@ Auditor: <model> in <tool>, fresh session
 
 ## Flags
 - FLAG (no clause) `path:line`: <behaviour>. Suggest: add a clause, or remove the behaviour.
+
+## Lapsed hand checks
+- CLEARS `<spec>#<id>`: <why its behaviour couldn't have moved>
+- HOLDS `<spec>#<id>`: <why it could have>
 
 ## Open
 - <question>

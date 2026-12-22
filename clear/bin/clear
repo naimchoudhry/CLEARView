@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The clear command for CLEARView (CLEAR 0.4): every CLEAR check is one subcommand.
+"""The clear command for CLEARView (CLEAR 0.5): every CLEAR check is one subcommand.
 
 Needs only git, Python 3.9's standard library and the Swift toolchain. Run from anywhere in the repository.
 
@@ -16,9 +16,14 @@ Needs only git, Python 3.9's standard library and the Swift toolchain. Run from 
   clear approve <ticket> --spec S --as ROLE[,ROLE…] --gate N
                                       records a person's approval on clear-records; at Tier 2 and 3 one approval
                                       may name several capacities, such as --as spec,product (PROC-11)
-  clear handcheck <spec>#<id> --result pass|fail --note TEXT
+  clear handcheck <spec>#<id> --result pass|fail --note TEXT [--shown TIME --answered TIME]
                                       records a person's check by hand of a NOT RUN clause on clear-records, and
-                                      the sample it answers when the clause was drawn from observations (PROC-16)
+                                      the sample it answers when the clause was drawn from observations (PROC-16):
+                                      the note says what they did and saw, and the times, in UTC, when the clause
+                                      was put in front of them and when they answered (PROC-24)
+  clear renew <spec> --finding FILE   at Tier 2 and 3, renews with one record the lapsed hand checks that the
+                                      auditor's finding FILE clears: checks that lapsed only through files with no
+                                      clause tag (CLEAR 0.8, PROC-24)
   clear worktree auditor <spec>... --export DIR
                                       a sandbox for the evidence auditor: specs, contracts, evidence and stubs
   clear check-pr [--base REF] [--own] every check, and a summary. When the change edits this command, the base's
@@ -358,16 +363,59 @@ def clause_keys(spec):
 def keys_of(spec, clauses, units, implemented, settings):
     """The key of each of a spec's live clauses, from its clauses, its units, implemented_in()'s answer and the
     project's settings: clause_keys() on the working tree, view_keys() on git's view of a commit (PROC-16)."""
+    return {cid: key_of(parts) for cid, parts in parts_of(spec, clauses, units, implemented, settings).items()}
+
+
+def parts_of(spec, clauses, units, implemented, settings):
+    """live clause -> the three parts its key is made of: the hash of its text; the files tagged with it, a line
+    "<hash> <path>" for each; and the files with no tag that could serve any clause, listed the same way, with the
+    project's settings, 12 characters, at the end. A lapse is named by the part that changed (PROC-24)."""
     tagged, untagged, hashes = implemented
     listing = lambda files: "\n".join(f"{hashes[f]} {f}" for f in sorted(set(files)))
     shared_key = listing(untagged["app"] + [f for u in units for f in untagged.get(u, [])]) + settings
-    keys = {}
-    for cid, c in clauses.items():
-        if c["tombstone"]:
-            continue
-        parts = [hashlib.sha1(c["text"].encode()).hexdigest(), listing(tagged.get((spec, cid), ())), shared_key]
-        keys[cid] = "clause-" + hashlib.sha1("\n".join(parts).encode()).hexdigest()[:12]
-    return keys
+    return {cid: (hashlib.sha1(c["text"].encode()).hexdigest(), listing(tagged.get((spec, cid), ())), shared_key)
+            for cid, c in clauses.items() if not c["tombstone"]}
+
+
+def key_of(parts):
+    return "clause-" + hashlib.sha1("\n".join(parts).encode()).hexdigest()[:12]
+
+
+def clause_parts(spec):
+    """parts_of() for the working tree as it is, as clause_keys() reads it."""
+    def make():
+        s = load_spec(spec)
+        return parts_of(spec, s["clauses"], s["units"], implemented_in(), project_settings())
+    return memo(("parts", spec), make)
+
+
+def changed_parts(then, now):
+    """What changed between two clauses' key parts, as a list of (cause, files): "text", its text; "tagged", a file
+    tagged with it; "untagged", a file with no tag, or the project's settings, named "the project's settings"."""
+    def files(a, b):
+        rows = lambda t: dict(reversed(line.split(" ", 1)) for line in t.splitlines() if " " in line)
+        x, y = rows(a), rows(b)
+        return sorted(f for f in set(x) | set(y) if x.get(f) != y.get(f))
+    found = []
+    if then[0] != now[0]:
+        found.append(("text", []))
+    if then[1] != now[1]:
+        found.append(("tagged", files(then[1], now[1])))
+    if then[2] != now[2]:
+        moved = files(then[2][:-12], now[2][:-12]) + (["the project's settings"] if then[2][-12:] != now[2][-12:]
+                                                       else [])
+        found.append(("untagged", moved))
+    return found
+
+
+def cause_words(changes):
+    """A lapse's cause in words, from changed_parts()."""
+    def named(files):
+        return (": " + ", ".join(files[:3]) + (f" and {len(files) - 3} more" if len(files) > 3 else "")) if files else ""
+    words = {"text": lambda f: "its clause's text changed",
+             "tagged": lambda f: f"a file tagged with its clause changed{named(f)}",
+             "untagged": lambda f: f"a file with no clause tag changed{named(f)}"}
+    return "; ".join(words[c](f) for c, f in changes) or "nothing in its key changed"
 
 
 def handcheck_baseline():
@@ -598,9 +646,8 @@ def view_implemented(view):
     return tagged, untagged, {f: view.blobs[f] for files in areas.values() for f in files}
 
 
-def view_keys(spec, commit=None):
-    """clause_keys(), worked out on git's view of the files: at a commit, or in the working tree with none. An
-    observation stands while its clause's key in the working tree is still its key at the commit that holds it."""
+def view_parts(spec, commit=None):
+    """parts_of(), worked out on git's view of the files at a commit, or in the working tree with none."""
     def make():
         view = memo(("view", commit), lambda: View(commit))
         implemented = memo(("implemented", commit), lambda: view_implemented(view))
@@ -608,9 +655,16 @@ def view_keys(spec, commit=None):
         texts = view.texts([req, PROJECT_FILE])
         clauses, _ = clauses_in(texts.get(req, ""))
         units = front_matter(texts.get(req, "")).get("units") or []
-        return keys_of(spec, clauses, [units] if isinstance(units, str) else units, implemented,
-                       settings_of(texts.get(PROJECT_FILE, "")))
-    return memo(("keys", spec, commit), make)
+        return parts_of(spec, clauses, [units] if isinstance(units, str) else units, implemented,
+                        settings_of(texts.get(PROJECT_FILE, "")))
+    return memo(("view parts", spec, commit), make)
+
+
+def view_keys(spec, commit=None):
+    """clause_keys(), worked out on git's view of the files: at a commit, or in the working tree with none. An
+    observation stands while its clause's key in the working tree is still its key at the commit that holds it."""
+    return memo(("keys", spec, commit),
+                lambda: {cid: key_of(parts) for cid, parts in view_parts(spec, commit).items()})
 
 
 def build_at(commit):
@@ -834,6 +888,22 @@ def product_checks(spec, ids):
             problems[o["clause"]] = f"Observed in {o['file']}, and it doesn't count: {why}"
     observed_before = {o["clause"] for o in read_observations(spec)}
     checked_before = {name.split("/")[0] for name in records_in(f"{spec}/handchecks/")}
+
+    def lapsed(cid, observed=False):
+        """". Its last hand check …" or the observation's: why the latest of them no longer stands (PROC-24)."""
+        last = memo(("last checks", spec), lambda: last_checks(spec)).get(cid)
+        seen = [o for o in read_observations(spec) if o["clause"] == cid and o.get("commit")]
+        o = max(seen, key=lambda o: o["time"]) if seen and observed else None
+        if o and (not last or o["time"] >= epoch(last_at(last))):
+            if any(is_ancestor(o["commit"], v) for v in voided_by(spec)):
+                return f". Its last observation, in {o['build']}, was voided by a failed sample"
+            _, words = check_lapse(spec, cid, {"commit": o["commit"], "build": o["build"], "at": ""},
+                                   now=view_parts(spec).get(cid))
+            return f". Its last observation, in {o['build']}, lapsed: {words}"
+        if not last:
+            return ""
+        _, words = check_lapse(spec, cid, last)
+        return f". Its last hand check, {last.get('at', '')[:10]}{made_on(last)}, lapsed: {words}"
     gate = {}
     for cid in ids:
         h, o = checks.get(cid), standing.get(cid)
@@ -847,7 +917,9 @@ def product_checks(spec, ids):
                      why=f"The auditor saw it fail in {o['build']}: {o['Seen']} Fix the code, or check it by hand to "
                          f"overrule the observation")
         elif h and (cid not in drawn or epoch(h["at"]) >= commit_time(seed)):
-            g.update(state="person", note=f"checked by hand by {h['by']} on {h['at'][:10]}{made_on(h)}")
+            renewed = (f", renewed by {h['renewed_by']} on {h['renewed_at'][:10]} from {h['renewed']}"
+                       if h.get("renewed") else "")
+            g.update(state="person", note=f"checked by hand by {h['by']} on {h['at'][:10]}{made_on(h)}{renewed}")
         elif o and o["result"] == "pass" and cid not in drawn and s["tier"] >= 2 and (spec, cid) not in named:
             g.update(state="observed", note=f"observed by the auditor{made_on(o)}")
         elif cid in drawn:
@@ -857,13 +929,11 @@ def product_checks(spec, ids):
         elif s["tier"] <= 1 or (spec, cid) in named:
             words = (f"at Tier {s['tier']} a person checks every one" if s["tier"] <= 1 else
                      "the release's deltas add or change it, so a person checks it")
-            g.update(waits="person", note=words, why=words[:1].upper() + words[1:])
+            g.update(waits="person", note=words, why=words[:1].upper() + words[1:] + lapsed(cid))
         else:
             g.update(note="the auditor observes it on the built product",
-                     why=problems.get(cid) or ("Checked before its clause, its tagged files or the app changed, or 5 "
-                                               "releases ago, or voided by a failed sample"
-                                               if cid in observed_before | checked_before else
-                                               "Not checked on the built product yet"))
+                     why=problems.get(cid) or (lapsed(cid, observed=True)[2:] if cid in observed_before | checked_before
+                                               else "Not checked on the built product yet"))
         gate[cid] = g
     return gate
 
@@ -1214,8 +1284,77 @@ def hand_checks(spec):
     for cid, check in checks.items():
         if not check.get("build") and not latest[cid].startswith(keys[cid] + "-"):
             check["build"] = base.get("build", "")  # recorded under the earlier rule, on the baseline's build
+    # A renewal under the clause's key as it is now carries the check it names, when it is later than the check
+    # that stands, if any (CLEAR 0.8, PROC-24).
+    for renewal in renewals(spec):
+        for entry in renewal.get("clauses") or []:
+            cid, check = entry.get("clause"), entry.get("check")
+            if keys.get(cid) != entry.get("key") or not isinstance(check, dict):
+                continue
+            if cid in checks and checks[cid].get("at", "") >= renewal.get("at", ""):
+                continue
+            checks[cid] = dict(check, renewed=renewal.get("finding", ""), renewed_by=renewal.get("by", ""),
+                               renewed_at=renewal.get("at", ""))
+    for cid, check in checks.items():
         check["releases"] = releases_since(check.get("build"), check.get("at", ""))
     return {cid: check for cid, check in checks.items() if check["releases"] < CARRY_LIMIT}
+
+
+def renewals(spec):
+    """The renewal records of a spec, oldest first (PROC-24)."""
+    found = read_records(records_in(f"{spec}/renewals/"))
+    return [found[name] for name in sorted(found)]
+
+
+def last_checks(spec):
+    """clause -> the latest hand check of it, whether or not it stands, with `key`, `head` and `at` as it was last
+    recorded or renewed, and the `build` it was made on (PROC-24)."""
+    blobs, latest = records_in(f"{spec}/handchecks/"), {}
+    for path in blobs:
+        cid, _, name = path.partition("/")
+        at = name.rsplit("-", 1)[-1]
+        if cid not in latest or at > latest[cid][0]:
+            latest[cid] = (at, path)
+    found = read_records({cid: blobs[path] for cid, (at, path) in latest.items()})
+    for renewal in renewals(spec):
+        for entry in renewal.get("clauses") or []:
+            cid, check = entry.get("clause"), entry.get("check")
+            if isinstance(check, dict) and renewal.get("at", "") > last_at(found.get(cid, {})):
+                found[cid] = dict(check, key=entry.get("key"), since=renewal.get("head"), renewed=renewal.get("finding", ""),
+                                  renewed_at=renewal.get("at", ""))
+    return found
+
+
+def last_at(check):
+    """When a check was last recorded or renewed."""
+    return check.get("renewed_at") or check.get("at", "")
+
+
+def check_lapse(spec, cid, check, now=None):
+    """Why a hand check or an observation no longer stands: (changes, words). changes is changed_parts()'s list,
+    worked out from the commit it was recorded on (its `head`, or an observation's `commit`) and the files as they
+    are now; None when that can't be worked out, as for a check recorded with changes not committed, or under the
+    key before PROC-10. A check carried into CARRY_LIMIT releases lapses whatever changed (PROC-24)."""
+    releases = check.get("releases")
+    if releases is None:
+        releases = releases_since(check.get("build"), check.get("at", ""))
+    carried = (f"carried into {releases} releases since {check.get('build') or 'the build it was made on'}, and "
+               f"made again after {CARRY_LIMIT}") if releases >= CARRY_LIMIT else ""
+    head = check.get("since") or check.get("head") or check.get("commit")
+    then = None
+    if head and resolves(head):
+        then = view_parts(spec, head).get(cid)
+        key = check.get("key")
+        if key and then and key_of(then) != key:  # the files had changes not committed when it was recorded
+            then = None
+    if then is None:
+        return None, carried or "what changed can't be worked out: it was recorded on files no commit holds"
+    now = now if now is not None else clause_parts(spec).get(cid)
+    if now is None:
+        return None, carried or "its clause is no longer live"
+    changes = changed_parts(then, now)
+    words = cause_words(changes) if changes else ""
+    return changes, "; ".join(w for w in (words, carried) if w) or "nothing in its key changed"
 
 
 def by_hand(report):
@@ -1431,12 +1570,50 @@ def cmd_status(a):
             gate = product_checks(spec, not_run)
             line += f"  release: {release_line(gate)}  {product_check_measure(gate)}"
         print(line)
+        measures = record_measures(spec)
+        if measures:
+            print(f"{'':28} {measures}")
         if a.spec and state != "STALE" and not_run:
             for cid in not_run:
                 g = gate[cid]
-                print(f"  {cid:8} {state_words(g)}: {g['note']}")
+                why = g["why"] if g["state"] == "waiting" else ""
+                why = why[len(g["note"]):] if why.lower().startswith(g["note"].lower()) else f". {why}" if why else ""
+                print(f"  {cid:8} {state_words(g)}: {g['note']}{why}")
             for problem in observation_problems(spec):
                 print(f"  not counted: {problem}")
+
+
+def record_measures(spec):
+    """How a spec's records repeat and how fast they were made (CLEAR 0.8, PROC-24): its hand checks and approvals
+    that repeat one made before for the same clause, or the same ticket, gate and capacity; and, of its hand checks
+    on this build, those answered within 5 seconds of being shown, and those recorded within 5 seconds of the
+    person's one before, which a loop around the command makes."""
+    checks = list(read_records(records_in(f"{spec}/handchecks/")).values())
+    approvals = list(read_records(records_in(f"{spec}/approvals/")).values())
+    seen, repeats = set(), 0
+    for c in sorted(checks, key=lambda c: c.get("at", "")):
+        repeats += c.get("clause") in seen
+        seen.add(c.get("clause"))
+    given, again = set(), 0
+    for g in sorted(approvals, key=lambda g: g.get("at", "")):
+        for capacity in capacities(g):
+            k = (g.get("ticket"), g.get("gate"), capacity)
+            again += k in given
+            given.add(k)
+    build = current_build()
+    mine = sorted((c for c in checks if c.get("build") == build), key=lambda c: c.get("at", ""))
+    timed = [c for c in mine if c.get("shown") and c.get("answered")]
+    quick = sum(epoch(c["answered"]) - epoch(c["shown"]) < 5 for c in timed)
+    looped = sum(1 for x, y in zip(mine, mine[1:]) if x.get("by") == y.get("by")
+                 and epoch(y.get("at", "")) - epoch(x.get("at", "")) < 5)
+    parts = []
+    if checks or approvals:
+        parts.append(f"repeats: {repeats} of {len(checks)} hand checks, {again} of "
+                     f"{sum(len(capacities(g)) for g in approvals)} approvals")
+    if mine:
+        parts.append(f"on {build}: {len(mine)} hand checks, {quick} of {len(timed)} timed answered within 5 s of "
+                     f"being shown, {looped} recorded within 5 s of the one before")
+    return "  ".join(parts)
 
 
 def check_ids(base):
@@ -1624,8 +1801,33 @@ def check_approvals(deltas):
     return notes
 
 
+PLACEHOLDER_NOTE = "<what you did and saw>"
+# What `todo` offered as a hand check's note before PROC-24, which says nothing of what was seen.
+OLD_PLACEHOLDERS = ("Checked by hand in the running app",)
+
+
+def utc_time(text, name):
+    """The epoch seconds of a time given as 2026-12-22T10:04:05Z, or exits saying why it isn't one."""
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", text or ""):
+        sys.exit(f"clear: give --{name} as a time in UTC, such as 2026-12-22T10:04:05Z, not {text!r}")
+    return epoch(text)
+
+
 def cmd_handcheck(a):
     by = require_person("record a hand check")
+    if not a.note.strip() or a.note.strip() in (PLACEHOLDER_NOTE, *OLD_PLACEHOLDERS):
+        sys.exit("clear: say in the note what you did and what you saw: a placeholder records nothing (CLEAR 0.8, "
+                 "PROC-24)")
+    if (a.shown is None) != (a.answered is None):
+        sys.exit("clear: give --shown and --answered together, or neither")
+    if a.shown is not None:
+        shown, answered, at = utc_time(a.shown, "shown"), utc_time(a.answered, "answered"), time.time()
+        if shown > answered:
+            sys.exit("clear: --shown is after --answered: the clause is put in front of a person before they answer")
+        if answered > at + 120:
+            sys.exit("clear: --answered is in the future")
+        if answered < at - 6 * 3600:
+            sys.exit("clear: --answered is more than six hours ago: record a check when it is made")
     m = REF.fullmatch(a.clause)
     if not m:
         sys.exit("clear: name the clause as <spec>#<id>, such as viewer-window#7.1")
@@ -1639,6 +1841,8 @@ def cmd_handcheck(a):
     record = {"spec": spec, "clause": cid, "result": a.result, "by": by, "at": now(), "note": a.note, "key": key,
               "build": current_build(), "files": sorted(implemented_in()[0].get((spec, cid), ())),
               "head": git("rev-parse", "HEAD", check=False).strip()}
+    if a.shown is not None:
+        record.update(shown=a.shown, answered=a.answered)  # when it was put in front of them, and answered (PROC-24)
     seed, drawn = observation_sample(spec)
     if cid in drawn:  # a check of a clause drawn from the auditor's observations, which a failure voids (PROC-16)
         record["sample"] = seed
@@ -1648,6 +1852,94 @@ def cmd_handcheck(a):
     if "sample" in record and a.result == "fail":
         print(f"{a.clause} was drawn from the auditor's observations of {spec} (seed {seed[:9]}), so they don't "
               f"count any more: the auditor makes them all again, and a new sample is drawn (PROC-16).")
+
+
+CLEARS = re.compile(r"^\s*- CLEARS `?([a-z0-9-]+)#(\d+(?:\.\d+)+[a-z]?)`?\s*:\s*(\S.*)$", re.M)
+
+
+def finding_clears(spec, path):
+    """The clauses of spec that a backward check's finding clears: its lines `- CLEARS <spec>#<id>: <why>` (PROC-24)."""
+    try:
+        text = (ROOT / path).read_text(errors="replace")
+    except OSError:
+        return {}
+    return {cid: why for s, cid, why in CLEARS.findall(text) if s == spec}
+
+
+def renewable(spec, finding):
+    """(clause -> its last check, for each clause the finding clears whose check can be renewed; clause -> why not,
+    for each one that can't). A check can be renewed at Tier 2 and 3 when it doesn't stand, passed, and lapsed only
+    through files with no clause tag, worked out from the commit it was recorded on, within its carry limit
+    (CLEAR 0.8, PROC-24)."""
+    s, ok, refused = load_spec(spec), {}, {}
+    live, standing, last = live_clauses(spec), hand_checks(spec), last_checks(spec)
+    keys = clause_keys(spec)
+    for cid in sorted(finding_clears(spec, finding), key=clause_order):
+        check = last.get(cid)
+        if cid not in live:
+            refused[cid] = "not a live clause"
+        elif cid in standing:
+            refused[cid] = "its hand check stands already"
+        elif not check:
+            refused[cid] = "it has no hand check to renew"
+        elif check.get("result") != "pass":
+            refused[cid] = "its last hand check failed"
+        else:
+            changes, words = check_lapse(spec, cid, check)
+            if releases_since(check.get("build"), check.get("at", "")) >= CARRY_LIMIT:
+                refused[cid] = f"its hand check has reached its carry limit: {words}"
+            elif changes is None:
+                refused[cid] = words
+            elif [c for c, _ in changes] != ["untagged"]:
+                refused[cid] = f"it lapsed through more than files with no clause tag: {words}"
+            else:
+                ok[cid] = dict(check, original_key=check.get("key"), key=keys[cid])
+    return ok, refused
+
+
+# What last_checks() adds to a check, which a renewal leaves out of the check it carries. The check keeps the key it
+# was recorded under; the renewal names the key it stands under now.
+RENEWAL_FIELDS = ("key", "releases", "since", "renewed", "renewed_at", "renewed_by")
+
+
+def cmd_renew(a):
+    by = require_person("renew hand checks")
+    if a.spec not in spec_dirs():
+        sys.exit(f"clear: no spec named {a.spec}")
+    s = load_spec(a.spec)
+    if s["tier"] <= 1:
+        sys.exit(f"clear: {a.spec} is Tier {s['tier']}: at Tier 0 and 1 nothing is renewed, every check is made again")
+    path = Path(a.finding)
+    path = (path if path.is_absolute() else Path.cwd() / path).resolve()
+    folder = (spec_dirs()[a.spec] / "findings").resolve()
+    if path.parent != folder or path.suffix != ".md":
+        sys.exit(f"clear: name a finding of {a.spec}, a file in {folder.relative_to(ROOT)}/")
+    rel = path.relative_to(ROOT.resolve()).as_posix()
+    if not git("ls-files", "--", rel).strip() or git("status", "--porcelain", "--", rel).strip():
+        sys.exit(f"clear: {rel} isn't committed as it is: a renewal names a finding the auditor committed")
+    last = git("log", "-1", "--format=%H", "--", rel).strip()
+    if commit_role(last) != "auditor":
+        sys.exit(f"clear: {rel} was last changed by {commit_role(last) or 'a commit with no Role'}, not the auditor")
+    if not finding_clears(a.spec, rel):
+        sys.exit(f"clear: {rel} clears no clause of {a.spec}: it has no line `- CLEARS {a.spec}#<id>: <why>`")
+    ok, refused = renewable(a.spec, rel)
+    for cid, why in refused.items():
+        print(f"Not renewed {a.spec}#{cid}: {why}")
+    if not ok:
+        sys.exit(f"clear: no hand check of {a.spec} that {rel} clears can be renewed")
+    at = now()
+    record = {"spec": a.spec, "by": by, "at": at, "finding": rel, "finding_blob": git("rev-parse", f"{last}:{rel}").strip(),
+              "head": git("rev-parse", "HEAD", check=False).strip(), "build": current_build(),
+              "clauses": [{"clause": cid, "key": check["key"],
+                           "check": dict({k: v for k, v in check.items() if k not in RENEWAL_FIELDS + ("original_key",)},
+                                         key=check.get("original_key"))}
+                          for cid, check in ok.items()]}
+    record_path = f"{a.spec}/renewals/{at.replace(':', '')}.json"
+    commit = write_record(record_path, json.dumps(record, indent=2) + "\n",
+                          f"Renew {len(ok)} hand check{'s' if len(ok) > 1 else ''} of {a.spec} from {path.name}, by {by}")
+    for cid in ok:
+        print(f"Renewed   {a.spec}#{cid}")
+    print(f"Written   {RECORDS}:{record_path} ({commit[:9]})")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1688,10 +1980,11 @@ def todo_task(waits_on, kind, task_id, what, subject, why, spec=None, ticket=Non
     return {k: v for k, v in task.items() if v is not None}
 
 
-def todo_action(action, args, note=None):
+def todo_action(action, args, note=None, times=False):
     """How to carry a task out: the arguments of clear/bin/clear, and for a hand check the note that goes after them,
-    which the person may change (evidence#6.3)."""
-    return {"action": action, "args": args, **({} if note is None else {"note": note})}
+    which the person writes, and `times`, that --shown and --answered go after the note (evidence#6.3, PROC-24)."""
+    return {"action": action, "args": args, **({} if note is None else {"note": note}),
+            **({"times": True} if times else {})}
 
 
 def and_words(items):
@@ -1760,9 +2053,26 @@ def todo_tasks(base):
         if judgement == "CURRENT" or held:
             product = by_hand(report)
             gate = product_checks(spec, product)
+            renewing = set()
+            for finding in sorted(c for c in changed if c.startswith(f"{s['folder'].relative_to(ROOT).as_posix()}/findings/")
+                                  and c.endswith(".md")) if s["tier"] >= 2 else []:
+                ok, _ = renewable(spec, finding)
+                ok = {cid: c for cid, c in ok.items() if cid in product and gate[cid]["state"] == "waiting"
+                      and cid not in renewing}
+                if ok:
+                    renewing |= set(ok)
+                    words = and_words(sorted(ok, key=clause_order))
+                    checks.append(todo_task("person", "handcheck", f"renew {spec} {finding}",
+                                            f"Renew {len(ok)} hand check{'s' if len(ok) > 1 else ''} of {spec}",
+                                            f"{spec}: {words}",
+                                            f"{'They' if len(ok) > 1 else 'It'} lapsed only through files with no clause "
+                                            f"tag, and {Path(finding).name} clears {'them' if len(ok) > 1 else 'it'}: "
+                                            f"{words}", spec=spec, path=finding,
+                                            command=f"clear/bin/clear renew {spec} --finding {finding}",
+                                            actions=[todo_action("renew", ["renew", spec, "--finding", finding])]))
             for cid in product:
                 g = gate[cid]
-                if g["state"] in ("person", "observed"):
+                if g["state"] in ("person", "observed") or cid in renewing:
                     continue
                 if g["state"] == "waiting" and g["waits"] == "auditor":
                     observe.append(todo_task("agent", "observe", f"observe {spec}#{cid}",
@@ -1774,11 +2084,11 @@ def todo_tasks(base):
                 checks.append(todo_task("person", "handcheck", f"handcheck {spec}#{cid}", f"Hand check of {spec}#{cid}",
                                         f"{spec}#{cid}", why, spec=spec, clause=cid, path=seen,
                                         command=f'clear/bin/clear handcheck {spec}#{cid} --result pass '
-                                                f'--note "Checked by hand in the running app"',
+                                                f'--note "{PLACEHOLDER_NOTE}"',
                                         actions=[todo_action("pass", ["handcheck", f"{spec}#{cid}", "--result", "pass",
-                                                                      "--note"], "Checked by hand in the running app"),
+                                                                      "--note"], "", times=True),
                                                  todo_action("fail", ["handcheck", f"{spec}#{cid}", "--result", "fail",
-                                                                      "--note"], "")]))
+                                                                      "--note"], "", times=True)]))
         if held:
             # A new report would be blocked too while one of those checks fails, or while a clause it needs at Tier 0
             # to 2 has no evidence; once neither holds, it is run again (PROC-19).
@@ -2305,7 +2615,8 @@ CAPABILITIES_FORMAT = 1
 REQUIRED = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest")
 OWN = ("tags",)
 # What this command has: every required subcommand, the named ones but examples, matrix and qualify, and its own.
-SUBCOMMANDS = REQUIRED + ("radius", "worktree auditor", "ledger", "todo", "sign", "approve", "handcheck") + OWN
+SUBCOMMANDS = REQUIRED + ("radius", "worktree auditor", "ledger", "todo", "sign", "approve", "handcheck",
+                          "renew") + OWN
 # The checks check-pr runs, in the order it prints them. Those in REPORT_ONLY block nothing yet (PROC-1).
 CHECKS = ("clear/ids", "clear/deltas", "clear/tags", "clear/roles", "clear/provenance", "clear/docs", "clear/hygiene",
           "clear/interface", "clear/evidence", "clear/process", "clear/approvals")
@@ -2688,7 +2999,7 @@ def selftest_steps(lab):
                  ("capabilities",), ("todo",), ("worktree", "auditor", spec, "--export", str(lab.folder / "sandbox")),
                  ("evidence", spec), ("report", spec),
                  ("handcheck", f"{spec}#{lab.first}", "--result", "pass", "--note", "clear selftest, in a clone")]
-        elsewhere = ("approve", "sign", "check-pr")  # in the good change, and in each change
+        elsewhere = ("approve", "sign", "check-pr", "renew")  # in the good change, each change, and renewed
         bad = [f"{c}: listed, and selftest doesn't run it" for c in SUBCOMMANDS
                if c.split()[0] not in {t[0] for t in tries} | set(elsewhere) | {"selftest"}]
         for args in tries:
@@ -2768,6 +3079,61 @@ def selftest_steps(lab):
             + ("" if lists else f" (wanted: a report BLOCKED by {cid}, its hand check and no run, then no hand "
                                 f"check and a run)"))
 
+    def renewed(lab):
+        """A hand check of a clause of the spec, made with its times; a note left as the placeholder, refused; a
+        change to a file with no clause tag, which lapses the check and names that cause; a renewal from a finding
+        the builder committed, refused, and from one the auditor committed, which makes the check stand again; and
+        then a change to a file tagged with the clause, which lapses it with that cause, and a renewal it refuses
+        (CLEAR 0.8, PROC-24)."""
+        lab.start("renewed")
+        product = re.findall(r"^  (\d+(?:\.\d+)+[a-z]?) ", lab.must("status", spec), re.M)
+        tagged = {}
+        for f in sorted((lab.path / "app").rglob("*.swift")):
+            for kind, value, _ in tags_of(f.read_text(errors="replace")):
+                for ref in REF.findall(value) if kind == "implements" else []:
+                    tagged.setdefault(ref, f.relative_to(lab.path).as_posix())
+        cid = next((c for c in product if (spec, c) in tagged), None)
+        if not cid:
+            return False, f"no clause of {spec} checked on the built product has an app file tagged with it"
+        stamp = lambda seconds: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - seconds))
+
+        def stands():
+            out = lab.must("status", spec)
+            line = next((l for l in out.splitlines() if l.startswith(f"  {cid} ")), "")
+            return line[2 + len(cid):].strip() if line else "not listed"
+
+        placeholder, _ = lab.clear("handcheck", f"{spec}#{cid}", "--result", "pass", "--note", PLACEHOLDER_NOTE)
+        lab.must("handcheck", f"{spec}#{cid}", "--result", "pass", "--note", "clear selftest, in a clone",
+                 "--shown", stamp(30), "--answered", stamp(20))
+        rec = max(lab.git("ls-tree", "-r", "--name-only", RECORDS, f"{spec}/handchecks/{cid}/").splitlines(),
+                  key=lambda name: name.rsplit("-", 1)[-1])  # the latest: names start with the key, end with the time
+        timed = "shown" in json.loads(lab.git("show", f"{RECORDS}:{rec}"))
+        made = stands()
+        lab.edit(PROJECT_FILE, append="\n// A line clear selftest adds in a clone.\n")
+        lab.commit("builder", "SELFTEST-17: a change to the project's settings, in a clone")
+        lapsed = stands()
+        finding = f"{lab.spec_dir}/findings/SELFTEST-17.md"
+        lab.edit(finding, text=f"# Findings: SELFTEST-17\n\n- CLEARS {spec}#{cid}: clear selftest says so, in a clone.\n")
+        lab.commit("builder", "SELFTEST-17: a finding the builder wrote, in a clone")
+        by_builder, _ = lab.clear("renew", spec, "--finding", finding)
+        lab.edit(finding, append="\n")
+        lab.commit("auditor", "SELFTEST-17: the backward check, in a clone")
+        by_auditor, out = lab.clear("renew", spec, "--finding", finding)
+        again = stands()
+        lab.edit(tagged[(spec, cid)], append="\n// A line clear selftest adds in a clone.\n")
+        lab.commit("builder", "SELFTEST-18: a change to an app file tagged with the clause, in a clone")
+        tagged_lapse = stands()
+        refused, _ = lab.clear("renew", spec, "--finding", finding)
+        ok = (placeholder != 0 and timed and made.startswith("checked by a person")
+              and "a file with no clause tag changed" in lapsed and by_builder != 0 and by_auditor == 0
+              and again.startswith("checked by a person") and "renewed" in again
+              and "a file tagged with its clause changed" in tagged_lapse and refused != 0)
+        return ok, (f"{spec}#{cid}: the placeholder note {'refused' if placeholder else 'taken'}; a check "
+                    f"{'with' if timed else 'without'} its times, {made[:40]}; the settings changed, "
+                    f"{lapsed[:150]}; renewed from the builder's finding: status {by_builder}; from the auditor's: "
+                    f"status {by_auditor}, {again[:120]}; the tagged file changed, {tagged_lapse[:120]}, and renewing "
+                    f"again: status {refused}" + ("" if by_auditor == 0 else f" ({out.strip()[-200:]})"))
+
     def bad(check, what, make, number):
         def step(lab):
             found, out = selftest_judge(lab, f"bad-{number}", make)
@@ -2823,7 +3189,7 @@ def selftest_steps(lab):
              ("runs", runs)]
             + [(check, bad(check, what, make, n))
                for n, (check, what, make) in enumerate(selftest_bad_changes(lab), 1)]
-            + [("observed", observed), ("copy of itself", copy), ("stopped testing", stopped),
+            + [("observed", observed), ("renewed", renewed), ("copy of itself", copy), ("stopped testing", stopped),
                ("stopped testing, its group", lambda lab: stopped(lab, group=True)), ("ending", ending)])
 
 
@@ -2893,6 +3259,11 @@ def main():
     hc.add_argument("clause")
     hc.add_argument("--result", choices=["pass", "fail"], required=True)
     hc.add_argument("--note", required=True)
+    hc.add_argument("--shown", metavar="TIME")
+    hc.add_argument("--answered", metavar="TIME")
+    rn = sub.add_parser("renew")
+    rn.add_argument("spec")
+    rn.add_argument("--finding", required=True, metavar="FILE")
     w = sub.add_parser("worktree")
     w.add_argument("role")
     w.add_argument("specs", nargs="+")
@@ -2915,7 +3286,7 @@ def main():
     limit = int(limit) if limit else RUN_LIMITS.get(a.command, RUN_LIMIT)
     handler = {"status": cmd_status, "fingerprint": cmd_fingerprint, "ids": cmd_ids, "tags": cmd_tags,
                "radius": cmd_radius, "evidence": cmd_evidence, "report": cmd_report, "ledger": cmd_ledger,
-               "approve": cmd_approve, "handcheck": cmd_handcheck, "worktree": cmd_worktree,
+               "approve": cmd_approve, "handcheck": cmd_handcheck, "renew": cmd_renew, "worktree": cmd_worktree,
                "check-pr": cmd_check_pr, "todo": cmd_todo, "sign": cmd_sign, "capabilities": cmd_capabilities,
                "selftest": cmd_selftest}[a.command]
     status = 1

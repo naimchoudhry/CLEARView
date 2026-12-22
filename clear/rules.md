@@ -15,7 +15,7 @@ instead of re-reading source.
 | Evidence | `units/*/tests/audit/`, `specs/*/findings/`, `specs/*/observed/` | Auditor only | The auditor, from the spec and contracts alone, and on the built app for what it observes |
 | Derived | `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`, `app/`, `Support/`, `CLEARView.xcodeproj/`, `install.sh`, `specs/*/design.md`, `specs/*/tasks.md`, and the user docs (`README.md`, `docs/`) | Builder or a person | Anything that passes the evidence |
 | Process | `clear/`, `.githooks/`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` | The toolsmith (`clear/roles/toolsmith.md`), or a person | A delta in `clear/deltas/` that the process owner approves with a record (`clear/bin/clear sign`) |
-| Records | the `clear-records` branch | `clear/bin/clear report`, `approve`, `handcheck` and `sign` only; `approve`, `handcheck` and `sign` are a person's, never an agent's, in Terminal or in CLEARView | Never rewritten |
+| Records | the `clear-records` branch | `clear/bin/clear report`, `approve`, `handcheck`, `renew` and `sign` only; `approve`, `handcheck`, `renew` and `sign` are a person's, never an agent's, in Terminal or in CLEARView | Never rewritten |
 
 The auditor sandbox's stubs (`clear/sandbox/stubs/`) follow their contracts, so the drafter writes them with the
 contract they follow, and `clear/process` doesn't count them as process files (PROC-14).
@@ -137,7 +137,21 @@ outside the repository, and none of its code is kept.
 - A hand check belongs to one clause (PROC-10). It lapses when the clause's text changes, when a file tagged
   `clear-implements` with that clause changes, when a file with no tag changes in the spec's units or in the app
   shell, or when the Xcode project's settings change apart from its two version numbers. So tag every source file,
-  and keep each file to few clauses: a file tagged with many clauses lapses them all.
+  and keep each file to few clauses: a file tagged with many clauses lapses them all. `clear status <spec>` and
+  `clear todo` say for each lapsed check which of these changed, and which files, worked out from the commit it was
+  recorded on (PROC-24).
+- At Tier 2 and 3 a check that lapsed only through a file with no tag, or the project's settings, can be renewed
+  instead of made again (CLEAR 0.8, PROC-24). The backward check of the change says, for each such clause, whether
+  its behaviour could have moved: a line `- CLEARS <spec>#<id>: <why not>` for each one it clears, and `- HOLDS
+  <spec>#<id>: <why>` for one it can't. The person renews the cleared ones with `clear/bin/clear renew <spec>
+  --finding <file>`, one record for them all, and makes the others again. A renewed check is still carried from the
+  build it was made on. The command refuses a finding the auditor didn't commit, and any clause whose text or tagged
+  files changed too.
+- A hand check's note says what the person did and what they saw, in their own words: `handcheck` refuses a blank
+  note and the placeholder `todo` shows. A tool that shows a check gives `--shown` and `--answered`, the times in UTC
+  when the clause was put in front of the person and when they answered; `clear status` counts, for the build, the
+  checks answered within 5 seconds of being shown and those recorded within 5 seconds of the one before, and for
+  each spec the hand checks and approvals that repeat one made before (CLEAR 0.8, PROC-24).
 - A hand check records the build it was made on. One that hasn't lapsed is carried into the next release, and
   `clear status` and the reports say so, with that build. It is done again once 5 releases of later versions than
   that build have been tagged (PROC-11). Sign one clause at a time, on the build that will ship: dozens signed in
@@ -260,7 +274,7 @@ writes no record. Its long runs, such as `swift build`, `swift test` and a base 
 of their own, so that a signal to its group reaches the command alone, which ends them. A run killed outright, with
 SIGKILL, can't end what it started, so stop one with Ctrl-C or SIGTERM (CLEAR 0.5, PROC-15, PROC-20).
 
-There is no CI, so `approve`, `handcheck` and `sign` write a person's records, and `todo` writes `clear/todo.json`,
+There is no CI, so `approve`, `handcheck`, `renew` and `sign` write a person's records, and `todo` writes `clear/todo.json`,
 which git ignores, for CLEARView's Tasks section, as CLEAR 0.5 has a command do where there is no CI (PROC-9,
 PROC-14). `clear/bin/clear selftest` tests the command like code that matters: each check passes a good change and
 rejects a bad one, each subcommand `capabilities` lists runs, and a run past its time limit, runs stopped while it
