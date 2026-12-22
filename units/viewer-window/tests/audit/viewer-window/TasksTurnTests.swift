@@ -5,8 +5,8 @@ import ViewerWindowContract
 import ProjectFilesContract
 import EvidenceContract
 
-// Requirement 16, clause 16.23: a refresh joins only another of its own window's, and the refresh that follows an action's
-// run is part of that action's turn. The runner is `FakeClear`, which runs no program. Nothing here waits a fixed time: each
+// Requirement 16, clauses 16.23 and 16.24: a refresh joins only another of its own window's, and the refresh that follows an action's
+// run is part of that action's turn, put off to the last action's turn while another action waits. The runner is `FakeClear`, which runs no program. Nothing here waits a fixed time: each
 // wait is on what the fakes recorded (a run began, a task finished), with a generous limit, and the end of a test is a
 // sentinel refresh, which the runner's order puts after every turn that was asked for before it.
 
@@ -160,7 +160,7 @@ func refreshDuringActionsOwnRefreshDoesNotJoin() async {
 }
 
 // clear-clause: viewer-window#16.23
-@Test("viewer-window#16.23: a refresh asked for while two actions run and wait runs in a turn of its own after both, and joins neither action's refresh")
+@Test("viewer-window#16.23: a refresh asked for while two actions run and wait runs in a turn of its own after both, and joins the refresh that follows the last action (16.24)")
 func refreshAfterTwoActions() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
     clear.holdEverything()
@@ -175,14 +175,15 @@ func refreshAfterTwoActions() async {
     }
     let sentinel = h.model.refreshTasks()
     #expect(await done(sentinel, "the sentinel refresh"), "clause 16.23: the sentinel refresh never finished")
-    #expect(clear.arguments == [TaskSample.approveArguments, todo, TaskSample.passArguments + [passNote], todo, todo, todo],
-            "clause 16.23: expected each action followed by its own refresh, then the click's refresh, then the sentinel's, got \(clear.arguments)")
+    // 16.24: the first action's refresh is put off, as the second waits; the second's turn ends with the refresh.
+    #expect(clear.arguments == [TaskSample.approveArguments, TaskSample.passArguments + [passNote], todo, todo, todo],
+            "clause 16.23 and 16.24: expected the two actions, one refresh in the second's turn, the click's refresh in a turn of its own, then the sentinel's, got \(clear.arguments)")
 }
 
 // MARK: Property
 
 // clear-clause: viewer-window#16.23
-@Test("viewer-window#16.23: property: over 100 generated orders of refreshes and actions asked for while the first run is held, the runner ran exactly what the clauses give: each action and its own refresh, and one refresh for the refreshes that join")
+@Test("viewer-window#16.23: property: over 100 generated orders of refreshes and actions asked for while the first run is held, the runner ran exactly what the clauses give: each action, one refresh after the last of them, and one refresh for the refreshes that join")
 func turnsProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 16231)
     let clear = FakeClear(allowing: ["/tmp/P"])
