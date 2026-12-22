@@ -32,6 +32,7 @@ enum VersionHistory {
     ## 1.5.4 — December 2026
 
     - **Faster hand checks in a row:** When you record several hand checks, or carry out other tasks, one after another, the Tasks list is now brought up to date once, after the last, and each task leaves the list as soon as it's done. Before, each one waited for the list to be brought up to date after the one before.
+    - **CLEAR 0.8 tasks:** A renewal in the Tasks list has a **Renew…** button, in green, which renews with one record the hand checks a backward check clears. Recording a hand check in a project on CLEAR 0.8 also records when its sheet appeared and when you clicked, and **Record Pass**, like **Record Failure**, now waits for your note. The CLEAR Command window lists `renew` and CLEAR 0.8's subcommands.
 
     ## 1.5.3 — December 2026
 

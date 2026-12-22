@@ -1,12 +1,12 @@
 // clear-implements: viewer-window#16.8
 // clear-implements: viewer-window#16.9
 // clear-implements: viewer-window#16.10
-// clear-implements: viewer-window#16.11
 // clear-implements: viewer-window#16.16
 // clear-implements: viewer-window#16.17
-// clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.23
-// clear-implements: viewer-window#16.24
+// clear-implements: viewer-window#16.25
+// clear-implements: viewer-window#16.26
+// clear-implements: viewer-window#16.27
 // clear-implements: viewer-window#17.1
 // clear-implements: viewer-window#18.8
 import EvidenceContract
@@ -41,15 +41,31 @@ extension ViewerModel {
 
     @discardableResult func perform(_ action: EvidenceTaskAction, of task: EvidenceTask, note: String?)
         -> Task<Void, Never> {
-        // An action of a kind the Viewer doesn't know is never offered, so it is never confirmed (16.8, 16.11).
+        perform(action, of: task, note: note, shown: nil)
+    }
+
+    @discardableResult func perform(_ action: EvidenceTaskAction, of task: EvidenceTask, note: String?, shown: Date?)
+        -> Task<Void, Never> {
+        let answered = Date()
+        // An action of a kind the Viewer doesn't know is never offered, so it is never confirmed (16.8, 16.25).
         guard ViewerTaskLabels.actionTitle(action.kind) != nil else { return Task {} }
         var arguments = action.arguments
         if action.note != nil {
-            // The note field's text goes last, and only one that the sheet's confirming button takes (16.19, 16.13).
+            // The note field's text goes after the arguments, and only one that the sheet's confirming button takes
+            // (16.26, 16.27).
             guard let note, ViewerTaskLabels.takesNote(note) else { return Task {} }
             arguments.append(note)
         }
+        if action.times, let shown {
+            // When the clause was put in front of the person, and when they answered, in UTC (16.27).
+            arguments += ["--shown", Self.utcTime(shown), "--answered", Self.utcTime(answered)]
+        }
         return ask(.action(task.id, arguments))
+    }
+
+    /// A time in UTC, to the second, as `YYYY-MM-DDTHH:MM:SSZ` (16.27).
+    static func utcTime(_ date: Date) -> String {
+        date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeZone(separator: .omitted))
     }
 
     /// For the CLEAR Command window: once the project is allowed, asks its command in its turn what it can do. It never
@@ -130,7 +146,7 @@ extension ViewerModel {
                 guard generation == clearGeneration else { return }
                 if waitingTasks.isEmpty {
                     // The last action waiting refreshes the list once, for its own run and those whose refresh was
-                    // put off, the task still "Running…" (16.24).
+                    // put off, the task still "Running…" (16.27).
                     if ended.changedList || refreshPutOff {
                         refreshesUnderWay += 1
                         await refresh(in: root)
@@ -138,7 +154,7 @@ extension ViewerModel {
                         refreshesUnderWay -= 1
                     }
                 } else {
-                    // Another action waits: its turn comes first, and the refresh later (16.24).
+                    // Another action waits: its turn comes first, and the refresh later (16.27).
                     if ended.changedList { refreshPutOff = true }
                     if ended.succeeded { finishedTasks.insert(id) }
                 }
@@ -239,13 +255,13 @@ extension ViewerModel {
         refreshPutOff = false
         await readTasks().value
         guard !Task.isCancelled, !hasClosed else { return }
-        // The list as now read shows what the actions changed, so it hides none of their tasks (16.24).
+        // The list as now read shows what the actions changed, so it hides none of their tasks (16.27).
         finishedTasks = []
     }
 
     /// Runs a task's action, which Stop can stop, and says how it ended: whether it may have changed the list, which
     /// then wants refreshing, and whether it succeeded. An alert says why when the run didn't succeed or couldn't
-    /// start, but not when it was stopped (16.24).
+    /// start, but not when it was stopped (16.27).
     private func carryOut(_ arguments: [String], in root: URL, generation: Int) async -> ActionEnd {
         let clear = clear
         let run = Task { [weak self] () -> ActionRun in
@@ -330,7 +346,7 @@ enum CapabilitiesAnswer {
 }
 
 /// How an action's turn ended: whether its run may have changed the list, as one that ran, failed or was stopped while
-/// running may, and whether it succeeded (16.24).
+/// running may, and whether it succeeded (16.27).
 struct ActionEnd {
     var changedList = false
     var succeeded = false

@@ -1,7 +1,7 @@
 // clear-implements: evidence#5.1
 // clear-implements: evidence#6.2
-// clear-implements: evidence#6.3
 // clear-implements: evidence#6.5
+// clear-implements: evidence#6.6
 import EvidenceContract
 import Foundation
 
@@ -58,7 +58,7 @@ nonisolated enum TasksList {
     }
 
     /// A task as written: its five strings, the others where they are strings (evidence#6.5), and its actions
-    /// (evidence#6.3).
+    /// (evidence#6.6).
     private static func task(_ entry: JSONValue, number: Int) throws(EvidenceError) -> EvidenceTask {
         guard case .object(let fields) = entry else {
             throw .unreadable("Task \(number) in \(path) isn't a JSON object.")
@@ -87,7 +87,7 @@ nonisolated enum TasksList {
                             command: text("command"), actions: try actions(fields["actions"], task: number))
     }
 
-    /// A task's actions as written, in the file's order, or none when it has no `actions` (evidence#6.3).
+    /// A task's actions as written, in the file's order, or none when it has no `actions` (evidence#6.6).
     private static func actions(_ value: JSONValue?, task number: Int) throws(EvidenceError) -> [EvidenceTaskAction] {
         guard let value else { return [] }
         guard case .array(let entries) = value else {
@@ -109,7 +109,9 @@ nonisolated enum TasksList {
                 arguments.append(argument)
             }
             let note: String? = if case .string(let text)? = fields["note"] { text } else { nil }
-            actions.append(EvidenceTaskAction(kind: actionKind(name), arguments: arguments, note: note))
+            // Only `"times": true` asks for the times; anything else there is false, not unreadable (evidence#6.6).
+            let times = if case .bool(true)? = fields["times"] { true } else { false }
+            actions.append(EvidenceTaskAction(kind: actionKind(name), arguments: arguments, note: note, times: times))
         }
         return actions
     }
@@ -119,6 +121,7 @@ nonisolated enum TasksList {
         case "approve": .approve
         case "pass": .pass
         case "fail": .fail
+        case "renew": .renew
         case "sign": .sign
         case "run": .run
         default: .other(text)

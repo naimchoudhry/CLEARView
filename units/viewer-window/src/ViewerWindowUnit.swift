@@ -19,12 +19,12 @@
 // clear-implements: viewer-window#15.19
 // clear-implements: viewer-window#15.20
 // clear-implements: viewer-window#16.4
-// clear-implements: viewer-window#16.11
 // clear-implements: viewer-window#16.15
 // clear-implements: viewer-window#16.17
 // clear-implements: viewer-window#16.18
-// clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.20
+// clear-implements: viewer-window#16.25
+// clear-implements: viewer-window#16.26
 // clear-implements: viewer-window#18.2
 import AppKit
 import EvidenceContract

@@ -1,10 +1,10 @@
 // clear-implements: help#5.2
-// clear-implements: help#5.3
+// clear-implements: help#5.4
 import HelpContract
 import SwiftUI
 
 /// The CLEAR Command window's content: what a CLEAR project's `clear/bin/clear` is, how to run it, a table of its
-/// subcommands as CLEAR 0.5 names them, each linked to its details: what it does, what it changes, and its options,
+/// subcommands as CLEAR 0.8 names them, each linked to its details: what it does, what it changes, and its options,
 /// written as Markdown for the Markdown view.
 nonisolated enum ClearCommandHelp {
     /// What running a subcommand changes, from nothing to a record that is never rewritten.
@@ -305,7 +305,8 @@ nonisolated enum ClearCommandHelp {
                 example: "clear/bin/clear approve CV-18 --spec help --as spec --gate 1",
                 exampleNote: "Approves help's spec change for CV-18 at Gate 1."),
             Subcommand(
-                name: "handcheck", usage: "handcheck <spec>#<id> --result pass|fail --note TEXT",
+                name: "handcheck",
+                usage: "handcheck <spec>#<id> --result pass|fail --note TEXT [--shown TIME --answered TIME]",
                 summary: "Records your check of a clause on the built app.",
                 details: "Records a person's check, on the build that will ship, of a NOT RUN clause: one its tests "
                     + "can't reach, such as how a window looks. The check lasts until the clause or a file tagged with "
@@ -318,9 +319,30 @@ nonisolated enum ClearCommandHelp {
                 options: [Option(name: "<spec>#<id>", text: "The clause, such as `viewer-window#16.7`."),
                           Option(name: "--result pass|fail", text: "What you saw. Required. A fail stands until a "
                               + "passing check is recorded."),
-                          Option(name: "--note TEXT", text: "What you did and saw, such as the build. Required.")],
+                          Option(name: "--note TEXT", text: "What you did and saw, such as the build. Required, and "
+                              + "not blank."),
+                          Option(name: "--shown TIME --answered TIME", text: "When the clause was put in front of "
+                              + "you and when you answered, in UTC, such as `2026-12-22T10:00:00Z`; together or not at "
+                              + "all. CLEARView gives them for you. `clear status` counts checks answered within 5 "
+                              + "seconds of being shown.")],
                 example: "clear/bin/clear handcheck help#1.3 --result pass --note \"1.5.1 (12): one window\"",
                 exampleNote: "Records that Version History opens one window."),
+            Subcommand(
+                name: "renew", usage: "renew <spec> --finding FILE",
+                summary: "Renews hand checks a backward check clears.",
+                details: "At Tier 2 and 3, renews with one record the lapsed hand checks of a spec that the "
+                    + "auditor's backward check, in the finding FILE, says still hold: checks that lapsed only because "
+                    + "a file with no clause tag changed, such as the project's settings. It refuses a clause whose "
+                    + "check lapsed for any other cause. A renewed check still lapses after five releases, as before.",
+                impact: .writesPersonRecord,
+                impactDetails: "Adds a record to `clear-records` that is never rewritten. A person runs it, never an "
+                    + "agent.",
+                runBy: "You", longRun: false,
+                options: [Option(name: "spec", text: "The spec whose hand checks to renew."),
+                          Option(name: "--finding FILE", text: "The auditor's finding that clears them, such as "
+                              + "`specs/help/findings/CV-26.md`. Required.")],
+                example: "clear/bin/clear renew help --finding specs/help/findings/CV-26.md",
+                exampleNote: "Renews the hand checks of help that CV-26's backward check clears."),
             Subcommand(
                 name: "sign", usage: "sign <delta>",
                 summary: "Records your approval of a process delta.",
@@ -348,25 +370,25 @@ nonisolated enum ClearCommandHelp {
         }
     }
 
-    /// The subcommands the project's command lists, or nil when the page lists every one CLEAR 0.5 names.
+    /// The subcommands the project's command lists, or nil when the page lists every one CLEAR 0.8 names.
     static func offeredSubcommands(_ listing: ClearCommandListing) -> [String]? {
         if case .lists(_, let subcommands) = listing { subcommands } else { nil }
     }
 
-    /// Those it lists that CLEAR 0.5 doesn't name.
+    /// Those it lists that CLEAR 0.8 doesn't name.
     static func ownSubcommands(_ listing: ClearCommandListing) -> [String] {
         let known = Set(allSubcommands.map(\.name))
         return (offeredSubcommands(listing) ?? []).filter { !known.contains($0) }
     }
 
-    /// Those CLEAR 0.5 names that it leaves out.
+    /// Those CLEAR 0.8 names that it leaves out.
     static func missingSubcommands(_ listing: ClearCommandListing) -> [String] {
         guard let offered = offeredSubcommands(listing) else { return [] }
         return allSubcommands.map(\.name).filter { !offered.contains($0) }
     }
 
     static func stateLine(_ listing: ClearCommandListing) -> String {
-        let everyOne = "so this lists every subcommand CLEAR 0.5 names."
+        let everyOne = "so this lists every subcommand CLEAR 0.8 names."
         switch listing {
         case .noProject:
             return "The viewer window in front has no CLEAR project open, \(everyOne)"
@@ -383,7 +405,7 @@ nonisolated enum ClearCommandHelp {
                 + "command from before CLEAR 0.5), \(everyOne)"
         case .unreadable(let project, let reason):
             return "CLEARView couldn't ask **\(project)**'s command what it offers: \(reason) This lists every "
-                + "subcommand CLEAR 0.5 names."
+                + "subcommand CLEAR 0.8 names."
         }
     }
 
@@ -401,7 +423,7 @@ extension ClearCommandHelp {
     /// The top heading, which every section's Back to top link leads to.
     static let title = "The CLEAR Command"
 
-    /// The page as Markdown: the overview, a table of the subcommands, each linked to its section (help#5.2, #5.3).
+    /// The page as Markdown: the overview, a table of the subcommands, each linked to its section (help#5.2, #5.4).
     static func markdown(_ listing: ClearCommandListing) -> String {
         let shown = shownGroups(listing)
         var lines: [String] = ["# \(title)", ""]
@@ -417,13 +439,16 @@ extension ClearCommandHelp {
             "clear/bin/clear <subcommand> [options]",
             "```",
             "",
-            "Add `--help` after a subcommand for its exact arguments: the usages here are CLEAR 0.5's, and a "
+            "Add `--help` after a subcommand for its exact arguments: the usages here are CLEAR 0.8's, and a "
                 + "project's command may add its own. Runs that build and test (`evidence`, `report`, `check-pr`, "
                 + "`selftest`) stop after two hours, the rest after ten minutes, or after `CLEAR_TIME_LIMIT` seconds. "
-                + "Stop a run with Ctrl-C: everything it started ends with it, and it writes no record.",
+                + "Stop a run with Ctrl-C: everything it started ends with it, and it writes no record. A run also "
+                + "stops when more than 64 processes run under it or it fills more than 4 GB of disk "
+                + "(`CLEAR_MAX_PROCESSES`, `CLEAR_MAX_DISK_GB`), and one that records something or builds waits for "
+                + "another such run in the same folder to end.",
             "",
             "In CLEARView, the Tasks section runs `todo` and each task's action for you, once you allow the project. "
-                + "Approving, recording a hand check and signing are yours: an agent never does them.",
+                + "Approving, recording or renewing a hand check and signing are yours: an agent never does them.",
             "",
             "> " + stateLine(listing),
             "",
@@ -449,13 +474,13 @@ extension ClearCommandHelp {
         let own = ownSubcommands(listing)
         if !own.isEmpty {
             lines += ["## The project's own subcommands", "",
-                      "CLEAR 0.5 doesn't name these; `clear/bin/clear <subcommand> --help` says how to use each: "
+                      "CLEAR 0.8 doesn't name these; `clear/bin/clear <subcommand> --help` says how to use each: "
                           + own.map { "`\($0)`" }.joined(separator: ", ") + ".", ""]
         }
         let missing = missingSubcommands(listing)
         if !missing.isEmpty {
             lines += ["## Not in this project's command", "",
-                      "CLEAR 0.5 names these, but this project's command leaves them out: "
+                      "CLEAR 0.8 names these, but this project's command leaves them out: "
                           + missing.map { "`\($0)`" }.joined(separator: ", ") + ".", ""]
         }
         while lines.last == "" { lines.removeLast() }

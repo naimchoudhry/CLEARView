@@ -2,7 +2,7 @@
 // clear-implements: viewer-window#12.15
 // clear-implements: viewer-window#15.1
 // clear-implements: viewer-window#16.17
-// clear-implements: viewer-window#16.24
+// clear-implements: viewer-window#16.27
 // clear-implements: viewer-window#18.1
 import EvidenceContract
 import Foundation
@@ -28,7 +28,7 @@ final class ViewerModel: ViewerModeling {
     var tasks: ViewerTasks = .notRead
     var runningTask: EvidenceTask.ID?
     var waitingTasks: [EvidenceTask.ID] = []
-    /// The tasks whose action succeeded while another waited, which the list hides until it is refreshed (16.24).
+    /// The tasks whose action succeeded while another waited, which the list hides until it is refreshed (16.27).
     var finishedTasks: Set<EvidenceTask.ID> = []
     var clearPermissionQuestion: String?
     /// What the project's `clear/bin/clear capabilities` listed last since the folder was opened (16.17).
@@ -105,7 +105,7 @@ final class ViewerModel: ViewerModeling {
     /// one does, the list is refreshed only for a click or an action, as closing the alert makes the window key, which
     /// would refresh it again, without end (16.16).
     @ObservationIgnored var lastRefreshFailed = false
-    /// Whether an action's refresh was put off, as another action waited, since the list was last refreshed (16.24).
+    /// Whether an action's refresh was put off, as another action waited, since the list was last refreshed (16.27).
     @ObservationIgnored var refreshPutOff = false
     /// The run of the task whose action runs, which Stop cancels (16.13).
     @ObservationIgnored var actionRun: Task<ActionRun, Never>?

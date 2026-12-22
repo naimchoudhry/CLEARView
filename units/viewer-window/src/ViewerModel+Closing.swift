@@ -1,6 +1,6 @@
 // clear-implements: viewer-window#9.6
 // clear-implements: viewer-window#16.16
-// clear-implements: viewer-window#16.24
+// clear-implements: viewer-window#16.27
 
 /// Closing the window: nothing is read, watched, scanned, searched or run for it after that.
 extension ViewerModel {

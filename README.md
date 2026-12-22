@@ -28,6 +28,10 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 - **Faster hand checks in a row.** When you record several hand checks, or carry out other tasks, one after another,
   the Tasks list is now brought up to date once, after the last, and each task leaves the list as soon as it's done.
   Before, each one waited for the list to be brought up to date after the one before.
+- **CLEAR 0.8 tasks.** A renewal in the Tasks list has a Renew… button, in green, which renews with one record the
+  hand checks a backward check clears. Recording a hand check in a project on CLEAR 0.8 also records when its sheet
+  appeared and when you clicked, and Record Pass, like Record Failure, now waits for your note. The CLEAR Command
+  window lists `renew` and CLEAR 0.8's subcommands.
 
 ### 1.5.3
 
@@ -246,10 +250,11 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
   When the project's command has no `todo`, the line says "No todo"; one from before CLEAR 0.5 runs as before, with a
   note under the line.
 - **Check tasks off.** Under each task are buttons for what can be done about it, also in its shortcut menu: Approve…
-  for a Gate 1 or Gate 2 approval and Passed… for a hand check, in green, Failed… for a hand check, in red, Sign… for
-  a process delta, in the app's coral, and Run… for a report; the … says that each asks first. Each first shows the
+  for a Gate 1 or Gate 2 approval, Passed… for a hand check and Renew… for hand checks a backward check clears, in
+  green, Failed… for a hand check, in red, Sign… for a process delta, in the app's coral, and Run… for a report; the … says that each asks first. Each first shows the
   exact command and where it will run, with a note field and the steps to take for a hand check, and what signing
-  records for a process delta, so you still look before you approve; Record Failure waits for your note. While the
+  records for a process delta, so you still look before you approve; Record Pass and Record Failure wait for your
+  note, and in a project on CLEAR 0.8 the sheet also records when it appeared and when you clicked. While the
   command runs, the task shows Running… with Stop, and one waiting its turn Waiting…, as one command runs at a time;
   then the list is brought up to date, and an alert shows the end of the output of a command that failed. Before each
   run CLEARView asks the command what it can do, and runs only what it lists: when it lacks what a task runs, an

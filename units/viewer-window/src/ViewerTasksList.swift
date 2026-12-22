@@ -5,15 +5,15 @@
 // clear-implements: viewer-window#16.8
 // clear-implements: viewer-window#16.9
 // clear-implements: viewer-window#16.10
-// clear-implements: viewer-window#16.11
 // clear-implements: viewer-window#16.15
 // clear-implements: viewer-window#16.17
 // clear-implements: viewer-window#16.18
-// clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.20
 // clear-implements: viewer-window#16.21
 // clear-implements: viewer-window#16.22
-// clear-implements: viewer-window#16.24
+// clear-implements: viewer-window#16.25
+// clear-implements: viewer-window#16.26
+// clear-implements: viewer-window#16.27
 // clear-implements: viewer-window#18.8
 import AppKit
 import EvidenceContract
@@ -61,7 +61,7 @@ struct ViewerTasksList: View {
             }
         case .read(let read):
             // A task whose action succeeded while another waited shows nowhere until the list is refreshed, unless
-            // one of its actions runs or waits (16.24).
+            // one of its actions runs or waits (16.27).
             let list = model.finishedTasks.isEmpty ? read : EvidenceTaskList(
                 writtenAt: read.writtenAt,
                 tasks: read.tasks.filter { task in
@@ -211,7 +211,7 @@ private struct CopyCommandButton: View {
     }
 }
 
-/// An action of a task that the person chose, to confirm before it runs (16.19).
+/// An action of a task that the person chose, to confirm before it runs (16.26).
 private struct ChosenAction: Identifiable {
     let task: EvidenceTask
     let action: EvidenceTaskAction
@@ -240,7 +240,7 @@ private struct TaskGroupsList: View {
     @State private var confirming: ChosenAction?
     /// The action the person confirmed, with the note, carried out once its sheet has gone: a question about allowing
     /// the project (16.10) can then be asked in a sheet of its own.
-    @State private var confirmed: (choice: ChosenAction, note: String?)?
+    @State private var confirmed: (choice: ChosenAction, note: String?, shown: Date?)?
 
     var body: some View {
         List(selection: selectionBinding) {
@@ -300,8 +300,8 @@ private struct TaskGroupsList: View {
             TaskConfirmationSheet(confirmation: ViewerTaskLabels.confirmation(choice.action, of: choice.task,
                                                                               inFolder: folderName),
                                   tint: ViewerTaskLabels.actionTint(choice.action.kind),
-                                  steps: steps(for: choice)) { note in
-                confirmed = (choice, note)
+                                  steps: steps(for: choice)) { note, shown in
+                confirmed = (choice, note, shown)
                 confirming = nil
             } cancel: {
                 confirming = nil
@@ -310,7 +310,7 @@ private struct TaskGroupsList: View {
     }
 
     /// What reads the steps that the sheet of `choice` shows: a hand check's pass or fail, or nil for any other
-    /// action (16.19). Made here, not in the sheet's arguments, which Swift 6.3's type checker can't settle.
+    /// action (16.26). Made here, not in the sheet's arguments, which Swift 6.3's type checker can't settle.
     private func steps(for choice: ChosenAction) -> (() async -> ViewerTaskSteps)? {
         guard ViewerTaskLabels.showsSteps(choice.action, of: choice.task) else { return nil }
         let model = model
@@ -363,7 +363,7 @@ private struct TaskGroupsList: View {
         }
     }
 
-    /// The opened folder's name, which the sheet names as where the command runs (16.19).
+    /// The opened folder's name, which the sheet names as where the command runs (16.26).
     private var folderName: String {
         if case .open(let tree) = model.state { tree.root.lastPathComponent } else { "" }
     }
@@ -372,7 +372,7 @@ private struct TaskGroupsList: View {
         list.tasks.first { $0.id == id }
     }
 
-    /// Whether one of the task's actions runs or waits, when none of them is offered (16.11).
+    /// Whether one of the task's actions runs or waits, when none of them is offered (16.25).
     private func isBusy(_ task: EvidenceTask) -> Bool {
         model.runningTask == task.id || model.waitingTasks.contains(task.id)
     }
@@ -385,7 +385,8 @@ private struct TaskGroupsList: View {
     private func carryOutConfirmed() {
         guard let confirmed else { return }
         self.confirmed = nil
-        model.perform(confirmed.choice.action, of: confirmed.choice.task, note: confirmed.note)
+        model.perform(confirmed.choice.action, of: confirmed.choice.task, note: confirmed.note,
+                      shown: confirmed.shown)
     }
 
     /// Whether the event being handled is a click, not a key.
@@ -399,7 +400,7 @@ private struct TaskGroupsList: View {
 
 /// A task: its kind's symbol, what it is, why it is outstanding, and the command that clears it, cut in the middle
 /// when it doesn't fit, with a button that copies it (16.18, 16.4); under them, a button for each of its actions, or,
-/// while one of them runs or waits, "Running…" with Stop, or "Waiting…" (16.11, 16.13).
+/// while one of them runs or waits, "Running…" with Stop, or "Waiting…" (16.25, 16.13).
 private struct TaskRow: View {
     let task: EvidenceTask
     let model: any ViewerModeling
@@ -497,7 +498,7 @@ private struct TaskRow: View {
 }
 
 /// An action's button: green for one that records a yes, red for a failed hand check, the accent colour for a
-/// signature, and plain for the others (16.11).
+/// signature, and plain for the others (16.25).
 private struct TaskActionButton: View {
     let kind: EvidenceTaskActionKind
     let action: () -> Void
@@ -533,21 +534,25 @@ private struct FilledButtonStyle: ButtonStyle {
 
 /// What the Viewer asks before it carries out an action: the task, what will run and where, the note that goes after
 /// the command for a hand check, and Cancel and the confirming button, the default, which waits for a note of one
-/// line (16.19).
+/// line (16.26).
 private struct TaskConfirmationSheet: View {
     let confirmation: ViewerTaskConfirmation
-    /// The confirming button's colour, as the action's button has it, or nil for the accent colour (16.11, 16.19).
+    /// The confirming button's colour, as the action's button has it, or nil for the accent colour (16.25, 16.26).
     let tint: Color?
-    /// Reads the steps a hand check's pass or fail shows, or nil for an action that shows none (16.19).
+    /// Reads the steps a hand check's pass or fail shows, or nil for an action that shows none (16.26).
     let steps: (() async -> ViewerTaskSteps)?
-    let confirm: (String?) -> Void
+    /// Carries the action out with the note, and the time the sheet appeared, when the clause was put in front of
+    /// the person (16.26, 16.27).
+    let confirm: (String?, Date?) -> Void
     let cancel: () -> Void
     @State private var note: String
+    /// When the sheet appeared.
+    @State private var shown: Date?
     /// The steps once read.
     @State private var readSteps: ViewerTaskSteps?
 
     init(confirmation: ViewerTaskConfirmation, tint: Color?, steps: (() async -> ViewerTaskSteps)?,
-         confirm: @escaping (String?) -> Void, cancel: @escaping () -> Void) {
+         confirm: @escaping (String?, Date?) -> Void, cancel: @escaping () -> Void) {
         self.confirmation = confirmation
         self.tint = tint
         self.steps = steps
@@ -585,7 +590,7 @@ private struct TaskConfirmationSheet: View {
             if confirmation.note != nil {
                 TextField("Note", text: $note, prompt: Text("Your note"))
                     .onSubmit {
-                        if canConfirm { confirm(note) }
+                        if canConfirm { confirm(note, shown) }
                     }
             }
             HStack {
@@ -593,7 +598,7 @@ private struct TaskConfirmationSheet: View {
                 Button("Cancel", action: cancel)
                     .keyboardShortcut(.cancelAction)
                 Button(confirmation.confirmTitle) {
-                    confirm(confirmation.note == nil ? nil : note)
+                    confirm(confirmation.note == nil ? nil : note, shown)
                 }
                 .keyboardShortcut(.defaultAction)
                 .tint(tint)
@@ -602,6 +607,11 @@ private struct TaskConfirmationSheet: View {
         }
         .padding(20)
         .frame(width: 560)
+        .onAppear {
+            if shown == nil {
+                shown = Date()
+            }
+        }
         .task {
             if let steps {
                 readSteps = await steps()
@@ -610,7 +620,7 @@ private struct TaskConfirmationSheet: View {
     }
 
     /// The steps to take, under "Steps", or "Reading the steps…" until they have been read; nothing when there are
-    /// none (16.19).
+    /// none (16.26).
     @ViewBuilder private var stepsView: some View {
         switch readSteps {
         case nil:
@@ -725,7 +735,7 @@ enum ViewerTaskLabels {
         text: "No git repository",
         help: "The opened folder holds no .git, so clear/bin/clear can't list what remains to be done", tone: .quiet)
 
-    /// Whether a note can go after an action's command: it holds more than white space, on one line (16.19, 16.13).
+    /// Whether a note can go after an action's command: it holds more than white space, on one line (16.26, 16.13).
     static func takesNote(_ note: String) -> Bool {
         !note.allSatisfy(\.isWhitespace) && !note.contains(where: \.isNewline)
     }
@@ -796,12 +806,13 @@ enum ViewerTaskLabels {
                                    tone: .warning)
     }
 
-    /// An action's button and menu item title, or nil for a kind the Viewer doesn't know (16.11).
+    /// An action's button and menu item title, or nil for a kind the Viewer doesn't know (16.25).
     static func actionTitle(_ kind: EvidenceTaskActionKind) -> String? {
         switch kind {
         case .approve: "Approve…"
         case .pass: "Passed…"
         case .fail: "Failed…"
+        case .renew: "Renew…"
         case .sign: "Sign…"
         case .run: "Run…"
         case .other: nil
@@ -810,18 +821,18 @@ enum ViewerTaskLabels {
 
     /// An action's colour, for its button and its sheet's confirming button: green for an approval and a hand check
     /// that passed, red for one that failed, and nil for the others, whose confirming button, the default, is in the
-    /// accent colour (16.11, 16.19). Both are the same in light and Dark Mode, dark enough for a white title: the
+    /// accent colour (16.25, 16.26). Both are the same in light and Dark Mode, dark enough for a white title: the
     /// sidebar's own green and red in light mode.
     static func actionTint(_ kind: EvidenceTaskActionKind) -> Color? {
         switch kind {
-        case .approve, .pass: green
+        case .approve, .pass, .renew: green
         case .fail: red
         case .sign, .run, .other: nil
         }
     }
 
     /// An action's button's fill: its colour, or for a signature the accent colour, as its sheet's confirming button
-    /// has; nil, a plain button, for a run and the others (16.11).
+    /// has; nil, a plain button, for a run and the others (16.25).
     static func actionFill(_ kind: EvidenceTaskActionKind) -> AnyShapeStyle? {
         switch kind {
         case .sign: AnyShapeStyle(.tint)
@@ -833,7 +844,7 @@ enum ViewerTaskLabels {
     static let green = Color(red: 0, green: 157 / 255, blue: 42 / 255)
     private static let red = Color(red: 209 / 255, green: 29 / 255, blue: 1 / 255)
 
-    /// What the Viewer asks before it runs `action` of `task` in the folder named `folderName` (16.19).
+    /// What the Viewer asks before it runs `action` of `task` in the folder named `folderName` (16.26).
     static func confirmation(_ action: EvidenceTaskAction, of task: EvidenceTask,
                              inFolder folderName: String) -> ViewerTaskConfirmation {
         let runs = "CLEARView will run this in \(folderName)"
@@ -843,18 +854,22 @@ enum ViewerTaskLabels {
         case .fail:
             ("\(runs), with your note after it. It records that the hand check failed: say what you saw.",
              "Record Failure")
+        case .renew:
+            ("\(runs). It renews, with one record, the hand checks that the finding named in the command clears.", "Renew")
         case .sign:
             ("\(runs). It records your approval of the delta, and of the files it names, as they are now, with your "
                 + "name, as git's user.name gives it.", "Sign")
         case .run: ("\(runs). It runs the evidence and records the report, which can take a few minutes.", "Run")
         case .other: ("\(runs).", "Run")
         }
-        return ViewerTaskConfirmation(title: task.what, text: text, command: commandLine(action.arguments),
+        let timed = action.times ? text + " It also records, in UTC, when this sheet appeared and when you confirm it."
+            : text
+        return ViewerTaskConfirmation(title: task.what, text: timed, command: commandLine(action.arguments),
                                       confirmTitle: confirmTitle, note: action.note,
                                       detail: action.kind == .sign ? task.why : nil)
     }
 
-    /// Whether the sheet of `action` shows steps: a hand check's pass or fail (16.19).
+    /// Whether the sheet of `action` shows steps: a hand check's pass or fail (16.26).
     static func showsSteps(_ action: EvidenceTaskAction, of task: EvidenceTask) -> Bool {
         task.kind == .handCheck && (action.kind == .pass || action.kind == .fail)
     }
@@ -927,7 +942,7 @@ enum ViewerTaskLabels {
 
     /// "clear/bin/clear", then each argument after a space: as it is when it isn't empty, holds only the ASCII letters
     /// and digits and `@%+=:,./#_-`, and doesn't start with `#` or `=`; otherwise between single quotes, with each `'`
-    /// in it written `'\''` (16.19).
+    /// in it written `'\''` (16.26).
     static func commandLine(_ arguments: [String]) -> String {
         (["clear/bin/clear"] + arguments.map(shellWord)).joined(separator: " ")
     }

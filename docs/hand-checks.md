@@ -86,7 +86,8 @@ clear/bin/clear handcheck viewer-window#9.2 --result pass --note "⌘N opened a 
 
 Or record it in CLEARView: open this folder, choose Tasks, and click the check's Passed… or Failed…. The sheet shows
 the steps to take, under Steps, then the command, with your note after it, and runs it when you click Record Pass or
-Record Failure. The first time, it asks whether to let CLEARView run this project's `clear/bin/clear`.
+Record Failure, adding when the sheet appeared and when you clicked (#16.26, #16.27). A renewal's Renew… renews,
+with one record, the checks the auditor's finding clears. The first time, it asks whether to let CLEARView run this project's `clear/bin/clear`.
 
 Each check is keyed to its clause: the clause's text, the files tagged `clear-implements` with it, the files with no
 tag in its spec's units and in the app shell, and the project's settings apart from the two version numbers. A
@@ -1054,25 +1055,29 @@ open -a CLEARView ~/Desktop/TasksDemoNoGit
   emptied the list of allowed folders in CLEARView's settings, and Refresh then asked again. Quitting and opening
   again was not tried.
 
-**viewer-window#16.11: a task's buttons**
+**viewer-window#16.25: a task's buttons**
 - Check: in the demo, CV-1 (demo), as spec, shows Approve… under its command, filled in green; PROC-1 shows Sign…,
   filled in coral, the accent colour; the report Run…, plain; and the findings task none. In CLEARView's own folder,
-  a hand check shows Passed… in green and Failed… in red. Control-click a task: its menu holds Copy Command, then
-  the same items.
-- Check: while a task's action runs or waits (#16.24), its row and its menu show none of them.
+  a hand check shows Passed… in green and Failed… in red, and a renewal, where `todo` lists one, Renew… in green.
+  Control-click a task: its menu holds Copy Command, then the same items.
+- Check: while a task's action runs or waits (#16.27), its row and its menu show none of them.
 - Seen: in 1.4 (8), in a copy of CLEARView's own folder: Approve… under each Gate 1 task, Passed… and Failed…
   under each hand check, Sign… under Sign PROC-9 and Run… under each report; while one ran or waited, its task
   showed "Running…" or "Waiting…" in their place.
 
-**viewer-window#16.19: the confirmation sheet**
+**viewer-window#16.26: the confirmation sheet**
 - Check: click Approve… under Gate 1 for CV-1 (demo), as spec. A sheet shows the task's title, "CLEARView will run
   this in TasksDemo. It records your approval.", the command `clear/bin/clear approve CV-1 --spec demo --as spec
   --gate 1` in a monospaced font, and Cancel and Approve, Approve the default, in green. Click Cancel: the sheet
   closes, and the task is as it was.
 - Check: in CLEARView's own folder, click Failed… under a hand check: the sheet says that it records that the hand
   check failed, its note field is empty, and Record Failure, in red, is dimmed until you type in it; spaces alone
-  leave it dimmed. Press Escape. Passed… shows the note "Checked by hand in the running app", which you can change,
-  and Record Pass, in green.
+  leave it dimmed, and its text ends "It also records, in UTC, when this sheet appeared and when you confirm it."
+  Press Escape. Passed… shows the note the list gives, empty in a project on CLEAR 0.8, and Record Pass, in green,
+  dimmed until you type a note.
+- Check: where `todo` lists a renewal, click Renew…: the sheet says "It renews, with one record, the hand checks
+  that the finding named in the command clears.", the command `clear/bin/clear renew <spec> --finding <file>`, and
+  Renew, the default, in green.
 - Check: click Sign… under PROC-1: the sheet says "CLEARView will run this in TasksDemo. It records your approval of
   the delta, and of the files it names, as they are now, with your name, as git's user.name gives it.", and under it,
   in grey, "Not signed yet". Run… under the report says what it does. Sign and Run, each the default, are in the
@@ -1112,7 +1117,7 @@ EOF
 rm -r ~/Desktop/TasksDemo/specs/demo/observed
 ```
 
-**viewer-window#16.24: carrying a task out**
+**viewer-window#16.27: carrying a task out**
 - Check: in the allowed demo, click Approve… under Gate 1 for CV-1 (demo), as spec, then Approve: the task shows
   "Running…" in grey with a small spinning indicator and Stop, then the list without it, within 5 seconds.
 - Check: click Run… under A report for demo, then Run: "Running…", then the report task again, with "Its report
@@ -1130,7 +1135,9 @@ rm -r ~/Desktop/TasksDemo/specs/demo/observed
   processes go within a few seconds, and no alert shows.
 - Check: in a project with three hand checks listed, click Passed… on the first, then Record Pass, and do the same on
   the second and third while the first still runs: the second and third show "Waiting…"; each leaves the list as soon
-  as its own run ends, and the line shows "Updating…" only once, after the third.
+  as its own run ends, and the line shows "Updating…" only once, after the third. In Terminal, `git -C <project>
+  show clear-records:<spec>/handchecks/<the newest record>` shows `shown` and `answered` a few seconds apart, the
+  second after you clicked Record Pass, in a project on CLEAR 0.8.
 - Seen: in 1.4 (8), in a copy of CLEARView's own folder: Run… under the evidence report showed "Running…" with a
   spinning indicator and Stop, and Run… under the help report then showed "Waiting…". Stop ended the first run
   with no alert, its task showed Run… again, and the help report ran. It finished by itself: its report was
