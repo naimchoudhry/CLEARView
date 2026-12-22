@@ -1,0 +1,17 @@
+{
+  "ticket": "CV-25",
+  "spec": "viewer-window",
+  "tier": 2,
+  "gate": 1,
+  "role": "spec+product",
+  "roles": [
+    "spec",
+    "product"
+  ],
+  "by": "Naim Choudhry",
+  "at": "2026-12-22T23:11:28Z",
+  "intent": "5a952dc0c92c-3f080aa412ae",
+  "evidence": "b05ee44fc542",
+  "head": "b89b048df83c136e94c3d89e430284b72f23d7a9",
+  "note": ""
+}
