@@ -22,8 +22,8 @@
 // clear-implements: viewer-window#15.16
 // clear-implements: viewer-window#15.17
 // clear-implements: viewer-window#15.18
-// clear-implements: viewer-window#16.13
 // clear-implements: viewer-window#16.16
+// clear-implements: viewer-window#16.24
 // clear-implements: viewer-window#18.1
 import EvidenceContract
 import Foundation

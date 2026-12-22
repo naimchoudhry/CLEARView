@@ -6,7 +6,6 @@
 // clear-implements: viewer-window#16.9
 // clear-implements: viewer-window#16.10
 // clear-implements: viewer-window#16.11
-// clear-implements: viewer-window#16.13
 // clear-implements: viewer-window#16.15
 // clear-implements: viewer-window#16.17
 // clear-implements: viewer-window#16.18
@@ -14,6 +13,7 @@
 // clear-implements: viewer-window#16.20
 // clear-implements: viewer-window#16.21
 // clear-implements: viewer-window#16.22
+// clear-implements: viewer-window#16.24
 // clear-implements: viewer-window#18.8
 import AppKit
 import EvidenceContract
@@ -59,7 +59,16 @@ struct ViewerTasksList: View {
                 TasksListNote(list: nil, holdsRepository: false, model: model)
                 TasksListMessage(text: "Open a git clone of the project to list what remains to be done")
             }
-        case .read(let list):
+        case .read(let read):
+            // A task whose action succeeded while another waited shows nowhere until the list is refreshed, unless
+            // one of its actions runs or waits (16.24).
+            let list = model.finishedTasks.isEmpty ? read : EvidenceTaskList(
+                writtenAt: read.writtenAt,
+                tasks: read.tasks.filter { task in
+                    !model.finishedTasks.contains(task.id) || model.runningTask == task.id
+                        || model.waitingTasks.contains(task.id)
+                },
+                isOutOfDate: read.isOutOfDate)
             VStack(spacing: 0) {
                 TasksListNote(list: list, model: model)
                 if list.tasks.isEmpty {

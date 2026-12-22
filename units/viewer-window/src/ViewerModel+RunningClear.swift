@@ -2,11 +2,11 @@
 // clear-implements: viewer-window#16.9
 // clear-implements: viewer-window#16.10
 // clear-implements: viewer-window#16.11
-// clear-implements: viewer-window#16.13
 // clear-implements: viewer-window#16.16
 // clear-implements: viewer-window#16.17
 // clear-implements: viewer-window#16.19
 // clear-implements: viewer-window#16.23
+// clear-implements: viewer-window#16.24
 // clear-implements: viewer-window#17.1
 // clear-implements: viewer-window#18.8
 import EvidenceContract
@@ -126,8 +126,22 @@ extension ViewerModel {
                     waitingTasks.remove(at: waiting)
                 }
                 runningTask = id
-                await carryOut(arguments, in: root, generation: generation)
+                let ended = await carryOut(arguments, in: root, generation: generation)
                 guard generation == clearGeneration else { return }
+                if waitingTasks.isEmpty {
+                    // The last action waiting refreshes the list once, for its own run and those whose refresh was
+                    // put off, the task still "Running…" (16.24).
+                    if ended.changedList || refreshPutOff {
+                        refreshesUnderWay += 1
+                        await refresh(in: root)
+                        guard generation == clearGeneration else { return }
+                        refreshesUnderWay -= 1
+                    }
+                } else {
+                    // Another action waits: its turn comes first, and the refresh later (16.24).
+                    if ended.changedList { refreshPutOff = true }
+                    if ended.succeeded { finishedTasks.insert(id) }
+                }
                 runningTask = nil
             case .capabilities:
                 await checkCapabilities(in: root)
@@ -222,12 +236,17 @@ extension ViewerModel {
             alert = ViewerMessages.cantRefreshTasks(ViewerMessages.whyNotRun(error))
             lastRefreshFailed = true
         }
+        refreshPutOff = false
         await readTasks().value
+        guard !Task.isCancelled, !hasClosed else { return }
+        // The list as now read shows what the actions changed, so it hides none of their tasks (16.24).
+        finishedTasks = []
     }
 
-    /// Runs a task's action, which Stop can stop, and once it has run, refreshes the list; an alert says why when the
-    /// run didn't succeed or couldn't start, but not when it was stopped (16.13).
-    private func carryOut(_ arguments: [String], in root: URL, generation: Int) async {
+    /// Runs a task's action, which Stop can stop, and says how it ended: whether it may have changed the list, which
+    /// then wants refreshing, and whether it succeeded. An alert says why when the run didn't succeed or couldn't
+    /// start, but not when it was stopped (16.24).
+    private func carryOut(_ arguments: [String], in root: URL, generation: Int) async -> ActionEnd {
         let clear = clear
         let run = Task { [weak self] () -> ActionRun in
             // First what the command can do, then the action, only when it can: Stop stops either (16.13, 16.17).
@@ -245,35 +264,32 @@ extension ViewerModel {
         }
         actionRun = run
         let outcome = await run.value
-        guard generation == clearGeneration, !Task.isCancelled, !hasClosed else { return }
+        guard generation == clearGeneration, !Task.isCancelled, !hasClosed else { return ActionEnd() }
         actionRun = nil
         let ran: Result<EvidenceClearRun, EvidenceError>
         switch outcome {
         case .stopped:
             // It was stopped before the action ran, so the list hasn't changed.
-            return
+            return ActionEnd()
         case .lacks(let subcommand):
             alert = ViewerMessages.cantCarryOutTask(ViewerTaskLabels.lacksActionText(subcommand))
-            return
+            return ActionEnd()
         case .ran(let result):
             ran = result
         }
         switch ran {
         case .success(let run) where run.status == 0:
-            break
+            return ActionEnd(changedList: true, succeeded: true)
         case .failure(.stopped):
-            break
+            return ActionEnd(changedList: true)
         case .success(let run):
             alert = ViewerMessages.cantCarryOutTask(ViewerMessages.lastLines(of: run.output))
+            return ActionEnd(changedList: true)
         case .failure(let error):
             // It never ran, so the list hasn't changed.
             alert = ViewerMessages.cantCarryOutTask(ViewerMessages.whyNotRun(error))
-            return
+            return ActionEnd()
         }
-        refreshesUnderWay += 1
-        await refresh(in: root)
-        guard generation == clearGeneration else { return }
-        refreshesUnderWay -= 1
     }
 
     /// Stops what runs and drops what waits, and the question asked for it: the window is closing or opening something
@@ -290,6 +306,8 @@ extension ViewerModel {
         refreshJob = nil
         runningTask = nil
         waitingTasks = []
+        finishedTasks = []
+        refreshPutOff = false
         refreshesUnderWay = 0
         isCheckingClearCapabilities = false
         askedToRun = []
@@ -309,6 +327,13 @@ enum ClearRequest {
 enum CapabilitiesAnswer {
     case runs
     case lacks(String)
+}
+
+/// How an action's turn ended: whether its run may have changed the list, as one that ran, failed or was stopped while
+/// running may, and whether it succeeded (16.24).
+struct ActionEnd {
+    var changedList = false
+    var succeeded = false
 }
 
 /// How a task's action ended: it ran, or the command lacks its subcommand, or it was stopped before it ran (16.13,

@@ -1,4 +1,4 @@
-# CLEARView 1.5.3: hand checks
+# CLEARView 1.5.4: hand checks
 
 The release is held until a person records the checks below in the installed app, `/Applications/CLEARView.app`, on
 the build that will ship, 1.5.3 (14). Install it first with `./install.sh`.
@@ -1059,7 +1059,7 @@ open -a CLEARView ~/Desktop/TasksDemoNoGit
   filled in coral, the accent colour; the report Run…, plain; and the findings task none. In CLEARView's own folder,
   a hand check shows Passed… in green and Failed… in red. Control-click a task: its menu holds Copy Command, then
   the same items.
-- Check: while a task's action runs or waits (#16.13), its row and its menu show none of them.
+- Check: while a task's action runs or waits (#16.24), its row and its menu show none of them.
 - Seen: in 1.4 (8), in a copy of CLEARView's own folder: Approve… under each Gate 1 task, Passed… and Failed…
   under each hand check, Sign… under Sign PROC-9 and Run… under each report; while one ran or waited, its task
   showed "Running…" or "Waiting…" in their place.
@@ -1112,7 +1112,7 @@ EOF
 rm -r ~/Desktop/TasksDemo/specs/demo/observed
 ```
 
-**viewer-window#16.13: carrying a task out**
+**viewer-window#16.24: carrying a task out**
 - Check: in the allowed demo, click Approve… under Gate 1 for CV-1 (demo), as spec, then Approve: the task shows
   "Running…" in grey with a small spinning indicator and Stop, then the list without it, within 5 seconds.
 - Check: click Run… under A report for demo, then Run: "Running…", then the report task again, with "Its report
@@ -1128,6 +1128,9 @@ rm -r ~/Desktop/TasksDemo/specs/demo/observed
 - Check: start a report again and close the window while it runs: its processes go within a few seconds. Open
   CLEARView's own folder again, start a report, and open the demo in the same window with File ▸ Open…: the report's
   processes go within a few seconds, and no alert shows.
+- Check: in a project with three hand checks listed, click Passed… on the first, then Record Pass, and do the same on
+  the second and third while the first still runs: the second and third show "Waiting…"; each leaves the list as soon
+  as its own run ends, and the line shows "Updating…" only once, after the third.
 - Seen: in 1.4 (8), in a copy of CLEARView's own folder: Run… under the evidence report showed "Running…" with a
   spinning indicator and Stop, and Run… under the help report then showed "Waiting…". Stop ended the first run
   with no alert, its task showed Run… again, and the help report ran. It finished by itself: its report was

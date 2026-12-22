@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.15
+// clear-implements: help#4.16
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.5.4 — December 2026
+
+    - **Faster hand checks in a row:** When you record several hand checks, or carry out other tasks, one after another, the Tasks list is now brought up to date once, after the last, and each task leaves the list as soon as it's done. Before, each one waited for the list to be brought up to date after the one before.
+
     ## 1.5.3 — December 2026
 
     - **Every match shows in yellow:** Finding text in a list item with a nested list under it, such as a clause chosen in the Tasks or Evidence list, now shows it in yellow. Before, the find bar counted the match and the page scrolled to it, but some matches had no colour.

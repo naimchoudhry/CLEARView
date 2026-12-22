@@ -23,6 +23,12 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 
 ## What's new
 
+### 1.5.4
+
+- **Faster hand checks in a row.** When you record several hand checks, or carry out other tasks, one after another,
+  the Tasks list is now brought up to date once, after the last, and each task leaves the list as soon as it's done.
+  Before, each one waited for the list to be brought up to date after the one before.
+
 ### 1.5.3
 
 - **Every match shows in yellow.** Finding text in a list item with a nested list under it, such as a clause chosen in
