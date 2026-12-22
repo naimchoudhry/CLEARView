@@ -1763,23 +1763,7 @@ runner under the test's control.
     it once for each project they trust (evidence#7.1). Until then, the list shows what was written last, and
     nothing runs without a click.
 
-- [16.11] THE Tasks list SHALL show, under each task's why and command, a button for each of its actions
-  (evidence#6.3) of a kind the Viewer knows, in their order: "Approve…" for approve, "Passed…" for pass, "Failed…"
-  for fail, "Sign…" for sign and "Run…" for run; and the task's shortcut menu SHALL hold the same items, after Copy
-  Command. Approve… and Passed… SHALL be filled in green, Failed… in red, Sign… in the accent colour (7.4), and Run…
-  plain. An action of another kind SHALL have neither. WHILE one of a task's actions runs or waits (16.13), the task
-  SHALL show none of them, in its row or in its menu.
-  - Example: `taskActionTitle(.approve)` → "Approve…"; `.pass` → "Passed…"; `.fail` → "Failed…"; `.sign` → "Sign…";
-    `.run` → "Run…"; `.other("lint")` → nil.
-  - Example: in the running app, a Gate 1 task shows Approve… in green under its command, a hand check Passed… in
-    green and Failed… in red, a process delta to sign Sign… in the accent colour, coral, a report Run…, plain, and a
-    findings task none. (Checked by hand in the running app.)
-  - Decided: 2026-12-09. The owner asked (2026-12-09) for the buttons in colour: green for what records a yes, red
-    for a failure. Their titles keep the …, which Apple's guidelines give a button that asks for more before it acts
-    (16.12). Then the owner asked (2026-12-09) for Sign… in colour too, and chose the accent colour, the app's tint:
-    signing is neither a yes nor a no, and the sheet's Sign, its default button, is in that colour already. Run…
-    stays plain, as it records nothing of the person's.
-
+- [16.11] SUPERSEDED by 16.25 on 2026-12-22 (delta CV-26)
 - [16.12] SUPERSEDED by 16.19 on 2026-12-10 (delta CV-16)
 
 - [16.13] SUPERSEDED by 16.24 on 2026-12-21 (delta CV-25)
@@ -1943,72 +1927,7 @@ runner under the test's control.
   - Decided: 2026-12-10 (delta CV-16). An observation the auditor makes on the built product (evidence#6.5) has an
     eye, as the Evidence list marks an observed clause (15.19).
 
-- [16.19] WHEN the user clicks an action's button, or chooses its menu item, THE Viewer SHALL first ask, in a sheet
-  holding: the title and text that `taskConfirmation` gives, and under the text its detail, where it gives one, in
-  the secondary colour; for a pass or fail action of a hand check, its steps, under "Steps", as text that can be
-  selected, in a box at most 220 points tall that scrolls when they're taller; the command it gives, in a monospaced
-  font; for an action with a note (evidence#6.3), a note field holding the note, which goes after the command; and
-  the buttons Cancel and the confirming button it gives, which is the default, green for approve and pass and red for
-  fail, as 16.11 colours their buttons, and otherwise in the accent colour, as a default button is, and SHALL be
-  disabled while the note field holds nothing but white space, or more than one line. Cancel SHALL change nothing;
-  confirming SHALL carry the action out (16.13). A hand check's steps SHALL be, when its path names a file that holds
-  the auditor's observation of its clause (15.20), "The auditor's observation:", then that observation; else the
-  steps of each NOT RUN test of its clause (evidence#1.5), in the index's order, each a paragraph of its own; and
-  else none, the sheet then showing no Steps. Until they have been read, the sheet SHALL say "Reading the steps…"
-  there. `clearCommandLine` SHALL write "clear/bin/clear", then each argument after a space: as it is when it isn't
-  empty, holds only the ASCII letters and digits and `@%+=:,./#_-`, and doesn't start with `#` or `=`; and otherwise
-  between single quotes, with each `'` in it written `'\''`. For a task with the what W, in the folder named F,
-  `taskConfirmation` SHALL give the title W, the detail nil but for sign, the command that `clearCommandLine` writes
-  of the action's arguments, and, by the action's kind:
-  - approve: "CLEARView will run this in F. It records your approval.", and "Approve";
-  - pass: "CLEARView will run this in F, with your note after it. It records that the hand check passed.", and
-    "Record Pass";
-  - fail: "CLEARView will run this in F, with your note after it. It records that the hand check failed: say what you
-    saw.", and "Record Failure";
-  - sign: "CLEARView will run this in F. It records your approval of the delta, and of the files it names, as they
-    are now, with your name, as git's user.name gives it.", the task's why as its detail, which says whether the
-    delta changed since it was signed, and "Sign";
-  - run: "CLEARView will run this in F. It runs the evidence and records the report, which can take a few minutes.",
-    and "Run";
-  - any other kind, which is never offered (16.11): "CLEARView will run this in F.", and "Run".
-  - Example: `taskConfirmation` of the approve action ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate",
-    "1"] of a task whose what is "Gate 1 for CV-1 (a), as spec", in the folder "P" → the title "Gate 1 for CV-1 (a),
-    as spec", the command "clear/bin/clear approve CV-1 --spec a --as spec --gate 1", the text "CLEARView will run
-    this in P. It records your approval.", the button "Approve", and no note.
-  - Example: the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Checked by hand in
-    the running app" → the command "clear/bin/clear handcheck a#1.1 --result pass --note", the button "Record Pass",
-    and the note "Checked by hand in the running app".
-  - Example: `taskConfirmation` of the action "lint", with no arguments, in the folder "P" → the command
-    "clear/bin/clear", the text "CLEARView will run this in P.", the button "Run", and no note.
-  - Example: `clearCommandLine(["note", "two words", "it's", ""])` → "clear/bin/clear note 'two words' 'it'\''s' ''".
-  - Example: `clearCommandLine(["a#1.1", "#1", "=x", "x=1", "é"])` → "clear/bin/clear a#1.1 '#1' '=x' x=1 'é'".
-  - Example: `taskConfirmation` of the sign action ["sign", "clear/deltas/PROC-20-x.md"] of a task whose what is
-    "Sign PROC-20" and whose why is "Changed since Sam signed it on 2026-12-10", in the folder "P" → the title "Sign
-    PROC-20", the text "CLEARView will run this in P. It records your approval of the delta, and of the files it
-    names, as they are now, with your name, as git's user.name gives it.", the detail "Changed since Sam signed it on
-    2026-12-10", the command "clear/bin/clear sign clear/deltas/PROC-20-x.md", the button "Sign", and no note; of an
-    approve action → no detail.
-  - Example: in a folder whose tree lists `specs/a/observed/1.5-11.md`, holding `## 1.1 pass` then "Seen: Its page.":
-    `taskSteps` of a hand check of a#1.1 with that path → `.observation("Seen: Its page.")`; of one with no path,
-    with an evidence reader whose index gives 1.1 the tests t1, disabled with the steps "Open the demo.", t2, not
-    disabled, and t3, disabled with the steps "Close it." → `.tests(["Open the demo.", "Close it."])`; with neither →
-    `.none`.
-  - Example: in the running app, Approve… on a Gate 1 task shows the sheet with its title, text and command, and the
-    buttons Cancel and Approve, in green; Cancel closes it, and the task is as it was. Failed… shows an empty note,
-    and Record Failure, in red, is disabled until something is typed in it. Sign… on a process delta changed since it
-    was signed shows, under the text, "Changed since", its signer and the day, in grey. Passed… on a hand check drawn
-    from the auditor's observations shows, under Steps, "The auditor's observation:" and what the auditor did and
-    saw; on another, the steps of its NOT RUN test; and its note holds "Checked by hand in the running app", as
-    before. (Checked by hand in the running app.)
-  - Decided: 2026-12-08 (delta CV-12). The sheet shows the exact command, so that the person still looks before
-    approving (16.8). The note goes last, as `clear/bin/clear handcheck --note` takes it. A word that starts with `#`
-    is a comment to a shell, and one that starts with `=` a command's path to zsh, so those are quoted. 2026-12-10
-    (delta CV-16): the owner chose (2026-12-10) that the sheet of a hand check shows the steps to take, and keeps its
-    note. CLEAR 0.5 has `clear sign` record a process owner's approval (PROC-14), so the sheet says so, and the brief
-    asked that a delta changed since it was signed say so: the sheet shows the task's why, which `clear todo` writes,
-    as it is. The backward check found (2026-12-10) that the steps scroll in a box of their own, which the clause
-    didn't say: without it, a long observation pushes the command and the buttons out of the sheet.
-
+- [16.19] SUPERSEDED by 16.26 on 2026-12-22 (delta CV-26)
 - [16.20] WHILE the sidebar shows Tasks, THE Viewer SHALL show the opened project's remaining tasks list
   (evidence#6.5) in a section for each kind that has tasks, each under its title with its count, in this order: "Gate
   1" (gate1), "Gate 2" (gate2), "Hand checks" (handcheck), "To sign" (process), "Reports" (report), "Observations"
@@ -2083,32 +2002,139 @@ runner under the test's control.
     of its own, and 16.13 makes an action's refresh part of its run, the task still "Running…" during it; this clause
     says so. The app's behaviour doesn't change.
 
-- [16.24] WHEN the person confirms an action, THE Viewer SHALL, once the project is allowed (16.10), run
-  `clear/bin/clear` with the action's arguments, followed by the note field's text for an action with a note, and by
-  nothing for one without (evidence#7.2); for an action with a note, given no note or one that 16.12's button doesn't
-  take, it SHALL run nothing. It SHALL run one `clear/bin/clear` at a time, refreshes too, in the order they were
-  asked for: the task whose action runs SHALL show "Running…" in the secondary colour, with a small progress indicator
-  and a Stop button, and one whose action waits for its turn "Waiting…"; `waitingTasks` SHALL hold a task once for
-  each of its actions that waits. WHEN the action's run ends, whether it succeeded or not or was stopped, and no other
-  action of the window waits, THE Viewer SHALL refresh the list (16.9), the task still showing "Running…", and only
-  once the list has been read show the task as the list has it, or not at all; a run that couldn't start SHALL be
-  followed by no refresh. WHEN another action of the window waits as the run ends, THE Viewer SHALL put that refresh
-  off and run what comes next in its turn; a task whose action succeeded SHALL then show in no section, unless one of
-  its actions runs or waits, until the list is next read after a run of `clear/bin/clear todo` (`finishedTasks`
-  holds it meanwhile), and one whose action didn't succeed or was stopped SHALL show as the list has it. WHEN an
-  action's turn ends with no other action of the window waiting, and a refresh has been put off since the list was
-  last refreshed, THE Viewer SHALL refresh the list in that turn, even when the action's own run couldn't start or
-  was stopped before it ran. WHEN the run didn't succeed, or couldn't start, it SHALL show an alert titled "Couldn't
-  carry out the task", whose text is the last 20 lines of its output, as in 16.9, or why it couldn't start. Stop
-  SHALL stop the action's run (evidence#7.3), with no alert. WHEN the window opens another folder or file (3.1, 4.1),
-  or closes (9.6), the Viewer SHALL stop what runs, with no alert and no refresh, and drop what waits, any refresh put
-  off and any question 16.10 asks.
+- [16.24] SUPERSEDED by 16.27 on 2026-12-22 (delta CV-26)
+
+- [16.25] THE Tasks list SHALL show, under each task's why and command, a button for each of its actions
+  (evidence#6.6) of a kind the Viewer knows, in their order: "Approve…" for approve, "Passed…" for pass, "Failed…" for
+  fail, "Renew…" for renew, "Sign…" for sign and "Run…" for run; and the task's shortcut menu SHALL hold the same
+  items, after Copy Command. Approve…, Passed… and Renew… SHALL be filled in green, Failed… in red, Sign… in the
+  accent colour (7.4), and Run… plain. An action of another kind SHALL have neither. WHILE one of a task's actions
+  runs or waits (16.13), the task SHALL show none of them, in its row or in its menu.
+  - Example: `taskActionTitle(.approve)` → "Approve…"; `.pass` → "Passed…"; `.fail` → "Failed…"; `.renew` → "Renew…";
+    `.sign` → "Sign…"; `.run` → "Run…"; `.other("lint")` → nil.
+  - Example: in the running app, a Gate 1 task shows Approve… in green under its command, a hand check Passed… in
+    green and Failed… in red, a renewal Renew… in green, a process delta to sign Sign… in the accent colour, coral, a
+    report Run…, plain, and a findings task none. (Checked by hand in the running app.)
+  - Decided: 2026-12-09. The owner asked (2026-12-09) for the buttons in colour: green for what records a yes, red
+    for a failure. Their titles keep the …, which Apple's guidelines give a button that asks for more before it acts
+    (16.12). Then the owner asked (2026-12-09) for Sign… in colour too, and chose the accent colour, the app's tint:
+    signing is neither a yes nor a no, and the sheet's Sign, its default button, is in that colour already. Run…
+    stays plain, as it records nothing of the person's.
+    2026-12-22 (delta CV-26): CLEAR 0.8's `clear renew` renews, with one record, hand checks that a backward check's
+    finding clears (PROC-24). Renew… is green, as it records a yes, as Approve… does.
+
+- [16.26] WHEN the user clicks an action's button, or chooses its menu item, THE Viewer SHALL first ask, in a sheet
+  holding: the title and text that `taskConfirmation` gives, and under the text its detail, where it gives one, in
+  the secondary colour; for a pass or fail action of a hand check, its steps, under "Steps", as text that can be
+  selected, in a box at most 220 points tall that scrolls when they're taller; the command it gives, in a monospaced
+  font; for an action with a note (evidence#6.6), a note field holding the note, which goes after the command; and
+  the buttons Cancel and the confirming button it gives, which is the default, green for approve, pass and renew and red
+  for fail, as 16.25 colours their buttons, and otherwise in the accent colour, as a default button is, and SHALL be
+  disabled while the note field holds nothing but white space, or more than one line. Cancel SHALL change nothing;
+  confirming SHALL carry the action out (16.27). A hand check's steps SHALL be, when its path names a file that holds
+  the auditor's observation of its clause (15.20), "The auditor's observation:", then that observation; else the
+  steps of each NOT RUN test of its clause (evidence#1.5), in the index's order, each a paragraph of its own; and
+  else none, the sheet then showing no Steps. Until they have been read, the sheet SHALL say "Reading the steps…"
+  there. `clearCommandLine` SHALL write "clear/bin/clear", then each argument after a space: as it is when it isn't
+  empty, holds only the ASCII letters and digits and `@%+=:,./#_-`, and doesn't start with `#` or `=`; and otherwise
+  between single quotes, with each `'` in it written `'\''`. For a task with the what W, in the folder named F,
+  `taskConfirmation` SHALL give the title W, the detail nil but for sign, the command that `clearCommandLine` writes
+  of the action's arguments, and, by the action's kind, a text, which for an action with times (evidence#6.6) ends
+  with " It also records, in UTC, when this sheet appeared and when you confirm it.", and a button:
+  - approve: "CLEARView will run this in F. It records your approval.", and "Approve";
+  - pass: "CLEARView will run this in F, with your note after it. It records that the hand check passed.", and
+    "Record Pass";
+  - fail: "CLEARView will run this in F, with your note after it. It records that the hand check failed: say what you
+    saw.", and "Record Failure";
+  - renew: "CLEARView will run this in F. It renews, with one record, the hand checks that the finding named in the
+    command clears.", and "Renew";
+  - sign: "CLEARView will run this in F. It records your approval of the delta, and of the files it names, as they
+    are now, with your name, as git's user.name gives it.", the task's why as its detail, which says whether the
+    delta changed since it was signed, and "Sign";
+  - run: "CLEARView will run this in F. It runs the evidence and records the report, which can take a few minutes.",
+    and "Run";
+  - any other kind, which is never offered (16.25): "CLEARView will run this in F.", and "Run".
+  - Example: `taskConfirmation` of the approve action ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate",
+    "1"] of a task whose what is "Gate 1 for CV-1 (a), as spec", in the folder "P" → the title "Gate 1 for CV-1 (a),
+    as spec", the command "clear/bin/clear approve CV-1 --spec a --as spec --gate 1", the text "CLEARView will run
+    this in P. It records your approval.", the button "Approve", and no note.
+  - Example: the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Checked by hand in
+    the running app" → the command "clear/bin/clear handcheck a#1.1 --result pass --note", the button "Record Pass",
+    and the note "Checked by hand in the running app"; with times as well → the text "CLEARView will run this in F,
+    with your note after it. It records that the hand check passed. It also records, in UTC, when this sheet appeared
+    and when you confirm it."
+  - Example: `taskConfirmation` of the renew action ["renew", "a", "--finding", "specs/a/findings/CV-1.md"] of a task
+    whose what is "Renew 3 hand checks of a", in the folder "P" → the title "Renew 3 hand checks of a", the command
+    "clear/bin/clear renew a --finding specs/a/findings/CV-1.md", the text "CLEARView will run this in P. It renews,
+    with one record, the hand checks that the finding named in the command clears.", the button "Renew", and no note.
+  - Example: `taskConfirmation` of the action "lint", with no arguments, in the folder "P" → the command
+    "clear/bin/clear", the text "CLEARView will run this in P.", the button "Run", and no note.
+  - Example: `clearCommandLine(["note", "two words", "it's", ""])` → "clear/bin/clear note 'two words' 'it'\''s' ''".
+  - Example: `clearCommandLine(["a#1.1", "#1", "=x", "x=1", "é"])` → "clear/bin/clear a#1.1 '#1' '=x' x=1 'é'".
+  - Example: `taskConfirmation` of the sign action ["sign", "clear/deltas/PROC-20-x.md"] of a task whose what is
+    "Sign PROC-20" and whose why is "Changed since Sam signed it on 2026-12-10", in the folder "P" → the title "Sign
+    PROC-20", the text "CLEARView will run this in P. It records your approval of the delta, and of the files it
+    names, as they are now, with your name, as git's user.name gives it.", the detail "Changed since Sam signed it on
+    2026-12-10", the command "clear/bin/clear sign clear/deltas/PROC-20-x.md", the button "Sign", and no note; of an
+    approve action → no detail.
+  - Example: in a folder whose tree lists `specs/a/observed/1.5-11.md`, holding `## 1.1 pass` then "Seen: Its page.":
+    `taskSteps` of a hand check of a#1.1 with that path → `.observation("Seen: Its page.")`; of one with no path,
+    with an evidence reader whose index gives 1.1 the tests t1, disabled with the steps "Open the demo.", t2, not
+    disabled, and t3, disabled with the steps "Close it." → `.tests(["Open the demo.", "Close it."])`; with neither →
+    `.none`.
+  - Example: in the running app, Approve… on a Gate 1 task shows the sheet with its title, text and command, and the
+    buttons Cancel and Approve, in green; Cancel closes it, and the task is as it was. Failed… shows an empty note,
+    and Record Failure, in red, is disabled until something is typed in it. Sign… on a process delta changed since it
+    was signed shows, under the text, "Changed since", its signer and the day, in grey. Passed… on a hand check drawn
+    from the auditor's observations shows, under Steps, "The auditor's observation:" and what the auditor did and
+    saw; on another, the steps of its NOT RUN test; its note holds what the list gives, which is empty from CLEAR 0.8's
+    command on, and Record Pass waits for a note; and its text ends by saying it records when the sheet appeared and
+    when you confirm it. Renew… on a renewal shows the sheet with Renew in green. (Checked by hand in the running
+    app.)
+  - Decided: 2026-12-08 (delta CV-12). The sheet shows the exact command, so that the person still looks before
+    approving (16.8). The note goes last, as `clear/bin/clear handcheck --note` takes it. A word that starts with `#`
+    is a comment to a shell, and one that starts with `=` a command's path to zsh, so those are quoted. 2026-12-10
+    (delta CV-16): the owner chose (2026-12-10) that the sheet of a hand check shows the steps to take, and keeps its
+    note. CLEAR 0.5 has `clear sign` record a process owner's approval (PROC-14), so the sheet says so, and the brief
+    asked that a delta changed since it was signed say so: the sheet shows the task's why, which `clear todo` writes,
+    as it is. The backward check found (2026-12-10) that the steps scroll in a box of their own, which the clause
+    didn't say: without it, a long observation pushes the command and the buttons out of the sheet.
+    2026-12-22 (delta CV-26): CLEAR 0.8 has a hand check record when its clause was put in front of the person and when
+    they answered (PROC-24): the sheet is where the clause is put in front of them, so it says that these times are
+    recorded, and CLEAR 0.8's renewal gets a sheet of its own.
+
+- [16.27] WHEN the person confirms an action, THE Viewer SHALL, once the project is allowed (16.10), run
+  `clear/bin/clear` with the action's arguments, followed by the note field's text for an action with a note, then,
+  for an action with times (evidence#6.6) whose sheet's time of showing is given (`perform(_:of:note:shown:)`), by
+  `--shown` and that time and `--answered` and the time the person confirmed it, each in UTC written
+  `YYYY-MM-DDTHH:MM:SSZ`, and by nothing else (evidence#7.2); for an action with a note, given no note or one that
+  16.26's button doesn't take, it SHALL run nothing. It SHALL run one `clear/bin/clear` at a time, refreshes too, in
+  the order they were asked for: the task whose action runs SHALL show "Running…" in the secondary colour, with a
+  small progress indicator and a Stop button, and one whose action waits for its turn "Waiting…"; `waitingTasks` SHALL
+  hold a task once for each of its actions that waits. WHEN the action's run ends, whether it succeeded or not or was
+  stopped, and no other action of the window waits, THE Viewer SHALL refresh the list (16.9), the task still showing
+  "Running…", and only once the list has been read show the task as the list has it, or not at all; a run that
+  couldn't start SHALL be followed by no refresh. WHEN another action of the window waits as the run ends, THE Viewer
+  SHALL put that refresh off and run what comes next in its turn; a task whose action succeeded SHALL then show in no
+  section, unless one of its actions runs or waits, until the list is next read after a run of `clear/bin/clear todo`
+  (`finishedTasks` holds it meanwhile), and one whose action didn't succeed or was stopped SHALL show as the list has
+  it. WHEN an action's turn ends with no other action of the window waiting, and a refresh has been put off since the
+  list was last refreshed, THE Viewer SHALL refresh the list in that turn, even when the action's own run couldn't
+  start or was stopped before it ran. WHEN the run didn't succeed, or couldn't start, it SHALL show an alert titled
+  "Couldn't carry out the task", whose text is the last 20 lines of its output, as in 16.9, or why it couldn't start.
+  Stop SHALL stop the action's run (evidence#7.3), with no alert. WHEN the window opens another folder or file (3.1,
+  4.1), or closes (9.6), the Viewer SHALL stop what runs, with no alert and no refresh, and drop what waits, any
+  refresh put off and any question 16.10 asks.
   - Example: with a clear runner that allows `/tmp/P` and the task "gate1 CV-1 a spec": `perform` of its approve
     action, with no note → the runner ran ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"] in
     `/tmp/P`, then ["todo"]; then the list was read, and `runningTask` is nil.
   - Example: `perform` of the pass action ["handcheck", "a#1.1", "--result", "pass", "--note"] with the note "Looks
     right" → the runner ran ["handcheck", "a#1.1", "--result", "pass", "--note", "Looks right"]; with the note nil,
     "", "  " or "a\nb" → nothing runs.
+  - Example: `perform(_:of:note:shown:)` of that pass action with times, the note "Looks right" and the time
+    2026-12-22T10:00:00Z → the runner ran ["handcheck", "a#1.1", "--result", "pass", "--note", "Looks right",
+    "--shown", "2026-12-22T10:00:00Z", "--answered", T], T being the time of the call, to the second, written the
+    same way; with no time given, or of the action without times → the runner ran the six arguments alone.
   - Example: a run that exits with 1, with the output "clear: no ticket" → `alert` is titled "Couldn't carry out the
     task", with the text "clear: no ticket", and ["todo"] ran after it.
   - Example: a second action confirmed while the first runs → `waitingTasks` holds the second task's id until the
@@ -2127,11 +2153,13 @@ runner under the test's control.
     shows the task "Running…", then the list without it, within 5 seconds. Run… on a report shows it "Running…"
     until the report is written; Stop then ends the run and shows the task as it was. Passed… and Record Pass on
     three hand checks in a row, the second and third while the first runs, shows each leave the list once its own run
-    ends, and the list read once, after the third. (Checked by hand in the running app.)
+    ends, and the list read once, after the third. Each hand check's record on `clear-records` holds `shown` and
+    `answered`, a few seconds apart. (Checked by hand in the running app.)
   - Decided: 2026-12-21 (delta CV-25). The owner found recording hand checks one after another slow: each ran the
     list's refresh, about 3 seconds, before the next could start. A refresh is now run once, after the last action
     waiting, and a task whose action succeeded leaves the list as it would after that refresh.
-
+    2026-12-22 (delta CV-26): CLEAR 0.8 has a hand check record when it was shown and when it was answered, which
+    `clear status` counts (PROC-24). The time it was shown is the sheet's, as 16.26 says.
 ### Requirement 17: What the command offers, for the CLEAR Command window
 
 The CLEAR Command window (help, Requirement 5) shows the subcommands the project's command offers, as its

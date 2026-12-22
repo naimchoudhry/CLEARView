@@ -17,6 +17,18 @@ Expected radius: Version History's text, with an entry for the release (`Version
 
 Product checks: none.
 
+Hazards:
+- H1: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H2: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H3: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H4: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H5: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H6: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H7: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H8: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H9: doesn't apply, the change is a Version History entry, text on a page built as before.
+- H10: doesn't apply, the change is a Version History entry, text on a page built as before.
+
 Version: CLEARView 1.5.4 (15) (viewer-window CV-25-supersede).
 
 Open questions for Gate 1:

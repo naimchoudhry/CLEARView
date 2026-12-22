@@ -272,25 +272,7 @@ without evidence. It works them out from the files and the records as `clear/bin
     so that the reader can say when the list may no longer hold without working out a task. A Swift or Xcode
     update, which `clear/bin/clear status` sees, isn't seen here until the command runs again.
 
-- [6.3] THE Evidence_Reader SHALL give each task of the list (6.1) its `actions`, in the file's order: each with its
-  `action`, which is "approve", "pass", "fail", "sign", "run", or another action, kept as written; its `args`, the
-  arguments that `clear/bin/clear` takes to carry it out; and its `note`, where it holds one as a string: the text
-  that the person's note starts as, which goes after the arguments. A task with no `actions` has none. It SHALL say
-  that the list can't be read when a task's `actions` isn't an array, or one of them has no `action` string or no
-  `args` array of strings.
-  - Must not: add, leave out, reorder or change an action or one of its arguments.
-  - Example: a task holding `"actions": [{"action": "pass", "args": ["handcheck", "a#1.1", "--result", "pass",
-    "--note"], "note": "Checked by hand in the running app"}, {"action": "fail", "args": ["handcheck", "a#1.1",
-    "--result", "fail", "--note"], "note": ""}]` → two actions: pass, with those five arguments and the note
-    "Checked by hand in the running app"; then fail, with its five arguments and the note "".
-  - Example: `{"action": "approve", "args": ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"]}` →
-    approve, with those eight arguments and no note; `{"action": "lint", "args": []}` → the action "lint", as
-    written, with no arguments.
-  - Example: `"actions": {}`, `"actions": null`, an action with no `args`, or one whose `args` holds the number 1 →
-    can't be read.
-  - Decided: 2026-12-08 (delta CV-12). Each project holds its own copy of `clear`, so the list says how to carry
-    out each task, and the app runs what it says (Requirement 7), not a command line of its own.
-
+- [6.3] SUPERSEDED by 6.6 on 2026-12-22 (delta CV-26)
 - [6.4] WHEN asked whether a folder holds a git repository, THE Evidence_Reader SHALL say that it does when the
   folder holds `.git`, as a folder or as a file (a linked worktree's, 2.1), and that it doesn't when it holds no
   `.git`.
@@ -342,6 +324,31 @@ without evidence. It works them out from the files and the records as `clear/bin
     (PROC-16), which the Tasks list shows in a section of its own (viewer-window#16.20), and has a reader leave out
     the fields it doesn't know, as new ones may come under the same format number.
 
+- [6.6] THE Evidence_Reader SHALL give each task of the list (6.1) its `actions`, in the file's order: each with its
+  `action`, which is "approve", "pass", "fail", "renew", "sign", "run", or another action, kept as written; its
+  `args`, the arguments that `clear/bin/clear` takes to carry it out; its `note`, where it holds one as a string: the
+  text that the person's note starts as, which goes after the arguments; and its `times`: true where it holds
+  `"times": true`, and false otherwise. A task with no `actions` has none. It SHALL say that the list can't be read
+  when a task's `actions` isn't an array, or one of them has no `action` string or no `args` array of strings.
+  - Must not: add, leave out, reorder or change an action or one of its arguments.
+  - Example: a task holding `"actions": [{"action": "pass", "args": ["handcheck", "a#1.1", "--result", "pass",
+    "--note"], "note": "Checked by hand in the running app"}, {"action": "fail", "args": ["handcheck", "a#1.1",
+    "--result", "fail", "--note"], "note": ""}]` → two actions: pass, with those five arguments and the note
+    "Checked by hand in the running app"; then fail, with its five arguments and the note "".
+  - Example: the same two actions each holding `"times": true` → each with `times` true; without it, false.
+  - Example: `{"action": "renew", "args": ["renew", "a", "--finding", "specs/a/findings/CV-1.md"]}` → renew, with
+    those four arguments, no note, and `times` false.
+  - Example: `{"action": "approve", "args": ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"]}` →
+    approve, with those eight arguments and no note; with `"times": "yes"`, `"times": 1` or `"times": false` →
+    `times` false; `{"action": "lint", "args": []}` → the action "lint", as
+    written, with no arguments.
+  - Example: `"actions": {}`, `"actions": null`, an action with no `args`, or one whose `args` holds the number 1 →
+    can't be read.
+  - Decided: 2026-12-08 (delta CV-12). Each project holds its own copy of `clear`, so the list says how to carry
+    out each task, and the app runs what it says (Requirement 7), not a command line of its own.
+  - Decided: 2026-12-22 (delta CV-26). CLEAR 0.8 names `renew` among the actions a tool may offer, and a hand check's
+    pass and fail have `times`: the command then takes `--shown` and `--answered` (PROC-24, PROC-26). A `times` that
+    isn't true is false, not a list that can't be read, as a reader ignores what it doesn't know.
 ### Requirement 7: Running clear
 
 The viewer can bring the list up to date, and carry out a task the person checks off, by running the project's own

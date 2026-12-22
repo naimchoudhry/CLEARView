@@ -25,7 +25,20 @@ Expected radius: `units/viewer-window/src/ViewerModel+RunningClear.swift`, `View
 `ViewerTasksList.swift` and the contract; the auditor's evidence for 16.24 (16.13's evidence moves to it); README
 (What's new), Version History and `docs/hand-checks.md`.
 
-Product checks: viewer-window#16.24 (needs app: recording several hand checks in a row in the running app).
+Product checks: viewer-window#16.24 eye (needs app: recording several hand checks in a row in the running app).
+
+Hazards:
+- H1: each window has a model and a queue of its own (16.23), so a second window's actions neither wait for nor
+  refresh this one's.
+- H2: doesn't apply, no action runs where `clear/bin/clear` can't (16.16, 18.8).
+- H3: doesn't apply, no menu item or shortcut.
+- H4: doesn't apply, the Tasks list is SwiftUI.
+- H5: doesn't apply, no sheet, field or focus changes.
+- H6: 16.24 says what a failed, stopped or unstarted run does to a put-off refresh: it still runs at the end.
+- H7: a task that leaves the list early comes back if the refresh still lists it, as Open questions says.
+- H8: doesn't apply.
+- H9: the subject of the change: actions queued while one runs share one refresh at the end.
+- H10: doesn't apply, nothing new on screen; a finished task leaves the list as a refreshed one would.
 
 Trial: none. 16.24 sets no new look: a finished task leaves the list as a refresh would remove it, only sooner.
 

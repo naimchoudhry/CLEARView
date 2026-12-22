@@ -318,7 +318,7 @@ nonisolated public enum EvidenceTaskKind: Hashable, Sendable {
     case other(String)
 }
 
-/// One way to carry out a task: what `clear/bin/clear` is run with (evidence#6.3, #7.2).
+/// One way to carry out a task: what `clear/bin/clear` is run with (evidence#6.6, #7.2).
 nonisolated public struct EvidenceTaskAction: Hashable, Sendable {
     /// Its `action`.
     public let kind: EvidenceTaskActionKind
@@ -327,15 +327,19 @@ nonisolated public struct EvidenceTaskAction: Hashable, Sendable {
     public let arguments: [String]
     /// Its `note`: the text the person's note starts as, which goes after the arguments; nil when it takes no note.
     public let note: String?
+    /// Its `times`: true when the action takes `--shown` and `--answered` after the note, the times, in UTC, its
+    /// clause was put in front of the person and they answered; false when the file doesn't hold `"times": true`.
+    public let times: Bool
 
-    public init(kind: EvidenceTaskActionKind, arguments: [String], note: String?) {
+    public init(kind: EvidenceTaskActionKind, arguments: [String], note: String?, times: Bool = false) {
         self.kind = kind
         self.arguments = arguments
         self.note = note
+        self.times = times
     }
 }
 
-/// An action's `action` (evidence#6.3).
+/// An action's `action` (evidence#6.6).
 nonisolated public enum EvidenceTaskActionKind: Hashable, Sendable {
     /// "approve": records the approval a gate1 or gate2 task waits for.
     case approve
@@ -343,6 +347,8 @@ nonisolated public enum EvidenceTaskActionKind: Hashable, Sendable {
     case pass
     /// "fail": records a hand check that failed.
     case fail
+    /// "renew": renews, with one record, the lapsed hand checks that a backward check's finding clears.
+    case renew
     /// "sign": signs a process delta.
     case sign
     /// "run": runs a spec's evidence and records its report.

@@ -258,7 +258,9 @@ page).
     over a native one, so that it follows the app's zoom (2026-12-13), with in-page links (markdown-view#4.3,
     #4.4) for its table.
 
-- [5.3] THE CLEAR Command page (`clearCommandMarkdown(_:)`) SHALL hold, in this order:
+- [5.3] SUPERSEDED by 5.4 on 2026-12-22 (delta CV-26)
+
+- [5.4] THE CLEAR Command page (`clearCommandMarkdown(_:)`) SHALL hold, in this order:
   - "# The CLEAR Command";
   - what the command is, how to run it (a code block holding `clear/bin/clear <subcommand> [options]`), `--help`,
     the time limits, and what CLEARView's Tasks section runs for the person;
@@ -274,22 +276,22 @@ page).
 
   The groups and their commands, in this order: "Where things stand": status, todo, ledger, radius, fingerprint,
   capabilities; "Checking a change": check-pr, ids, tags, examples, selftest; "Evidence and reports": evidence,
-  report, matrix, worktree auditor, qualify; "Your records": approve, handcheck, sign. WHEN the listing gives the
+  report, matrix, worktree auditor, qualify; "Your records": approve, handcheck, renew, sign. WHEN the listing gives the
   subcommands the command lists, the page SHALL keep only the commands it lists, then hold "## The project's own
   subcommands" naming those it lists that the page doesn't name, and "## Not in this project's command" naming
   those the page names that it doesn't list, each only when it names any; otherwise the page SHALL hold every
   command.
   - Must not: hold a group's heading or table with no command in it.
-  - Example: `clearCommandMarkdown(.notAllowed(project: "P"))` starts with "# The CLEAR Command\n", holds 19 "### "
+  - Example: `clearCommandMarkdown(.notAllowed(project: "P"))` starts with "# The CLEAR Command\n", holds 20 "### "
     headings, in the order above, and the rows "[`status`](#status)" and "[`worktree auditor`](#worktree-auditor)";
     its block quote holds "isn't allowed".
   - Example: `.lists(project: "P", subcommands: ["status", "todo", "x-own"])` → "### status" and "### todo" and no
     other "### " heading; no "## Checking a change", "## Evidence and reports" or "## Your records"; "## The
-    project's own subcommands" naming `x-own`; "## Not in this project's command" naming the 17 others.
+    project's own subcommands" naming `x-own`; "## Not in this project's command" naming the 18 others.
   - Example: `.lists(project: "P", subcommands: ["status"])` and `.noProject` hold no "## The project's own
     subcommands"; `.noProject` holds no "## Not in this project's command".
   - Example: `.lists(project: "P", subcommands: [])` → no "### " heading and no group's heading or table, and "## Not
-    in this project's command" naming all 19.
+    in this project's command" naming all 20.
   - Example: `.checking(project: "P")` → the block quote holds "Asking **P**'s command what it offers";
     `.unreadable(project: "P", reason: "No command.")` → it holds "No command.".
   - Example: every "### " section ends with "[↑ Back to top](#the-clear-command)".
@@ -298,3 +300,5 @@ page).
     subcommands are CLEAR 0.5's (`clear capabilities` lists a command's own); what each says, and the block quote's
     words, are content, not fixed here. A command that lists an empty array lists no subcommand (16.17), so the page
     shows none: the evidence auditor asked (2026-12-13).
+    2026-12-22 (delta CV-26): the page names CLEAR 0.8's subcommands, which add `renew` to "Your records" (PROC-24,
+    PROC-26); `handcheck`'s usage gives its `--shown` and `--answered`, as content.

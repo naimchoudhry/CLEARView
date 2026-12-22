@@ -166,6 +166,6 @@ public protocol HelpEntryPoint {
     static func makeClearCommandView(listing: @escaping () -> ClearCommandListing, check: @escaping () -> Void,
                                      render: @escaping (String) -> AnyView) -> AnyView
     /// The CLEAR Command page as Markdown for `listing`: what the command is and how to run it, a table of its
-    /// subcommands, each linked to its section, and each subcommand's details, impact and options (help#5.3).
+    /// subcommands, each linked to its section, and each subcommand's details, impact and options (help#5.4).
     static func clearCommandMarkdown(_ listing: ClearCommandListing) -> String
 }
