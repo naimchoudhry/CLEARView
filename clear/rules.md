@@ -72,9 +72,12 @@ units/<unit>/
 ## Deltas
 
 Every change to clauses is a file `specs/<spec>/deltas/<ticket>-<kind>.md`, kind one of add, supersede, clarify,
-retire, move. One ticket that changes two specs has a delta file in each, under the same key. Ticket keys are
-`CV-<n>` (no tracker). A bug fix is an Add whose regression test cites the new clause and the violated one. A
-change with no delta (a refactor) must pass the existing evidence unchanged. A revert takes its delta with it. New
+retire, move, fix. One ticket that changes two specs has a delta file in each, under the same key. Ticket keys are
+`CV-<n>` (no tracker). A bug that shows a rule was missing is an Add whose regression test cites the new clause and
+the violated one. A bug in code that breaks a clause as it is written is a Fix (CLEAR 0.6, PROC-25): `clauses: { fix:
+[…] }` names the broken clauses and nothing else, a `Missed:` line says why the evidence didn't catch it, no clause's
+text changes, and a test of the auditor's that the change adds or changes cites each one, failing on the old code.
+`clear/deltas` checks all four. A change with no delta (a refactor) must pass the existing evidence unchanged. A revert takes its delta with it. New
 third-party dependencies need a delta. A delta whose change users can see says `visible: true`, and the user
 docs change with it (`clear/docs`). A delta that adds or clarifies clauses has a `Product checks:` line, which
 `clear/deltas` requires once the delta changes: the clauses it expects to be checked on the built product, each as
@@ -82,6 +85,31 @@ docs change with it (`clear/docs`). A delta that adds or clarifies clauses has a
 `none`. It replaces the Hand checks paragraph of earlier deltas: a person checks the NOT RUN clauses the delta adds
 or clarifies, so Gate 1 sees what the change will cost them. A clause the delta adds or clarifies that its report
 leaves NOT RUN, and that the line doesn't name, shows on the Gate 2 task as unplanned (CLEAR 0.5, PROC-16).
+
+Since CLEAR 0.8 (PROC-25) a delta also says:
+- Each clause's check lane, after it on the Product checks line: `run` (evidence that runs on the built product),
+  `observe` (the auditor's observation) or `eye` (only a person can judge it), as in
+  `viewer-window#7.1 eye (needs app: how the second window looks)`. Gate 1's task counts them. A clause whose latest
+  lane is `eye` is checked by a person, never observed. A clause with no lane is reported, not refused.
+- An answer to each hazard in `clear/hazards.md`, under a `Hazards:` heading: `- H<n>: <the clauses it bears on and
+  what they ask for there>`, or that it doesn't apply and why. `clear/approvals` reports a hazard with no answer, and
+  Gate 1's task names it. An answer can't be checked for being right; the approver reads it.
+- Anything that isn't intent under a `Notes:` heading, last in the file: an answer to a finding, what was tried, a
+  correction to a reason. The intent fingerprint leaves Notes out, so writing one costs no approval.
+- Its contract change, written before Gate 1: `clear/bin/clear approve` refuses Gate 1 for a delta whose Contract
+  paragraph names, in backticks, a file that isn't there yet.
+
+A Tier 2 or 3 change that changes no clause's behaviour has no delta when it is one of two kinds, named in each of its
+commits with a `Kind:` line and a `Ticket:` line (CLEAR 0.8, PROC-25):
+- `Kind: looks`: how something appears, where no clause describes it, such as a colour, a spacing or a font. The
+  owner looks at the build before it merges.
+- `Kind: upkeep`: version numbers, build settings, manifests, dependency updates inside the policy.
+
+`clear/deltas` refuses such a commit when it changes a spec, a contract or a test, or a file tagged with a Tier 0 or 1
+clause, or names another kind. Every report it makes stale runs again and passes. Where it changes a file tagged with
+a clause, the backward check, `findings/<ticket>.md`, confirms that no clause's behaviour moved; `clear/approvals`
+reports one that has none. A look that is changed back, argued over or broken later has shown that it matters: its
+next change writes the clause, in a delta.
 
 A clause about how something looks or feels, such as a layout, a colour or the wording of a message, is settled on a
 trial build before Gate 1, as its intent is found by looking (CLEAR 0.5, PROC-17). The drafter writes the clause as a
