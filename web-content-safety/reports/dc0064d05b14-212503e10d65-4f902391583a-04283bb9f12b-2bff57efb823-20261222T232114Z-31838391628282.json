@@ -1,0 +1,100 @@
+{
+  "spec": "web-content-safety",
+  "tier": 2,
+  "clear": "0.8",
+  "command": "0.8.0",
+  "run": "20261222T232114Z-31838391628282",
+  "written_at": "2026-12-22T23:21:14Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "b89b048df83c136e94c3d89e430284b72f23d7a9",
+  "fingerprints": {
+    "spec": "dc0064d05b14",
+    "contract": "212503e10d65",
+    "evidence": "4f902391583a",
+    "units": "04283bb9f12b",
+    "environment": "2bff57efb823"
+  },
+  "seed": 31838391628282,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 8,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-13, carried from 1.5.1 (12) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": "specs/policies/web-content-safety/observed/1.5.1-12.md"
+      }
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-17, carried from 1.5.3 (14) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": "specs/policies/web-content-safety/observed/1.5.3-14.md"
+      }
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 2,
+      "notes": "checked by hand by Naim Choudhry on 2026-12-13, carried from 1.5.1 (12) (needs app)",
+      "product_check": {
+        "by": "person",
+        "waits": null,
+        "observation": "specs/policies/web-content-safety/observed/1.5.1-12.md"
+      }
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    }
+  ],
+  "findings": [
+    "CV-1.md"
+  ],
+  "verdict": "PASS",
+  "release": "ready"
+}
