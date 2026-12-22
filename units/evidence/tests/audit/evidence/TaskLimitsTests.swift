@@ -4,7 +4,7 @@ import EvidenceContract
 import Evidence
 
 /// Requirement 6.5's limits and readings that the backward check added (CV-12): the depth of nesting, `format` as a number however
-/// JSON writes it, and a name given twice; and 6.3's `"actions": null`. Texts here are written by hand, as `clear/bin/clear todo`
+/// JSON writes it, and a name given twice; and 6.6's `"actions": null`. Texts here are written by hand, as `clear/bin/clear todo`
 /// never writes them.
 @Suite("evidence#6.5 limits")
 struct TaskLimitsTests {
@@ -195,16 +195,16 @@ struct TaskLimitsTests {
         }
     }
 
-    // MARK: 6.3
+    // MARK: 6.6
 
-    // clear-clause: evidence#6.3
-    @Test("evidence#6.3: example: a task holding \"actions\": null can't be read, with a reason")
+    // clear-clause: evidence#6.6
+    @Test("evidence#6.6: example: a task holding \"actions\": null can't be read, with a reason")
     func exampleActionsNull() async throws {
         let withNull = #"{"id": "x", "for": "person", "kind": "gate1", "what": "w", "why": "v", "actions": null}"#
         for (label, tasks) in [("alone", "[\(withNull)]"), ("after a good task", "[\(Self.task.replacingOccurrences(of: "\"x\"", with: "\"first\"")), \(withNull)]"),
                                ("before a good task", "[\(withNull), \(Self.task.replacingOccurrences(of: "\"x\"", with: "\"last\""))]")] {
             let result = await read(Self.text(tasks: tasks))
-            #expect(reason(result)?.isEmpty == false, "clause 6.3: expected .unreadable with a reason for \"actions\": null, \(label), got \(result)")
+            #expect(reason(result)?.isEmpty == false, "clause 6.6: expected .unreadable with a reason for \"actions\": null, \(label), got \(result)")
         }
     }
 }

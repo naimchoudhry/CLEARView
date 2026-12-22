@@ -1,6 +1,6 @@
 import HelpContract
 
-/// The listings the evidence of help#5.3 asks the page for.
+/// The listings the evidence of help#5.4 asks the page for.
 enum ClearCommandListings {
     static let notAllowed = ClearCommandListing.notAllowed(project: "P")
     static let noProject = ClearCommandListing.noProject

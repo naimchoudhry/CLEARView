@@ -7,7 +7,7 @@ import EvidenceContract
 import MarkdownViewContract
 
 // CV-16: the product-check label of an Evidence clause (15.19), the auditor's observation (15.20), the steps of a hand check's
-// sheet and its sign text (16.19), and the eye of a hand check's row (16.21). The text of a file is `ObservationSample.text`.
+// sheet and its sign text (16.26), and the eye of a hand check's row (16.21). The text of a file is `ObservationSample.text`.
 
 private let obs = ObservationSample.path
 
@@ -325,38 +325,38 @@ func eyeShowsObservation() async {
       .disabled("NOT RUN: needs app: open a demo CLEAR project, allowed to run its clear/bin/clear, whose Tasks list holds a hand check of spec a, clause 1.1, whose path names the listed file specs/a/observed/1.5-11.md, and another hand check with no path; choose Tasks in the sidebar: the first hand check's row shows an eye button after Passed… and Failed…, and hovering it shows \"Show the auditor's observation of a#1.1\"; the other hand check shows no eye; click the eye: the current tab shows the observation file with the find bar holding \"1.1 pass\"; right-click the first hand check: its menu holds \"Show Observation\" after its actions, and choosing it does the same; VoiceOver reads the eye as \"Observation\"; a hand check whose path names a file the folder doesn't list shows no eye; the eye is a plain button, as Run… is: it has no filled background (the green and red buttons of Passed… and Failed… do, and Run… on another task does not), only the eye symbol, coloured as the other plain buttons are"))
 func eyeInApp() {}
 
-// MARK: 16.19, steps and sign text
+// MARK: 16.26, steps and sign text
 
-// clear-clause: viewer-window#16.19
-@Test("viewer-window#16.19: example: taskSteps of a hand check of a#1.1 whose path names the observation gives .observation of its lines; with no path gives .tests of the steps of the disabled tests in the index's order; with neither gives .none")
+// clear-clause: viewer-window#16.26
+@Test("viewer-window#16.26: example: taskSteps of a hand check of a#1.1 whose path names the observation gives .observation of its lines; with no path gives .tests of the steps of the disabled tests in the index's order; with neither gives .none")
 func taskStepsExamples() async {
     let h = await ObservationSample.project()
     let observation = await h.model.taskSteps(handCheck(path: obs))
-    #expect(observation == .observation("Steps: Opened the demo.\nSeen: Its page."), "clause 16.19: with the observation's path: expected .observation of the clause's lines, got \(describe(observation))")
+    #expect(observation == .observation("Steps: Opened the demo.\nSeen: Its page."), "clause 16.26: with the observation's path: expected .observation of the clause's lines, got \(describe(observation))")
     let tests = await h.model.taskSteps(handCheck(path: nil))
-    #expect(tests == .tests(["Open the demo.", "Close it."]), "clause 16.19: with no path: expected .tests([Open the demo., Close it.]), got \(describe(tests))")
+    #expect(tests == .tests(["Open the demo.", "Close it."]), "clause 16.26: with no path: expected .tests([Open the demo., Close it.]), got \(describe(tests))")
     let neither = await ObservationSample.project(evidence: ObservationSample.reader(index: ObservationSample.index(tests: [ObservationSample.t2])))
     let none = await neither.model.taskSteps(handCheck(path: nil))
-    #expect(none == .none, "clause 16.19: with no observation and no test with steps: expected .none, got \(describe(none))")
+    #expect(none == .none, "clause 16.26: with no observation and no test with steps: expected .none, got \(describe(none))")
 }
 
-// clear-clause: viewer-window#16.19
-@Test("viewer-window#16.19: the observation wins over the tests; a path the tree doesn't list, or a file with no observation of the clause, falls back to the tests, then to none")
+// clear-clause: viewer-window#16.26
+@Test("viewer-window#16.26: the observation wins over the tests; a path the tree doesn't list, or a file with no observation of the clause, falls back to the tests, then to none")
 func taskStepsFallbacks() async {
     let h = await ObservationSample.project()
     let expectedTests = ViewerTaskSteps.tests(["Open the demo.", "Close it."])
     let unlisted = await h.model.taskSteps(handCheck(path: "specs/a/observed/gone.md"))
-    #expect(unlisted == expectedTests, "clause 16.19: a path the tree doesn't list: expected the tests' steps, got \(describe(unlisted))")
+    #expect(unlisted == expectedTests, "clause 16.26: a path the tree doesn't list: expected the tests' steps, got \(describe(unlisted))")
     let other = ObservationSample.handCheck(path: obs, spec: "a", clause: "1.3")
     let otherSteps = await h.model.taskSteps(other)
-    #expect(otherSteps == .none, "clause 16.19: a file with no observation of the clause 1.3, and no tests of it: expected .none, got \(describe(otherSteps))")
+    #expect(otherSteps == .none, "clause 16.26: a file with no observation of the clause 1.3, and no tests of it: expected .none, got \(describe(otherSteps))")
     let plain = await ObservationSample.project(text: "no headings here\n")
     let noHeading = await plain.model.taskSteps(handCheck(path: obs))
-    #expect(noHeading == expectedTests, "clause 16.19: a file with no observation of 1.1: expected the tests' steps, got \(describe(noHeading))")
+    #expect(noHeading == expectedTests, "clause 16.26: a file with no observation of 1.1: expected the tests' steps, got \(describe(noHeading))")
 }
 
-// clear-clause: viewer-window#16.19
-@Test("viewer-window#16.19: the steps of each disabled test are given in the index's order, whatever the tests' files, names or lines, and tests that are not disabled or have no steps give none")
+// clear-clause: viewer-window#16.26
+@Test("viewer-window#16.26: the steps of each disabled test are given in the index's order, whatever the tests' files, names or lines, and tests that are not disabled or have no steps give none")
 func taskStepsProperty() async {
     var rng = SplitMix64.fromEnvironment(offset: 16190)
     let stepPool = ["Open the demo.", "Close it.", "Click Refresh; see a list.", "é and 🙂", "line one", "a: b"]
@@ -374,12 +374,12 @@ func taskStepsProperty() async {
         let h = await ObservationSample.project(evidence: ObservationSample.reader(index: ObservationSample.index(tests: tests)))
         let actual = await h.model.taskSteps(handCheck(path: nil))
         let want: ViewerTaskSteps = expected.isEmpty ? .none : .tests(expected)
-        #expect(actual == want, "clause 16.19: round \(round): expected \(describe(want)), got \(describe(actual)) \(seedNote(rng))")
+        #expect(actual == want, "clause 16.26: round \(round): expected \(describe(want)), got \(describe(actual)) \(seedNote(rng))")
     }
 }
 
-// clear-clause: viewer-window#16.19
-@Test("viewer-window#16.19: example: taskConfirmation of the sign action of PROC-20, whose why says it changed, gives the new text, the why as its detail and the button Sign; of an approve action it gives no detail")
+// clear-clause: viewer-window#16.26
+@Test("viewer-window#16.26: example: taskConfirmation of the sign action of PROC-20, whose why says it changed, gives the new text, the why as its detail and the button Sign; of an approve action it gives no detail")
 func signConfirmationExample() {
     let sign = EvidenceTaskAction(kind: .sign, arguments: ["sign", "clear/deltas/PROC-20-x.md"], note: nil)
     let why = "Changed since Sam signed it on 2026-12-10"
@@ -388,14 +388,14 @@ func signConfirmationExample() {
     let expected = ViewerTaskConfirmation(title: "Sign PROC-20",
                                           text: "CLEARView will run this in P. It records your approval of the delta, and of the files it names, as they are now, with your name, as git's user.name gives it.",
                                           command: "clear/bin/clear sign clear/deltas/PROC-20-x.md", confirmTitle: "Sign", note: nil, detail: why)
-    #expect(actual == expected, "clause 16.19: expected \(describe(expected)), got \(describe(actual))")
+    #expect(actual == expected, "clause 16.26: expected \(describe(expected)), got \(describe(actual))")
     let gate = TaskSample.gateTask
     let approve = ViewerWindowUnit.taskConfirmation(TaskSample.approve, of: gate, inFolder: "P")
-    #expect(approve.detail == nil, "clause 16.19: an approve action: expected no detail, got \(describe(approve.detail as Any))")
+    #expect(approve.detail == nil, "clause 16.26: an approve action: expected no detail, got \(describe(approve.detail as Any))")
 }
 
-// clear-clause: viewer-window#16.19
-@Test("viewer-window#16.19: Must not: any kind but sign gives a detail, whatever the task's why holds")
+// clear-clause: viewer-window#16.26
+@Test("viewer-window#16.26: Must not: any kind but sign gives a detail, whatever the task's why holds")
 func detailOnlyForSign() {
     let kinds: [(EvidenceTaskActionKind, [String])] = [(.approve, ["approve", "x"]), (.pass, ["handcheck", "a#1.1", "--note"]), (.fail, ["handcheck", "a#1.1", "--note"]),
                                                      (.run, ["report"]), (.other("lint"), []), (.other("sign"), ["sign"]), (.other(""), [])]
@@ -403,12 +403,12 @@ func detailOnlyForSign() {
         let action = EvidenceTaskAction(kind: kind, arguments: arguments, note: nil)
         let task = TaskSample.task("t", .person, .gate1, what: "w", why: "Changed since Sam signed it", actions: [action])
         let actual = ViewerWindowUnit.taskConfirmation(action, of: task, inFolder: "P")
-        #expect(actual.detail == nil, "clause 16.19: the action \(kind): expected no detail, got \(describe(actual.detail as Any))")
+        #expect(actual.detail == nil, "clause 16.26: the action \(kind): expected no detail, got \(describe(actual.detail as Any))")
     }
 }
 
-// clear-clause: viewer-window#16.19
+// clear-clause: viewer-window#16.26
 // clear-needs: app
-@Test("viewer-window#16.19: example: in the running app, the sheets of Approve, Failed, Sign and Passed show what the clause says: the detail of a sign, and the steps of a hand check",
-      .disabled("NOT RUN: needs app: open a demo CLEAR project, allowed to run its clear/bin/clear, whose Tasks list holds a Gate 1 task, a hand check of spec a, clause 1.1, whose path names the listed file specs/a/observed/1.5-11.md (holding \"## 1.1 pass\" then a line \"Seen: Its page.\"), a second hand check with no path whose clause has a NOT RUN test that gives steps, and a process delta changed since it was signed; click Approve… on the Gate 1 task: the sheet shows its title, text and command with Cancel and a green Approve, and Cancel closes it with the task as it was; click Failed… on a hand check: the note is empty, and Record Failure, in red, is disabled until something is typed; click Sign… on the process delta: under the text the sheet shows \"Changed since\", its signer and the day, in grey; click Passed… on the first hand check: under \"Steps\" the sheet shows \"The auditor's observation:\" and the lines \"Seen: Its page.\", and the note holds \"Checked by hand in the running app\"; on the second, under \"Steps\", the steps of its NOT RUN test, one paragraph each; while the steps are read the sheet says \"Reading the steps…\"; for a hand check whose observation file holds an observation of 40 or more lines, click Passed…: under \"Steps\" the box is no taller than about 220 points (a little more than a third of a laptop screen), the lines scroll inside it when they are taller (scroll with the trackpad: the first and last lines come into view), the sheet's command, note field and the Cancel and Record Pass buttons all stay in view below it, and none is pushed off the sheet; a short observation, or the NOT RUN steps, shows a box only as tall as its text; drag across some of the steps with the mouse to select words and press ⌘C: the selection shows highlighted, and pasting it in another app (a text editor, the note field) gives those words; the text can't be changed by typing"))
+@Test("viewer-window#16.26: example: in the running app, the sheets of Approve, Failed, Sign and Passed show what the clause says: the detail of a sign, and the steps of a hand check",
+      .disabled("NOT RUN: needs app: open a demo CLEAR project, allowed to run its clear/bin/clear, whose Tasks list holds a Gate 1 task, a hand check of spec a, clause 1.1, whose path names the listed file specs/a/observed/1.5-11.md (holding \"## 1.1 pass\" then a line \"Seen: Its page.\"), a second hand check with no path whose clause has a NOT RUN test that gives steps, and a process delta changed since it was signed; click Approve… on the Gate 1 task: the sheet shows its title, text and command with Cancel and a green Approve, and Cancel closes it with the task as it was; click Failed… on a hand check: the note is empty, and Record Failure, in red, is disabled until something is typed; click Sign… on the process delta: under the text the sheet shows \"Changed since\", its signer and the day, in grey; click Passed… on the first hand check: under \"Steps\" the sheet shows \"The auditor's observation:\" and the lines \"Seen: Its page.\", and the note holds what the list gives, which is empty from CLEAR 0.8's command on, so that Record Pass is disabled until something is typed; the text of each hand check's sheet ends \"It also records, in UTC, when this sheet appeared and when you confirm it.\"; click Renew… on a renewal: the sheet shows with Renew in green; on the second, under \"Steps\", the steps of its NOT RUN test, one paragraph each; while the steps are read the sheet says \"Reading the steps…\"; for a hand check whose observation file holds an observation of 40 or more lines, click Passed…: under \"Steps\" the box is no taller than about 220 points (a little more than a third of a laptop screen), the lines scroll inside it when they are taller (scroll with the trackpad: the first and last lines come into view), the sheet's command, note field and the Cancel and Record Pass buttons all stay in view below it, and none is pushed off the sheet; a short observation, or the NOT RUN steps, shows a box only as tall as its text; drag across some of the steps with the mouse to select words and press ⌘C: the selection shows highlighted, and pasting it in another app (a text editor, the note field) gives those words; the text can't be changed by typing"))
 func sheetInApp() {}

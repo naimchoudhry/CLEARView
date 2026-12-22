@@ -1,6 +1,6 @@
 import Foundation
 
-/// What help#5.3 says the CLEAR Command page keeps and names when the listing gives `subcommands`, worked out from
+/// What help#5.4 says the CLEAR Command page keeps and names when the listing gives `subcommands`, worked out from
 /// the clause alone.
 struct ClearCommandExpectation {
     /// The commands the page keeps, in the page's order.

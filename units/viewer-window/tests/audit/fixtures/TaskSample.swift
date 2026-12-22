@@ -30,13 +30,17 @@ nonisolated enum TaskSample {
     /// A hand check for the person: a spec and a clause.
     static let p2 = task("p2", .person, .handCheck, spec: "b", clause: "2.1", command: "clear/bin/clear handcheck b 2.1")
 
-    // The actions and tasks of 16.19 and 16.13's Examples.
+    // The actions and tasks of 16.26 and 16.27's Examples.
     static let approveArguments = ["approve", "CV-1", "--spec", "a", "--as", "spec", "--gate", "1"]
     static let approve = EvidenceTaskAction(kind: .approve, arguments: approveArguments, note: nil)
     static let passArguments = ["handcheck", "a#1.1", "--result", "pass", "--note"]
     static let pass = EvidenceTaskAction(kind: .pass, arguments: passArguments, note: "Checked by hand in the running app")
     static let failArguments = ["handcheck", "a#1.1", "--result", "fail", "--note"]
     static let fail = EvidenceTaskAction(kind: .fail, arguments: failArguments, note: "")
+    static let renewArguments = ["renew", "a", "--finding", "specs/a/findings/CV-1.md"]
+    static let renew = EvidenceTaskAction(kind: .renew, arguments: renewArguments, note: nil)
+    /// The pass action with times (evidence#6.6).
+    static let timedPass = EvidenceTaskAction(kind: .pass, arguments: passArguments, note: "Checked by hand in the running app", times: true)
     static let sign = EvidenceTaskAction(kind: .sign, arguments: ["sign", "PROC-9"], note: nil)
     static let run = EvidenceTaskAction(kind: .run, arguments: ["report", "--spec", "a"], note: nil)
 

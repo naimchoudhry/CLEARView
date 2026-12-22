@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads the CLEAR Command page's Markdown (help#5.3) as lines, outside fenced code blocks, for the evidence.
+/// Reads the CLEAR Command page's Markdown (help#5.4) as lines, outside fenced code blocks, for the evidence.
 /// It knows only what the clause fixes: ATX headings, fenced code blocks, block quote lines, table rows, links.
 struct ClearCommandPage {
     struct Heading: Equatable {
@@ -112,13 +112,13 @@ struct ClearCommandPage {
     }
 }
 
-/// The page's groups and their commands, in the order help#5.3 fixes.
+/// The page's groups and their commands, in the order help#5.4 fixes.
 enum ClearCommandCatalog {
     static let groups: [(title: String, commands: [String])] = [
         ("Where things stand", ["status", "todo", "ledger", "radius", "fingerprint", "capabilities"]),
         ("Checking a change", ["check-pr", "ids", "tags", "examples", "selftest"]),
         ("Evidence and reports", ["evidence", "report", "matrix", "worktree auditor", "qualify"]),
-        ("Your records", ["approve", "handcheck", "sign"]),
+        ("Your records", ["approve", "handcheck", "renew", "sign"]),
     ]
 
     static var all: [String] { groups.flatMap(\.commands) }

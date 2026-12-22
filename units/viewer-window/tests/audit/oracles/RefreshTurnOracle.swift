@@ -1,10 +1,10 @@
 import Foundation
 
-/// A slow, obviously correct reading of 16.9, 16.23 and 16.24, written from the clauses alone: what one window's clear
+/// A slow, obviously correct reading of 16.9, 16.23 and 16.27, written from the clauses alone: what one window's clear
 /// runner runs, in order, for the refreshes and actions asked for while the first of them is still running.
 ///
 /// A refresh is a turn of its own, which a refresh asked for while it runs or waits joins (16.9). An action is a turn
-/// that holds the action's run and, unless another action waits as the run ends, the refresh after it (16.24), which
+/// that holds the action's run and, unless another action waits as the run ends, the refresh after it (16.27), which
 /// joins no refresh and which none joins (16.23); a refresh put off runs in the last action's turn. A refresh asked for
 /// is not an action. Turns run one at a time, in the order they were asked for.
 nonisolated enum RefreshTurnOracle {
@@ -29,7 +29,7 @@ nonisolated enum RefreshTurnOracle {
 
     /// Whether `ops`, asked in this order, leave open what 16.9 and 16.23 say: a refresh asked for while an earlier refresh
     /// still runs or waits, with an action asked for after that earlier one. 16.9 says it joins the earlier one, and
-    /// "in the order they were asked for" (16.24) doesn't say whether it may run only after the action; the property
+    /// "in the order they were asked for" (16.27) doesn't say whether it may run only after the action; the property
     /// test leaves such sequences out rather than enshrine a reading.
     static func isUnambiguous(_ ops: [Op]) -> Bool {
         var turns: [Turn] = []

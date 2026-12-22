@@ -1,7 +1,7 @@
 import Foundation
 import EvidenceContract
 
-/// Evidence#6.5 and #6.3 read from the clause alone, with a strict JSON reader of its own (so that it doesn't share the
+/// Evidence#6.5 and #6.6 read from the clause alone, with a strict JSON reader of its own (so that it doesn't share the
 /// leniencies of a library's: a trailing comma isn't JSON).
 nonisolated enum TaskListOracle {
     enum Outcome: Equatable {
@@ -25,7 +25,7 @@ nonisolated enum TaskListOracle {
                   case .string(let kind)? = t["kind"], case .string(let what)? = t["what"], case .string(let why)? = t["why"],
                   who == "person" || who == "agent", seen.insert(id).inserted else { return .unreadable }
             func optional(_ key: String) -> String? { if case .string(let s)? = t[key] { s } else { nil } }
-            // Evidence#6.3: no `actions` key means none; anything but an array of well-formed actions can't be read.
+            // Evidence#6.6: no `actions` key means none; anything but an array of well-formed actions can't be read.
             var actions: [EvidenceTaskAction] = []
             if let given = t["actions"] {
                 guard case .array(let list) = given else { return .unreadable }
@@ -38,7 +38,10 @@ nonisolated enum TaskListOracle {
                     }
                     var note: String? = nil
                     if case .string(let s)? = a["note"] { note = s }
-                    actions.append(EvidenceTaskAction(kind: ActionModel.kind(word), arguments: arguments, note: note))
+                    // Only `"times": true` is true; anything else, or no key, is false.
+                    var times = false
+                    if case .bool(true)? = a["times"] { times = true }
+                    actions.append(EvidenceTaskAction(kind: ActionModel.kind(word), arguments: arguments, note: note, times: times))
                 }
             }
             tasks.append(EvidenceTask(id: id, waitsOn: who == "agent" ? .agent : .person, kind: TaskModel.kind(kind), what: what, subject: optional("subject"), why: why,

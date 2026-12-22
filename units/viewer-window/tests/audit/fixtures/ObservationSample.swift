@@ -5,7 +5,7 @@ import ViewerWindowContract
 import ProjectFilesContract
 import EvidenceContract
 
-/// The auditor's observations and the hand check they belong to, as the Examples of viewer-window#15.19, #15.20, #16.19 and
+/// The auditor's observations and the hand check they belong to, as the Examples of viewer-window#15.19, #15.20, #16.26 and
 /// #16.21 give them: the file `specs/a/observed/1.5-11.md`, the clause a#1.1 with disabled tests that have steps, and a hand
 /// check of a#1.1 whose path names that file.
 nonisolated enum ObservationSample {
@@ -15,7 +15,7 @@ nonisolated enum ObservationSample {
     /// The project's listed files: the Tasks sample's, and the observation file.
     static let files = TaskSample.files + [path]
 
-    /// a#1.1's tests: t1 disabled with steps, t2 not disabled, t3 disabled with steps (viewer-window#16.19's Example).
+    /// a#1.1's tests: t1 disabled with steps, t2 not disabled, t3 disabled with steps (viewer-window#16.26's Example).
     static let t1 = EvidenceTest(name: "a#1.1: one by hand", file: EvidenceSample.testFile, line: 12, function: "aOneByHand", needs: ["app"],
                                  isDisabled: true, comment: nil, steps: "Open the demo.")
     static let t2 = EvidenceTest(name: "a#1.1: two", file: EvidenceSample.testFile, line: 30, function: "aTwo", needs: [],

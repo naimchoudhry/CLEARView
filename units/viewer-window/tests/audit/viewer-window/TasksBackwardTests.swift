@@ -6,8 +6,8 @@ import ProjectFilesContract
 import EvidenceContract
 
 // Requirement 16, what CV-12's backward check added: a refresh that joins another (16.9), the project no longer allowed with runs
-// queued (16.10), the confirmation of an action of another kind (16.19), and the notes, refreshes, Stop, "Running…" and window
-// changes of 16.24. The runner is `FakeClear`: it runs no program.
+// queued (16.10), the confirmation of an action of another kind (16.26), and the notes, refreshes, Stop, "Running…" and window
+// changes of 16.27. The runner is `FakeClear`: it runs no program.
 
 private let todo = ["todo"]
 private let gate = TaskSample.gateTask
@@ -20,7 +20,7 @@ private let fail = TaskSample.fail
 @MainActor
 private func running(_ clear: FakeClear, evidence: FakeEvidence? = nil) async -> FullHarness {
     let h = await FullHarness.tasksProject(evidence: evidence ?? TaskSample.reader(TaskSample.actionList), clear: clear)
-    await h.chooseTasks(clause: "16.24")
+    await h.chooseTasks(clause: "16.27")
     return h
 }
 
@@ -121,20 +121,20 @@ func notAllowedStopsQueue() async {
     #expect(!h.model.isRefreshingTasks, "clause 16.10: expected no refresh under way, got isRefreshingTasks true")
 }
 
-// MARK: 16.19
+// MARK: 16.26
 
-// clear-clause: viewer-window#16.19
-@Test("viewer-window#16.19: example: taskConfirmation of the action lint with no arguments, in the folder P, gives the command clear/bin/clear, the text CLEARView will run this in P., the button Run and no note")
+// clear-clause: viewer-window#16.26
+@Test("viewer-window#16.26: example: taskConfirmation of the action lint with no arguments, in the folder P, gives the command clear/bin/clear, the text CLEARView will run this in P., the button Run and no note")
 func confirmationOtherKindExample() {
     let lint = EvidenceTaskAction(kind: .other("lint"), arguments: [], note: nil)
     let task = TaskSample.task("l", .person, .gate1, what: "Lint it", actions: [lint])
     let actual = ViewerWindowUnit.taskConfirmation(lint, of: task, inFolder: "P")
     let expected = ViewerTaskConfirmation(title: "Lint it", text: "CLEARView will run this in P.", command: "clear/bin/clear", confirmTitle: "Run", note: nil)
-    #expect(actual == expected, "clause 16.19: expected \(describe(expected)), got \(describe(actual))")
+    #expect(actual == expected, "clause 16.26: expected \(describe(expected)), got \(describe(actual))")
 }
 
-// clear-clause: viewer-window#16.19
-@Test("viewer-window#16.19: property: the confirmation of an action of another kind has the task's what, the quoted command, the plain text with the folder's name, the button Run and no note")
+// clear-clause: viewer-window#16.26
+@Test("viewer-window#16.26: property: the confirmation of an action of another kind has the task's what, the quoted command, the plain text with the folder's name, the button Run and no note")
 func confirmationOtherKindProperty() {
     var rng = SplitMix64.fromEnvironment(offset: 16121)
     let words = ["lint", "Approve", "approve ", "", "x y", "run2", "PASS", "é", "sign-off"]
@@ -148,14 +148,14 @@ func confirmationOtherKindProperty() {
         let task = TaskSample.task("o\(round)", .person, .gate1, what: what, actions: [action])
         let actual = ViewerWindowUnit.taskConfirmation(action, of: task, inFolder: folderName)
         let expected = ViewerTaskConfirmation(title: what, text: "CLEARView will run this in \(folderName).", command: TaskActionOracle.commandLine(arguments), confirmTitle: "Run", note: nil)
-        #expect(actual == expected, "clause 16.19: round \(round): \(action): expected \(describe(expected)), got \(describe(actual)) \(seedNote(rng))")
+        #expect(actual == expected, "clause 16.26: round \(round): \(action): expected \(describe(expected)), got \(describe(actual)) \(seedNote(rng))")
     }
 }
 
-// MARK: 16.24
+// MARK: 16.27
 
-// clear-clause: viewer-window#16.24
-@Test("viewer-window#16.24: example: for an action with a note, a note that 16.19's button wouldn't take (nil, empty, spaces only, other white space only, or a line break) runs nothing; a one-line note with text runs")
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: example: for an action with a note, a note that 16.26's button wouldn't take (nil, empty, spaces only, other white space only, or a line break) runs nothing; a one-line note with text runs")
 func performNoteRule() async {
     let notTaken: [(String, String?)] = [("nil", nil), ("empty", ""), ("spaces only", "   "), ("a tab", "\t"), ("spaces and a tab", " \t "), ("an em space", "\u{2003}"),
                                          ("a line break only", "\n"), ("text and a line break between", "a\nb"), ("text then a line break", "ok\n"), ("a line break then text", "\nok"),
@@ -164,28 +164,28 @@ func performNoteRule() async {
         let clear = FakeClear(allowing: ["/tmp/P"])
         let h = await running(clear)
         let reads = h.evidence.taskReadings
-        _ = await finishes(h.model.perform(pass, of: check, note: note), clause: "16.24", "perform with \(label)")
+        _ = await finishes(h.model.perform(pass, of: check, note: note), clause: "16.27", "perform with \(label)")
         await quiet(50)
-        #expect(clear.arguments.isEmpty, "clause 16.24: expected a note that is \(label) to run nothing, not todo either, got \(clear.arguments)")
-        #expect(h.evidence.taskReadings == reads && h.model.runningTask == nil && h.model.waitingTasks.isEmpty, "clause 16.24: expected a note that is \(label) to refresh and queue nothing")
+        #expect(clear.arguments.isEmpty, "clause 16.27: expected a note that is \(label) to run nothing, not todo either, got \(clear.arguments)")
+        #expect(h.evidence.taskReadings == reads && h.model.runningTask == nil && h.model.waitingTasks.isEmpty, "clause 16.27: expected a note that is \(label) to refresh and queue nothing")
     }
     let taken = ["x", " x ", "Looks right", "a b", "é", "  two  spaces ", "a\tb"]
     for note in taken {
         let clear = FakeClear(allowing: ["/tmp/P"])
         let h = await running(clear)
-        _ = await finishes(h.model.perform(pass, of: check, note: note), clause: "16.24", "perform with the note \(note.debugDescription)")
-        #expect(clear.arguments.first == TaskSample.passArguments + [note], "clause 16.24: expected the note \(note.debugDescription) to run whole after the arguments, got \(clear.arguments)")
+        _ = await finishes(h.model.perform(pass, of: check, note: note), clause: "16.27", "perform with the note \(note.debugDescription)")
+        #expect(clear.arguments.first == TaskSample.passArguments + [note], "clause 16.27: expected the note \(note.debugDescription) to run whole after the arguments, got \(clear.arguments)")
     }
     // An action without a note runs with nil, and a note given for it isn't added.
     let clear = FakeClear(allowing: ["/tmp/P"])
     let h = await running(clear)
-    _ = await finishes(h.model.perform(approve, of: gate, note: nil), clause: "16.24", "perform of an action without a note")
-    _ = await finishes(h.model.perform(approve, of: gate, note: "ignored"), clause: "16.24", "perform of an action without a note, given one")
-    #expect(clear.arguments.filter { $0 != todo } == [TaskSample.approveArguments, TaskSample.approveArguments], "clause 16.24: expected an action without a note to run its arguments only, with nil or a note given, got \(clear.arguments)")
+    _ = await finishes(h.model.perform(approve, of: gate, note: nil), clause: "16.27", "perform of an action without a note")
+    _ = await finishes(h.model.perform(approve, of: gate, note: "ignored"), clause: "16.27", "perform of an action without a note, given one")
+    #expect(clear.arguments.filter { $0 != todo } == [TaskSample.approveArguments, TaskSample.approveArguments], "clause 16.27: expected an action without a note to run its arguments only, with nil or a note given, got \(clear.arguments)")
 }
 
-// clear-clause: viewer-window#16.24
-@Test("viewer-window#16.24: a run that couldn't start is followed by no refresh: the runner ran only the action, not todo, and the list wasn't read again")
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: a run that couldn't start is followed by no refresh: the runner ran only the action, not todo, and the list wasn't read again")
 func noRefreshAfterCouldNotStart() async {
     let errors: [(String, EvidenceError)] = [("no clear/bin/clear", .noClearCommand), ("a file that couldn't be started", .couldNotRun("Exec format error")), ("a folder not allowed", .notAllowed)]
     for (label, error) in errors {
@@ -193,17 +193,17 @@ func noRefreshAfterCouldNotStart() async {
         clear.setError(error, forFirstArgument: "approve")
         let h = await running(clear)
         let reads = h.evidence.taskReadings
-        #expect(await finishes(h.model.perform(approve, of: gate, note: nil), clause: "16.24", "perform with \(label)"), "clause 16.24: perform never finished for \(label)")
+        #expect(await finishes(h.model.perform(approve, of: gate, note: nil), clause: "16.27", "perform with \(label)"), "clause 16.27: perform never finished for \(label)")
         await quiet()
-        #expect(clear.arguments == [TaskSample.approveArguments], "clause 16.24: \(label): expected the runner to run only the action, not todo, got \(clear.arguments)")
-        #expect(h.evidence.taskReadings == reads, "clause 16.24: \(label): expected no reading of the list after a run that couldn't start, got \(h.evidence.taskReadings - reads) more")
-        #expect(h.model.alert?.title == "Couldn't carry out the task", "clause 16.24: \(label): expected the alert titled \"Couldn't carry out the task\", got \(describe(h.model.alert as Any))")
-        #expect(h.model.runningTask == nil && h.model.waitingTasks.isEmpty, "clause 16.24: \(label): expected nothing running or waiting afterwards")
+        #expect(clear.arguments == [TaskSample.approveArguments], "clause 16.27: \(label): expected the runner to run only the action, not todo, got \(clear.arguments)")
+        #expect(h.evidence.taskReadings == reads, "clause 16.27: \(label): expected no reading of the list after a run that couldn't start, got \(h.evidence.taskReadings - reads) more")
+        #expect(h.model.alert?.title == "Couldn't carry out the task", "clause 16.27: \(label): expected the alert titled \"Couldn't carry out the task\", got \(describe(h.model.alert as Any))")
+        #expect(h.model.runningTask == nil && h.model.waitingTasks.isEmpty, "clause 16.27: \(label): expected nothing running or waiting afterwards")
     }
 }
 
-// clear-clause: viewer-window#16.24
-@Test("viewer-window#16.24: after Stop, todo runs, and Stop doesn't stop it; the task still shows Running… until the list has been read; no alert")
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: after Stop, todo runs, and Stop doesn't stop it; the task still shows Running… until the list has been read; no alert")
 func refreshAfterStop() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
     clear.hold("approve")
@@ -211,29 +211,29 @@ func refreshAfterStop() async {
     let evidence = TaskSample.reader(TaskSample.actionList)
     let h = await running(clear, evidence: evidence)
     let task = h.model.perform(approve, of: gate, note: nil)
-    _ = await waitUntil(clause: "16.24", "the action's run began") { clear.runCount >= 1 }
+    _ = await waitUntil(clause: "16.27", "the action's run began") { clear.runCount >= 1 }
     h.model.stopRunningTask()
-    _ = await waitUntil(clause: "16.24", "todo ran after Stop; runs \(clear.arguments)") { clear.runCount >= 2 }
+    _ = await waitUntil(clause: "16.27", "todo ran after Stop; runs \(clear.arguments)") { clear.runCount >= 2 }
     await quiet()
-    #expect(clear.arguments == [TaskSample.approveArguments, todo], "clause 16.24: expected todo to run after Stop, got \(clear.arguments)")
-    #expect(clear.stoppedRuns == [0], "clause 16.24: expected only the action's run stopped, not todo's; the runs that stopped: \(clear.stoppedRuns)")
-    #expect(clear.activeCount == 1, "clause 16.24: expected todo still to run after Stop, runs under way: \(clear.activeCount)")
-    #expect(h.model.runningTask == gate.id, "clause 16.24: expected the task to show Running… while todo runs after Stop, got \(describe(h.model.runningTask as Any))")
+    #expect(clear.arguments == [TaskSample.approveArguments, todo], "clause 16.27: expected todo to run after Stop, got \(clear.arguments)")
+    #expect(clear.stoppedRuns == [0], "clause 16.27: expected only the action's run stopped, not todo's; the runs that stopped: \(clear.stoppedRuns)")
+    #expect(clear.activeCount == 1, "clause 16.27: expected todo still to run after Stop, runs under way: \(clear.activeCount)")
+    #expect(h.model.runningTask == gate.id, "clause 16.27: expected the task to show Running… while todo runs after Stop, got \(describe(h.model.runningTask as Any))")
     // Then the reading, held.
     let reads = evidence.taskReadings
     evidence.holdTasks()
     clear.releaseAll()
-    await h.waitTaskReadings(reads + 1, clause: "16.24")
-    #expect(h.model.runningTask == gate.id, "clause 16.24: expected the task still to show Running… while the list is read after Stop, got \(describe(h.model.runningTask as Any))")
+    await h.waitTaskReadings(reads + 1, clause: "16.27")
+    #expect(h.model.runningTask == gate.id, "clause 16.27: expected the task still to show Running… while the list is read after Stop, got \(describe(h.model.runningTask as Any))")
     evidence.releaseTasks()
-    #expect(await finishes(task, clause: "16.24", "perform once the list was read"), "clause 16.24: perform never finished")
-    #expect(h.model.runningTask == nil, "clause 16.24: expected runningTask nil once the list has been read, got \(describe(h.model.runningTask as Any))")
-    #expect(h.model.alert == nil, "clause 16.24: expected no alert after Stop, got \(describe(h.model.alert as Any))")
-    #expect(clear.stoppedRuns == [0], "clause 16.24: expected todo not to have been stopped, the runs that stopped: \(clear.stoppedRuns)")
+    #expect(await finishes(task, clause: "16.27", "perform once the list was read"), "clause 16.27: perform never finished")
+    #expect(h.model.runningTask == nil, "clause 16.27: expected runningTask nil once the list has been read, got \(describe(h.model.runningTask as Any))")
+    #expect(h.model.alert == nil, "clause 16.27: expected no alert after Stop, got \(describe(h.model.alert as Any))")
+    #expect(clear.stoppedRuns == [0], "clause 16.27: expected todo not to have been stopped, the runs that stopped: \(clear.stoppedRuns)")
 }
 
-// clear-clause: viewer-window#16.24
-@Test("viewer-window#16.24: the task still shows Running… while the refresh after its action runs and while the list is read, and not once the list has been read")
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: the task still shows Running… while the refresh after its action runs and while the list is read, and not once the list has been read")
 func runningUntilListRead() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
     clear.hold("todo")
@@ -241,68 +241,68 @@ func runningUntilListRead() async {
     let h = await running(clear, evidence: evidence)
     let reads = evidence.taskReadings
     let task = h.model.perform(approve, of: gate, note: nil)
-    _ = await waitUntil(clause: "16.24", "the refresh after the action began; runs \(clear.arguments)") { clear.runCount >= 2 }
-    #expect(h.model.runningTask == gate.id, "clause 16.24: expected the task to show Running… while todo runs after its action, got \(describe(h.model.runningTask as Any))")
+    _ = await waitUntil(clause: "16.27", "the refresh after the action began; runs \(clear.arguments)") { clear.runCount >= 2 }
+    #expect(h.model.runningTask == gate.id, "clause 16.27: expected the task to show Running… while todo runs after its action, got \(describe(h.model.runningTask as Any))")
     evidence.holdTasks()
     clear.releaseAll()
-    await h.waitTaskReadings(reads + 1, clause: "16.24")
+    await h.waitTaskReadings(reads + 1, clause: "16.27")
     await quiet()
-    #expect(h.model.runningTask == gate.id, "clause 16.24: expected the task to show Running… while the list is being read, got \(describe(h.model.runningTask as Any))")
+    #expect(h.model.runningTask == gate.id, "clause 16.27: expected the task to show Running… while the list is being read, got \(describe(h.model.runningTask as Any))")
     let done = watch(task)
     await quiet()
-    #expect(!done.value, "clause 16.24: expected perform not to finish before the list has been read")
+    #expect(!done.value, "clause 16.27: expected perform not to finish before the list has been read")
     evidence.releaseTasks()
-    #expect(await finishes(task, clause: "16.24", "perform once the list was read"), "clause 16.24: perform never finished")
-    #expect(h.model.runningTask == nil, "clause 16.24: expected runningTask nil once the list has been read, got \(describe(h.model.runningTask as Any))")
+    #expect(await finishes(task, clause: "16.27", "perform once the list was read"), "clause 16.27: perform never finished")
+    #expect(h.model.runningTask == nil, "clause 16.27: expected runningTask nil once the list has been read, got \(describe(h.model.runningTask as Any))")
 }
 
-// clear-clause: viewer-window#16.24
-@Test("viewer-window#16.24: example: with the first action running and a second waiting in /tmp/P, opening /tmp/Q stops the run, drops what waits, shows no alert and refreshes nothing, not todo either")
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: example: with the first action running and a second waiting in /tmp/P, opening /tmp/Q stops the run, drops what waits, shows no alert and refreshes nothing, not todo either")
 func openingAnotherFolderStopsQueue() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
     clear.hold("approve")
     let h = await running(clear)
     let first = h.model.perform(approve, of: gate, note: nil)
-    _ = await waitUntil(clause: "16.24", "the first run began") { clear.runCount >= 1 }
+    _ = await waitUntil(clause: "16.27", "the first run began") { clear.runCount >= 1 }
     let second = h.model.perform(pass, of: check, note: "ok")
-    _ = await waitUntil(clause: "16.24", "the second task waits; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks == [check.id] }
+    _ = await waitUntil(clause: "16.27", "the second task waits; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks == [check.id] }
     await h.openFolder(url("/tmp/Q"), files: TaskSample.files)
-    _ = await waitUntil(clause: "16.24", "the run was stopped; stopped runs \(clear.stoppedRuns)") { clear.stoppedRuns == [0] }
-    #expect(await finishes(first, clause: "16.24", "the first perform after /tmp/Q was opened"), "clause 16.24: the first perform never finished")
-    #expect(await finishes(second, clause: "16.24", "the second perform after /tmp/Q was opened"), "clause 16.24: the second perform never finished")
+    _ = await waitUntil(clause: "16.27", "the run was stopped; stopped runs \(clear.stoppedRuns)") { clear.stoppedRuns == [0] }
+    #expect(await finishes(first, clause: "16.27", "the first perform after /tmp/Q was opened"), "clause 16.27: the first perform never finished")
+    #expect(await finishes(second, clause: "16.27", "the second perform after /tmp/Q was opened"), "clause 16.27: the second perform never finished")
     await quiet(300)
-    #expect(h.model.runningTask == nil, "clause 16.24: expected runningTask nil, got \(describe(h.model.runningTask as Any))")
-    #expect(h.model.waitingTasks.isEmpty, "clause 16.24: expected waitingTasks empty, got \(h.model.waitingTasks)")
-    #expect(h.model.alert == nil, "clause 16.24: expected no alert, got \(describe(h.model.alert as Any))")
+    #expect(h.model.runningTask == nil, "clause 16.27: expected runningTask nil, got \(describe(h.model.runningTask as Any))")
+    #expect(h.model.waitingTasks.isEmpty, "clause 16.27: expected waitingTasks empty, got \(h.model.waitingTasks)")
+    #expect(h.model.alert == nil, "clause 16.27: expected no alert, got \(describe(h.model.alert as Any))")
     let inP = clear.runs.filter { $0.folder == "/tmp/P" }.map(\.arguments)
-    #expect(inP == [TaskSample.approveArguments], "clause 16.24: expected nothing more to run in /tmp/P, not todo either, got \(inP)")
-    #expect(clear.activeCount == 0, "clause 16.24: expected no run under way, got \(clear.activeCount)")
-    #expect(!h.model.isRefreshingTasks || h.model.runningTask == nil, "clause 16.24: expected no refresh of the old project to show")
+    #expect(inP == [TaskSample.approveArguments], "clause 16.27: expected nothing more to run in /tmp/P, not todo either, got \(inP)")
+    #expect(clear.activeCount == 0, "clause 16.27: expected no run under way, got \(clear.activeCount)")
+    #expect(!h.model.isRefreshingTasks || h.model.runningTask == nil, "clause 16.27: expected no refresh of the old project to show")
 }
 
-// clear-clause: viewer-window#16.24
-@Test("viewer-window#16.24: waitingTasks holds a task once for each of its actions that waits")
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: waitingTasks holds a task once for each of its actions that waits")
 func waitingOncePerAction() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
     clear.hold("handcheck")
     let h = await running(clear)
     let one = h.model.perform(pass, of: check, note: "one")
-    _ = await waitUntil(clause: "16.24", "the first run began") { clear.runCount >= 1 }
-    #expect(h.model.runningTask == check.id && h.model.waitingTasks.isEmpty, "clause 16.24: expected the task running and nothing waiting, got \(describe(h.model.runningTask as Any)), \(h.model.waitingTasks)")
+    _ = await waitUntil(clause: "16.27", "the first run began") { clear.runCount >= 1 }
+    #expect(h.model.runningTask == check.id && h.model.waitingTasks.isEmpty, "clause 16.27: expected the task running and nothing waiting, got \(describe(h.model.runningTask as Any)), \(h.model.waitingTasks)")
     let two = h.model.perform(fail, of: check, note: "two")
-    _ = await waitUntil(clause: "16.24", "one action waits; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks.count >= 1 }
-    #expect(h.model.waitingTasks == [check.id], "clause 16.24: expected the task once for one waiting action, got \(h.model.waitingTasks)")
+    _ = await waitUntil(clause: "16.27", "one action waits; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks.count >= 1 }
+    #expect(h.model.waitingTasks == [check.id], "clause 16.27: expected the task once for one waiting action, got \(h.model.waitingTasks)")
     let three = h.model.perform(pass, of: check, note: "three")
-    _ = await waitUntil(clause: "16.24", "two actions wait; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks.count >= 2 }
+    _ = await waitUntil(clause: "16.27", "two actions wait; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks.count >= 2 }
     await quiet()
-    #expect(h.model.waitingTasks == [check.id, check.id], "clause 16.24: expected the task twice for two waiting actions, got \(h.model.waitingTasks)")
+    #expect(h.model.waitingTasks == [check.id, check.id], "clause 16.27: expected the task twice for two waiting actions, got \(h.model.waitingTasks)")
     // Another task's action waiting too: its id once, in the order asked.
     let four = h.model.perform(TaskSample.sign, of: TaskSample.signTask, note: nil)
-    _ = await waitUntil(clause: "16.24", "three actions wait; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks.count >= 3 }
-    #expect(h.model.waitingTasks == [check.id, check.id, TaskSample.signTask.id], "clause 16.24: expected [check, check, sign] in the order asked, got \(h.model.waitingTasks)")
+    _ = await waitUntil(clause: "16.27", "three actions wait; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks.count >= 3 }
+    #expect(h.model.waitingTasks == [check.id, check.id, TaskSample.signTask.id], "clause 16.27: expected [check, check, sign] in the order asked, got \(h.model.waitingTasks)")
     clear.releaseAll()
-    for (n, task) in [one, two, three, four].enumerated() { _ = await finishes(task, clause: "16.24", "perform \(n + 1)") }
-    #expect(h.model.waitingTasks.isEmpty && h.model.runningTask == nil, "clause 16.24: expected nothing waiting or running at the end, got \(h.model.waitingTasks), \(describe(h.model.runningTask as Any))")
+    for (n, task) in [one, two, three, four].enumerated() { _ = await finishes(task, clause: "16.27", "perform \(n + 1)") }
+    #expect(h.model.waitingTasks.isEmpty && h.model.runningTask == nil, "clause 16.27: expected nothing waiting or running at the end, got \(h.model.waitingTasks), \(describe(h.model.runningTask as Any))")
     let notes = clear.arguments.filter { $0.first == "handcheck" }.compactMap(\.last)
-    #expect(notes == ["one", "two", "three"], "clause 16.24: expected the three actions of the task to run in the order asked, got \(notes)")
+    #expect(notes == ["one", "two", "three"], "clause 16.27: expected the three actions of the task to run in the order asked, got \(notes)")
 }

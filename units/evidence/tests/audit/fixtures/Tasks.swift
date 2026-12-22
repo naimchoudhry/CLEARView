@@ -15,7 +15,7 @@ nonisolated struct TaskModel {
     var clause: String? = nil
     var path: String? = nil
     var command: String? = nil
-    /// The task's `actions` (evidence#6.3); nil leaves the key out.
+    /// The task's `actions` (evidence#6.6); nil leaves the key out.
     var actions: [ActionModel]? = nil
 
     /// The kind as 6.5 reads it: the eight words, else the word as written.
@@ -51,30 +51,34 @@ nonisolated struct TaskModel {
     }
 }
 
-/// One action of a task as a test writes it (evidence#6.3), and the `EvidenceTaskAction` the clause says it reads as.
+/// One action of a task as a test writes it (evidence#6.6), and the `EvidenceTaskAction` the clause says it reads as.
 nonisolated struct ActionModel {
     var action: String
     var args: [String] = []
     /// nil leaves the key out.
     var note: String? = nil
+    /// `times`, written as a Bool; nil leaves the key out.
+    var times: Bool? = nil
 
-    /// The action as 6.3 reads it: the five words, else the word as written.
+    /// The action as 6.6 reads it: the six words, else the word as written.
     static func kind(_ word: String) -> EvidenceTaskActionKind {
         switch word {
         case "approve": .approve
         case "pass": .pass
         case "fail": .fail
+        case "renew": .renew
         case "sign": .sign
         case "run": .run
         default: .other(word)
         }
     }
 
-    var expected: EvidenceTaskAction { EvidenceTaskAction(kind: Self.kind(action), arguments: args, note: note) }
+    var expected: EvidenceTaskAction { EvidenceTaskAction(kind: Self.kind(action), arguments: args, note: note, times: times == true) }
 
     func object() -> [String: Any] {
         var out: [String: Any] = ["action": action, "args": args]
         if let note { out["note"] = note }
+        if let times { out["times"] = times }
         return out
     }
 }
