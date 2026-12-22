@@ -1,0 +1,16 @@
+{
+  "ticket": "PROC-24",
+  "delta": "clear/deltas/PROC-24-hand-checks-08.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-22T16:51:05Z",
+  "delta_blob": "1c1aa2f93ccf274a2a772aae4a4711e5f8cf2b07",
+  "files": {
+    "clear/VERSION": "d958ed4b3016348fa4316d1ce6230fd23d46897a",
+    "clear/bin/clear": "9e0cb1a655c49fe75d62adf7916e95ce39496698",
+    "clear/roles/auditor-backward.md": "8ab7c3b1bd1c70722ef1ba336e95188c73c5b2ee",
+    "clear/rules.md": "0fa96a2eb888b30aecabde79fe800aa3098b075d"
+  },
+  "fingerprint": "96d32f3e4f6c",
+  "head": "38f838cdd5d020dc6b64c872725fb6278cf00693"
+}
