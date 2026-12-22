@@ -17,8 +17,10 @@ Derived files only: `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`
 1. Run `clear/bin/clear status` and read the spec's `requirements.md` and the unit's contract.
 2. Run the evidence (`clear/bin/clear evidence <spec>`). Each failure names the clause, the expected and the actual
    value. NOT RUN names the need this runner lacks.
-3. Change `src/` until the evidence passes. Small Tier 2 and 3 files (200 lines or fewer, no budget tag) may be
-   regenerated from the clauses, contract and evidence; larger files are patched.
+3. Change `src/` until the evidence passes. A Tier 2 or 3 file within the regeneration budget in
+   `clear/models.yaml`, with no `clear-budget:` tag and evidence that runs for every clause it implements, may be
+   regenerated from its clauses, contract and evidence; `clear/bin/clear status <spec>` lists the files over that
+   budget, which are patched, as are budget-tagged files (CLEAR 0.8, PROC-26).
 4. Tag every implementation file with the clauses it implements, one clause per line.
 5. Keep the file paths and everything in the contract, so consumers don't change.
 6. A delta marked `visible: true` changes the user docs in the same change.

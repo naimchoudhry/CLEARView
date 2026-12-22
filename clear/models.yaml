@@ -1,4 +1,10 @@
 pin: exact
+# Context budgets in tokens, counted as characters / 4 (CLEAR 0.8, PROC-26). The unit budget is one unit's clauses,
+# contract and evidence, loaded in one pass: half of a 200,000-token window, leaving room to work. The regeneration
+# budget is one file with the clauses it implements, its contract and the evidence that cites them. It replaces the
+# 200-line rule. Lower it if regenerated files stop passing their evidence at the first attempt.
+unit_budget: "100000"   # one unit, in one pass
+regen_budget: "40000"   # one file, and what rebuilds it
 qualify: { set: clear/qualification/, min: "45/50" }   # qualification set not built yet: see clear/deltas/PROC-1-adopt.md
 approved:
   - tool: "Claude Code (desktop app)"

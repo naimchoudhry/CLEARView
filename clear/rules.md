@@ -1,6 +1,6 @@
 # CLEAR rules for CLEARView
 
-CLEARView follows CLEAR 0.5 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
+CLEARView follows CLEAR 0.8 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
 independently, Regenerable not repaired). Every agent except the auditor follows this file. The auditor follows
 only its role file in `clear/roles/`, plus the platform facts in `clear/environment.md`, which every role may read.
 
@@ -248,15 +248,15 @@ an `approved_by` line, before an approval was a record: each stands as history w
 `clear/bin/clear capabilities` says what the command offers, as JSON with a format number: the CLEAR and command
 versions, its subcommands and its checks. Tools outside the repository, CLEARView among them, use only what it lists.
 `clear/interface` runs the change's copy of the command, whichever copy runs the checks, and fails when its
-`capabilities` leaves out a subcommand CLEAR 0.5 requires, lists one that doesn't run, or leaves out one that runs
-(CLEAR 0.5, PROC-15). `capabilities` and `clear/todo.json` both have format 1: a new field keeps the number, as a
+`capabilities` leaves out a subcommand the CLEAR version in `clear/VERSION` requires, lists one that doesn't run, or
+leaves out one that runs (CLEAR 0.5, PROC-15). `capabilities` and `clear/todo.json` both have format 1: a new field keeps the number, as a
 reader ignores the fields it doesn't know, and a change that would break a reader takes a new one. The interface is
 CLEAR's: of this command's subcommands only `tags` is the project's own, and no tool outside the repository relies on
 it. A report's `product_check` is the project's own too (PROC-18): a tool may show it where a report has it, and
 works without it. The delta that moves `clear:` in `clear/VERSION` takes that version's interface with it: it lists
 each of its subcommands as present or left out, with the reason for each one left out, and the command's list of
-required ones changes to match. Of those CLEAR 0.5 names, this command leaves out `examples`, `matrix` and `qualify`,
-for the reasons PROC-17 gives (CLEAR 0.5, PROC-17).
+required ones changes to match. Of those CLEAR 0.8 names, this command leaves out `examples`, `matrix` and `qualify`,
+for the reasons PROC-17 gives, and has the rest, `renew` among them (CLEAR 0.8, PROC-26).
 
 The checks come from the base: when a change edits `clear/bin/clear`, `check-pr` runs the base's copy, so a change
 can't choose the checks that judge it, and `--own` tries the change's own copy. The base's copy finds that it is the
@@ -286,7 +286,7 @@ signs a process delta, in Terminal or in CLEARView: those steps are the person's
 
 ## The command
 
-`clear/bin/clear` keeps what CLEAR 0.5 asks of a clear command. It calls no model and needs no network: the same
+`clear/bin/clear` keeps what CLEAR 0.8 asks of a clear command. It calls no model and needs no network: the same
 files, seed and environment give the same verdict. It works the fingerprints out again from the files in front of
 it at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits
 non-zero and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a
@@ -302,6 +302,17 @@ writes no record. Its long runs, such as `swift build`, `swift test` and a base 
 of their own, so that a signal to its group reaches the command alone, which ends them. A run killed outright, with
 SIGKILL, can't end what it started, so stop one with Ctrl-C or SIGTERM (CLEAR 0.5, PROC-15, PROC-20).
 
+Every run also keeps within two ceilings: at most 64 processes running under it at once, and at most 4 GB of disk
+filled while it runs, or `CLEAR_MAX_PROCESSES` and `CLEAR_MAX_DISK_GB`. A cold build of the units reaches 23
+processes and 0.45 GB. A run that reaches a ceiling stops as one past its time limit does, says which, and writes no
+record. A run that writes a record or builds and runs the evidence (`evidence`, `report`, `check-pr`, `selftest`,
+`approve`, `handcheck`, `renew`, `sign`, `worktree`) takes the checkout's lock: a second one in the same folder waits
+up to a minute (`CLEAR_LOCK_WAIT`) and then refuses, naming the run that holds it. The runs it starts itself, such
+as main's copy under `check-pr`, share its lock, and the lock is per worktree. The read-only subcommands and `todo`
+run beside it. Every run gets a temporary folder of its own, which the programs it starts get as `TMPDIR`, so the
+tests' settings, caches and files go there, and it is removed when the run ends. `report` writes no record, and
+`check-pr` fails `clear/evidence`, when the files it judged changed while it ran (CLEAR 0.8, PROC-26).
+
 There is no CI, so `approve`, `handcheck`, `renew` and `sign` write a person's records, and `todo` writes `clear/todo.json`,
 which git ignores, for CLEARView's Tasks section, as CLEAR 0.5 has a command do where there is no CI (PROC-9,
 PROC-14). `clear/bin/clear selftest` tests the command like code that matters: each check passes a good change and
@@ -311,7 +322,7 @@ command is the toolsmith's, with a process delta that says what was compared: th
 inputs, in a copy of the repository, so that the trial writes no real record, and `selftest` passing on the new
 command. A change that could alter a verdict takes a new command version, which makes every report stale.
 
-Where it departs from CLEAR 0.5, and why (PROC-17):
+Where it departs from CLEAR 0.8, and why (PROC-17, PROC-26):
 
 - `selftest` works in a clone that it makes and then removes, not in the real repository, as its good change needs a
   Gate 1 approval and a signed process delta, which may be written only in a clone (PROC-15).
@@ -327,6 +338,25 @@ Where it departs from CLEAR 0.5, and why (PROC-17):
 - Nothing checks that the evidence fails first. CLEAR 0.5 runs a delta's new tests against the base's code and flags
   for Gate 2 an Add or Supersede whose new tests all pass there. Here the auditor's commits come before the
   builder's, so the order shows in the history, but no check reads it.
+- The command is a script in `clear/bin/`, not an installed and pinned package, and the project's facts (the app's
+  folder, the release tags, the base branch) are in it. CLEAR 0.8 prefers one command installed in each project; the
+  owner chose to keep this one until such a package exists (PROC-26).
+- `check-pr` and `report` build and run in the checkout, not in a copy made for the run: a copy would rebuild the
+  units from nothing at every run. Instead they compare the files at the start and the end, and a run whose files
+  changed records nothing and fails, so an edit made while it runs is never judged as if it had been there (PROC-26).
+- The disk ceiling counts the free space of the checkout's volume, so another program filling the disk while a run
+  goes counts against it too (PROC-26).
+- The context budgets are reported by `status`, and nothing fails on them. Three units are over the unit budget
+  (PROC-26 gives the counts); splitting each is a Move delta of its own.
+
+## Context budgets
+
+`clear/models.yaml` sets two budgets in tokens, counted as characters divided by four (CLEAR 0.8, PROC-26). The unit
+budget is one unit's clauses, contract and evidence, loaded in one pass. The regeneration budget is one file with
+the clauses it implements, its unit's contract and the evidence files that cite those clauses. `clear/bin/clear
+status` gives the units over the first, which are to be split by clauses, and the files over the second, which are
+patched and never regenerated; `status <spec>` lists each of the spec's files over it. A role loads the files its
+role file names and nothing else, rules and contracts first.
 
 ## Auditing without CI
 
