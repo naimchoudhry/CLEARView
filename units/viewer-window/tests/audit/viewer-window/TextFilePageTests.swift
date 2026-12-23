@@ -179,6 +179,29 @@ func textLanguageShellWords() {
     }
 }
 
+// clear-clause: viewer-window#5.17
+@Test("viewer-window#5.17: the first line of a file with CRLF line ends stops at CR LF: #!/bin/sh before echo python3 is bash")
+func textLanguageCRLF() {
+    expectLanguage("run", "#!/bin/sh\r\necho python3\r\n", "bash")
+}
+
+/// What a Markdown renderer shows for one line, by Foundation's parser.
+private func rendered(_ line: String) -> String {
+    (try? AttributedString(markdown: line)).map { String($0.characters) } ?? "(not Markdown: \(line))"
+}
+
+// clear-clause: viewer-window#5.17
+@Test("viewer-window#5.17: the heading shows a name holding Markdown characters as it is, such as __init__.py and a*b*.yaml")
+func textPageHeadingLiteral() {
+    let reference = rendered("# __init__.py")
+    #expect(reference == "init.py", "instrument fault: expected the unescaped heading to render as init.py, got \(reference)")
+    for name in ["__init__.py", "a*b*.yaml", "_x_.json", "`x`.sh", "[a](b).txt", "~~x~~.yml", "a&amp;b.txt", "notes #"] {
+        let heading = pageLines("clear/" + name, "x\n").first ?? ""
+        let shown = rendered(heading)
+        #expect(heading.hasPrefix("# ") && shown == name, "clause 5.17: expected a heading showing \(name), got \(heading.debugDescription), which shows \(shown.debugDescription)")
+    }
+}
+
 // MARK: properties
 
 // clear-clause: viewer-window#5.17

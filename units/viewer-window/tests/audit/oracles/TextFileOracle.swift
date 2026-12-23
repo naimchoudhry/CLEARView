@@ -10,7 +10,8 @@ nonisolated enum TextFileOracle {
         for (ext, language) in [(".yaml", "yaml"), (".yml", "yaml"), (".json", "json"), (".swift", "swift"), (".py", "python"), (".sh", "bash")]
         where lower.hasSuffix(ext) { return language }
         guard !name.contains(".") else { return nil }
-        let first = text.components(separatedBy: "\n").first ?? ""
+        // The first line ends at the first line break; CR LF is one `Character`, and a newline.
+        let first = String(text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).first ?? "")
         guard first.hasPrefix("#!") else { return nil }
         let words = first.dropFirst(2).split { $0 == " " || $0 == "\t" || $0 == "/" }.map(String.init)
         if words.contains(where: { $0.hasPrefix("python") }) { return "python" }
