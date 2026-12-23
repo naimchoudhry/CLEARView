@@ -1,0 +1,15 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T17:57:15Z",
+  "note": "<target=_blank link's menu and click>",
+  "key": "clause-9455d73d9c9a",
+  "build": "1.5.6 (17)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift",
+    "units/markdown-view/src/Resources/view.js"
+  ],
+  "head": "3fb95288f05f009552293a8fea05926cfa688658"
+}
