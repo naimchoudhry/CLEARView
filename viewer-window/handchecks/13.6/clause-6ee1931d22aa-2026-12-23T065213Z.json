@@ -1,0 +1,18 @@
+{
+  "spec": "viewer-window",
+  "clause": "13.6",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T06:52:13Z",
+  "note": "observed ok",
+  "key": "clause-6ee1931d22aa",
+  "build": "1.5.4 (15)",
+  "files": [
+    "units/viewer-window/src/ViewerFindBarView.swift",
+    "units/viewer-window/src/ViewerModel+FindBar.swift"
+  ],
+  "head": "83bf8dd5d407204756b726041a4adb37f3e1a6bc",
+  "shown": "2026-12-23T06:52:11Z",
+  "answered": "2026-12-23T06:52:12Z",
+  "sample": "83bf8dd5d407204756b726041a4adb37f3e1a6bc"
+}
