@@ -1,0 +1,17 @@
+{
+  "spec": "viewer-window",
+  "clause": "16.7",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T06:52:24Z",
+  "note": "observed ok",
+  "key": "clause-c2566723869c",
+  "build": "1.5.4 (15)",
+  "files": [
+    "units/viewer-window/src/ViewerTasksList.swift"
+  ],
+  "head": "83bf8dd5d407204756b726041a4adb37f3e1a6bc",
+  "shown": "2026-12-23T06:52:18Z",
+  "answered": "2026-12-23T06:52:20Z",
+  "sample": "83bf8dd5d407204756b726041a4adb37f3e1a6bc"
+}
