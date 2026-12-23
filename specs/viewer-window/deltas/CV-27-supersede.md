@@ -29,7 +29,7 @@ Expected radius: `units/viewer-window/src/ViewerModel+Window.swift` and the file
 `units/viewer-window/src/ViewerWindowUnit.swift` (the entry point); and the auditor's tests for 5.16 and 5.17, those
 of 5.16 following 5.14's.
 
-Product checks: viewer-window#5.16 observe, viewer-window#5.17 eye (needs app: walking into `clear` with the keys, and a YAML file and the command's script shown in their colours)
+Product checks: viewer-window#3.8 observe, viewer-window#5.16 observe, viewer-window#5.17 eye (needs app: the Open… button on a folder with no listed file, walking into `clear` with the keys, and a YAML file and the command's script shown in their colours)
 
 Hazards:
 - H1: 5.17: the same non-Markdown file in two tabs or windows is read and shown in each, as a Markdown file is.
