@@ -28,6 +28,8 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 - **The clear folder's files.** In a project's `clear` folder, the sidebar now lists every file, not only Markdown
   ones, and shows each as a page of its text: `VERSION`, the YAML and JSON settings and records, and the CLEAR
   command, `clear/bin/clear`, in Python's colours. Before, only the folder's Markdown files were listed.
+- **Loading.** A file that takes a moment to show, such as `clear/bin/clear`, now shows an empty page with
+  "Loading…" and a spinner, not the file before it.
 
 ### 1.5.4
 

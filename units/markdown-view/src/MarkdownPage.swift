@@ -2,6 +2,7 @@
 // clear-implements: markdown-view#1.8
 // clear-implements: markdown-view#1.9
 // clear-implements: markdown-view#1.10
+// clear-implements: markdown-view#1.12
 // clear-implements: markdown-view#2.3
 // clear-implements: markdown-view#2.4
 // clear-implements: markdown-view#3.1
@@ -38,6 +39,9 @@ import WebKit
 /// conformance as depending on the main-actor conformance to `MarkdownFinding`, which `MarkdownPageHosting` refines.
 final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
     let webView: WKWebView
+    /// The web view with the cover over it, for the detail pane (markdown-view#1.12).
+    let view: NSView
+    private let cover = MarkdownLoadingCover()
     var configuration: MarkdownViewConfiguration {
         didSet { applyZoom() }
     }
@@ -73,6 +77,7 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
         webView = MarkdownWebView(frame: .zero, configuration: webConfiguration)
         webView.allowsLinkPreview = false
         webView.allowsBackForwardNavigationGestures = false
+        view = MarkdownPageContainer(webView: webView, cover: cover)
         super.init()
         relay.page = self
         webView.navigationDelegate = relay
@@ -174,11 +179,14 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
     }
 
     private func render(_ document: MarkdownDocument) async {
-        await waitUntilLoaded()
         // The same file again, from the same folder, is a new version of it: the reader stays where they were.
-        // Another file starts at the top.
+        // Another file starts at the top, and is covered while it takes longer than the delay to show (1.12).
         let root = configuration.root
         let keepsPlace = hasShownDocument && document.relativePath == shownDocumentPath && root == shownDocumentRoot
+        let started = ContinuousClock.now
+        let coverTimer = keepsPlace ? nil : startCoverTimer(for: document)
+        defer { coverTimer?.cancel() }
+        await waitUntilLoaded()
         shownDocumentPath = document.relativePath
         shownDocumentRoot = root
         hasShownDocument = true
@@ -189,6 +197,22 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
             arguments: ["markdown": document.text, "base": Self.baseAddress(forDocumentAt: document.relativePath),
                         "keepPlace": keepsPlace],
             in: nil, contentWorld: .page)
+        coverTimer?.cancel()
+        // The timer may not have had its turn on the main actor while the page was busy: past the delay, the page
+        // is covered all the same, if only until it is drawn.
+        if !keepsPlace, cover.text != Self.loadingText(for: document),
+           ContinuousClock.now - started >= configuration.loadingDelay {
+            setCover(Self.loadingText(for: document))
+        }
+        if cover.text != nil, document == lastRequestedDocument {
+            // The page has the document; it is uncovered once WebKit has drawn it, or after a moment where it draws
+            // nothing, as a web view outside a window doesn't.
+            _ = try? await webView.callAsyncJavaScript(
+                "await Promise.race([new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))), "
+                    + "new Promise(done => setTimeout(done, 100))])",
+                arguments: [:], in: nil, contentWorld: .page)
+            setCover(nil)
+        }
         if let result = Self.findResult(fromScript: searchedAgain as? String) {
             _ = report(result)
         }
@@ -197,6 +221,29 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
             hasHandedOverFinder = true
             configuration.onFinderReady?(self)
         }
+    }
+
+    /// Covers the page with "Loading <name>…" once the configuration's delay has passed, unless cancelled first.
+    private func startCoverTimer(for document: MarkdownDocument) -> Task<Void, Never> {
+        let delay = configuration.loadingDelay
+        let text = Self.loadingText(for: document)
+        return Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.setCover(text)
+        }
+    }
+
+    /// "Loading <name>…", the name being the last part of the document's path (1.12).
+    static func loadingText(for document: MarkdownDocument) -> String {
+        "Loading \(document.relativePath.split(separator: "/").last.map(String.init) ?? document.relativePath)…"
+    }
+
+    /// Shows or hides the cover, telling `onLoading` each change (1.12).
+    private func setCover(_ text: String?) {
+        guard text != cover.text else { return }
+        cover.text = text
+        configuration.onLoading?(text)
     }
 
     /// The document's folder under the page's address: relative images resolve against it, and the URL parser stops
@@ -322,4 +369,70 @@ enum MarkdownPageResources {
         else { preconditionFailure("\(name).\(ext) is missing from the MarkdownView resources") }
         return text
     }
+}
+
+/// The web view, with the loading cover over it (markdown-view#1.12).
+private final class MarkdownPageContainer: NSView {
+    init(webView: WKWebView, cover: NSView) {
+        super.init(frame: .zero)
+        for view in [webView, cover] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+            NSLayoutConstraint.activate([
+                view.leadingAnchor.constraint(equalTo: leadingAnchor), view.trailingAnchor.constraint(equalTo: trailingAnchor),
+                view.topAnchor.constraint(equalTo: topAnchor), view.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
+        }
+    }
+
+    required init?(coder: NSCoder) { nil }
+}
+
+/// An empty pane in the page's background colour with a spinning indicator and the loading text, hidden while its
+/// text is nil (markdown-view#1.12). It takes no clicks, so nothing under it changes while it shows.
+final class MarkdownLoadingCover: NSView {
+    /// The page's `--bg`: white, or #1e1e1e in Dark Mode.
+    private static let pageBackground = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0x1E / 255, green: 0x1E / 255, blue: 0x1E / 255, alpha: 1) : .white
+    }
+
+    private let spinner = NSProgressIndicator()
+    private let label = NSTextField(labelWithString: "")
+
+    var text: String? {
+        didSet {
+            label.stringValue = text ?? ""
+            isHidden = text == nil
+            if text == nil { spinner.stopAnimation(nil) } else { spinner.startAnimation(nil) }
+        }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        isHidden = true
+        spinner.style = .spinning
+        spinner.controlSize = .regular
+        label.textColor = .secondaryLabelColor
+        let stack = NSStackView(views: [spinner, label])
+        stack.orientation = .vertical
+        stack.spacing = 10
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([stack.centerXAnchor.constraint(equalTo: centerXAnchor),
+                                     stack.centerYAnchor.constraint(equalTo: centerYAnchor)])
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = Self.pageBackground.cgColor
+        }
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

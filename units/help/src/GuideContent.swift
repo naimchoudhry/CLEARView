@@ -74,6 +74,7 @@ enum GuideContent {
 
     - Hidden files and folders, such as Kiro's `.kiro` and GitHub's `.github`, are listed like any others, except hidden files in the `clear` folder, such as Finder's `.DS_Store`.
     - A file that isn't Markdown shows as a page with its name, its path and its text, coloured for YAML, JSON, Swift, Python and shell scripts.
+    - A file that takes a moment to show, such as the long `clear/bin/clear`, shows an empty page with "Loading…" and a spinner until it's ready.
     - The `.git` folder, folders without listed files, packages (such as `.xcodeproj` and `.app`) and symbolic links are left out.
     - In each folder, its files come first, then its folders, each in Finder's name order.
 

@@ -563,6 +563,12 @@ mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDe
   `clear`, `docs`, `specs` and `vendor` were 20, 18, 21 and 16 points high, for four different symbols, and every
   row was 32 points tall. The window sat in the Stage Manager strip, so the symbols themselves were not seen there.
 
+**markdown-view#1.12: the loading page**
+- Check: in CLEARView's own folder, choose `README.md`, then `clear/bin/clear`. After a moment the page is empty,
+  with a spinner and "Loading clear…" in the middle, not the README; then the script shows.
+- Check: choose `README.md` again, then `clear/models.yaml`: each shows with no empty page in between.
+- Check: in Dark Mode, the empty page is the page's own dark grey, not white.
+
 **viewer-window#5.17: a file that isn't Markdown**
 - Check: in CLEARView's own folder, open `clear`: it lists `VERSION`, `dependencies.yaml`, `models.yaml`,
   `todo.json` and the others beside `rules.md`, and `bin` with `clear` in it; no `.DS_Store`.
