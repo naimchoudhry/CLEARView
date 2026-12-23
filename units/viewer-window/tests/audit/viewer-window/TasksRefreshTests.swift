@@ -501,7 +501,7 @@ func refreshStoppedWhateverFailed() async {
 }
 
 // clear-clause: viewer-window#16.16
-@Test("viewer-window#16.16: after the alert, an action refreshes the list as 16.13 says, and once that refresh succeeds becoming key refreshes an out of date list again")
+@Test("viewer-window#16.16: after the alert, an action refreshes the list as 16.27 says, and once that refresh succeeds becoming key refreshes an out of date list again")
 func refreshResumesAfterAction() async {
     let clear = FakeClear(allowing: ["/tmp/P"])
     clear.setRun(status: 1, output: "boom", forFirstArgument: "todo")

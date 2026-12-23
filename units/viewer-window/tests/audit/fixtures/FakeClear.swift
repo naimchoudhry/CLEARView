@@ -12,14 +12,14 @@ nonisolated final class EventLog: Sendable {
     func suffix(_ count: Int) -> [String] { Array(all.suffix(count)) }
 }
 
-/// A clear runner under the test's control (viewer-window, Requirements 16.16 and 16.8 to 16.13, and 16.17). It runs no
+/// A clear runner under the test's control (viewer-window, Requirements 16.16 and 16.8 to 16.10, 16.27, and 16.17). It runs no
 /// program. It allows the folders the test chose, records each `setAllowed` call, and records each run's arguments and
 /// folder in the order the runs began. A run gives what the test chose for its first argument (success with no output
 /// unless said otherwise), and can be held until the test lets it go; a held run whose task is cancelled ends with
 /// `EvidenceError.stopped`, as evidence#7.3 says.
 ///
 /// Since CV-16 (16.17) the Viewer runs `capabilities` before each refresh's and each action's run. So that the tests of
-/// 16.9, 16.10, 16.13 and 16.16, which are about the runs of `todo` and of actions, keep saying what they say, `runs`,
+/// 16.9, 16.10, 16.27 and 16.16, which are about the runs of `todo` and of actions, keep saying what they say, `runs`,
 /// `arguments`, `runCount`, `finishedCount`, `stoppedRuns`, `release(at:)`, `holdEverything()` and the event log of
 /// `log(to:)` are about the runs that are not `capabilities`; the `capabilities` runs are read with `everyRun`,
 /// `everyArguments`, `capabilitiesRuns`, `capabilitiesStopped`, `holdCapabilities()` and the log of `logEverything(to:)`.

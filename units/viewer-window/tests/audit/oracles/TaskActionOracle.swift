@@ -107,7 +107,7 @@ nonisolated enum TaskActionOracle {
     /// 16.26: what the text of an action with times ends with.
     static let timesSentence = " It also records, in UTC, when this sheet appeared and when you confirm it."
 
-    /// 16.9 and 16.13: the last 20 lines of `output`, one per line.
+    /// 16.9 and 16.27: the last 20 lines of `output`, one per line.
     static func lastLines(_ output: String, _ count: Int = 20) -> String {
         let lines = output.components(separatedBy: "\n")
         return lines.suffix(count).joined(separator: "\n")

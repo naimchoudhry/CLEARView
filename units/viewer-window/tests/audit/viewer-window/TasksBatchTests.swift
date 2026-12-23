@@ -121,6 +121,83 @@ func lastActionStoppedBeforeItRuns() async {
 }
 
 // clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: A's run succeeds while B's waits, and B's own run couldn't start: the refresh put off for A still runs once after B's turn, and the list is read")
+func putOffRefreshAfterLastRunCouldNotStart() async {
+    let (a, pa) = handCheck(1), (b, pb) = gate(2)
+    let clear = FakeClear(allowing: ["/tmp/P"])
+    clear.setError(.couldNotRun("no interpreter"), forFirstArgument: "approve")
+    clear.hold("handcheck")
+    let h = await project(clear, [a, b])
+    let reads = h.evidence.taskReadings
+    let first = h.model.perform(pa, of: a, note: "n")
+    await waitRuns(clear, 1, "A's run")
+    let second = h.model.perform(pb, of: b, note: nil)
+    _ = await waitUntil(clause: "16.27", "B waits; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks == [b.id] }
+    clear.releaseAll()
+    #expect(await finishes(first, clause: "16.27", "perform of A"), "clause 16.27: perform of A never finished")
+    #expect(await finishes(second, clause: "16.27", "perform of B"), "clause 16.27: perform of B never finished")
+    #expect(clear.arguments == [pa.arguments + ["n"], pb.arguments, todo], "clause 16.27: expected A's arguments, B's (which couldn't start), then [todo] once, got \(clear.arguments)")
+    #expect(h.evidence.taskReadings == reads + 1, "clause 16.27: expected the list read once, got \(h.evidence.taskReadings - reads) readings")
+    #expect(h.model.alert?.title == "Couldn't carry out the task", "clause 16.27: expected the alert titled \"Couldn't carry out the task\" for B, got \(describe(h.model.alert as Any))")
+    #expect(h.model.finishedTasks.isEmpty, "clause 16.27: once the list has been read: expected finishedTasks empty, got \(h.model.finishedTasks)")
+    #expect(h.model.runningTask == nil && h.model.waitingTasks.isEmpty, "clause 16.27: expected nothing running or waiting at the end")
+}
+
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: A's run succeeds while B's waits, and the project's command lacks B's subcommand: the refresh put off for A still runs once after B's turn, and the list is read")
+func putOffRefreshAfterLastActionLacksSubcommand() async {
+    let (a, pa) = handCheck(1), (b, pb) = gate(2)
+    let clear = FakeClear(allowing: ["/tmp/P"])
+    clear.setCapabilities(["todo", "handcheck"])
+    clear.hold("handcheck")
+    let h = await project(clear, [a, b])
+    let reads = h.evidence.taskReadings
+    let first = h.model.perform(pa, of: a, note: "n")
+    await waitRuns(clear, 1, "A's run")
+    let second = h.model.perform(pb, of: b, note: nil)
+    _ = await waitUntil(clause: "16.27", "B waits; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks == [b.id] }
+    clear.releaseAll()
+    #expect(await finishes(first, clause: "16.27", "perform of A"), "clause 16.27: perform of A never finished")
+    #expect(await finishes(second, clause: "16.27", "perform of B"), "clause 16.27: perform of B never finished")
+    #expect(clear.arguments == [pa.arguments + ["n"], todo], "clause 16.27: expected A's arguments, then [todo] once, B's action never run, got \(clear.arguments)")
+    #expect(h.evidence.taskReadings == reads + 1, "clause 16.27: expected the list read once, got \(h.evidence.taskReadings - reads) readings")
+    #expect(h.model.alert?.title == "Couldn't carry out the task", "clause 16.27: expected the alert titled \"Couldn't carry out the task\" for B, got \(describe(h.model.alert as Any))")
+    #expect(h.model.finishedTasks.isEmpty, "clause 16.27: once the list has been read: expected finishedTasks empty, got \(h.model.finishedTasks)")
+    #expect(h.model.runningTask == nil && h.model.waitingTasks.isEmpty, "clause 16.27: expected nothing running or waiting at the end")
+}
+
+// clear-clause: viewer-window#16.27
+@Test("viewer-window#16.27: A's run is stopped while B's waits: A is not in finishedTasks, and the refresh put off for the queue runs once B's turn ends, though B's run couldn't start")
+func stoppedRunWhileOtherWaits() async {
+    let (a, pa) = handCheck(1), (b, pb) = gate(2)
+    let clear = FakeClear(allowing: ["/tmp/P"])
+    clear.setError(.couldNotRun("no interpreter"), forFirstArgument: "approve")
+    clear.hold("handcheck")
+    clear.hold("approve")
+    let h = await project(clear, [a, b])
+    let reads = h.evidence.taskReadings
+    let first = h.model.perform(pa, of: a, note: "n")
+    await waitRuns(clear, 1, "A's run")
+    let second = h.model.perform(pb, of: b, note: nil)
+    _ = await waitUntil(clause: "16.27", "B waits; waitingTasks is \(h.model.waitingTasks)") { h.model.waitingTasks == [b.id] }
+    h.model.stopRunningTask()
+    await waitRuns(clear, 2, "B's run")
+    #expect(clear.stoppedRuns == [0], "clause 16.27: Stop: expected A's run stopped, got stopped runs \(clear.stoppedRuns)")
+    #expect(h.model.runningTask == b.id, "clause 16.27: expected runningTask B \"\(b.id)\", got \(describe(h.model.runningTask as Any))")
+    #expect(!h.model.finishedTasks.contains(a.id), "clause 16.27: expected the stopped task not to be in finishedTasks, got \(h.model.finishedTasks)")
+    #expect(h.model.alert == nil, "clause 16.27: Stop: expected no alert, got \(describe(h.model.alert as Any))")
+    #expect(clear.arguments == [pa.arguments + ["n"], pb.arguments], "clause 16.27: expected the refresh put off while B runs, got \(clear.arguments)")
+    #expect(h.evidence.taskReadings == reads, "clause 16.27: expected the list not read before B's turn ends, got \(h.evidence.taskReadings - reads) more reading(s)")
+    clear.releaseAll()
+    #expect(await finishes(first, clause: "16.27", "perform of A"), "clause 16.27: perform of A never finished")
+    #expect(await finishes(second, clause: "16.27", "perform of B"), "clause 16.27: perform of B never finished")
+    #expect(clear.arguments == [pa.arguments + ["n"], pb.arguments, todo], "clause 16.27: expected A's arguments, B's, then [todo] once, got \(clear.arguments)")
+    #expect(h.evidence.taskReadings == reads + 1, "clause 16.27: expected the list read once, got \(h.evidence.taskReadings - reads) readings")
+    #expect(h.model.finishedTasks.isEmpty, "clause 16.27: once the list has been read: expected finishedTasks empty, got \(h.model.finishedTasks)")
+    #expect(h.model.runningTask == nil && h.model.waitingTasks.isEmpty, "clause 16.27: expected nothing running or waiting at the end")
+}
+
+// clear-clause: viewer-window#16.27
 @Test("viewer-window#16.27: example: with the first action running and a second waiting in /tmp/P, opening /tmp/Q: finishedTasks is empty, and nothing more runs in /tmp/P, [todo] not either")
 func openingAnotherFolderEmptiesFinished() async {
     let (a, pa) = handCheck(1), (b, pb) = handCheck(2), (c, pc) = handCheck(3)

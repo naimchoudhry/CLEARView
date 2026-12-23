@@ -374,7 +374,7 @@ func tasksNoteInRunningApp() {}
 // clear-clause: viewer-window#16.15
 // clear-needs: app
 @Test("viewer-window#16.15: in the running app, while the list is being refreshed the line says Updating… in grey with a small progress indicator in place of the Refresh button",
-      .disabled("NOT RUN: needs app: in an allowed demo CLEAR project, click Refresh: the line reads \"Updating…\" in grey with a small progress indicator where the button was, until the list has been read, and hovering the line shows \"Bringing the list up to date with clear/bin/clear todo\"; click Refresh and, at once, Refresh again from another window of the same project, or set the list to refresh while an action runs (16.13): the line shows \"Updating…\" while the refresh waits its turn, with no button to click, and no second run starts; then the line and the button show again (the model's isRefreshingTasks is tested in TasksRefreshTests)"))
+      .disabled("NOT RUN: needs app: in an allowed demo CLEAR project, click Refresh: the line reads \"Updating…\" in grey with a small progress indicator where the button was, until the list has been read, and hovering the line shows \"Bringing the list up to date with clear/bin/clear todo\"; click Refresh and, at once, Refresh again from another window of the same project, or set the list to refresh while an action runs (16.27): the line shows \"Updating…\" while the refresh waits its turn, with no button to click, and no second run starts; then the line and the button show again (the model's isRefreshingTasks is tested in TasksRefreshTests)"))
 func tasksNoteUpdatingInRunningApp() {}
 
 // clear-clause: viewer-window#16.15
