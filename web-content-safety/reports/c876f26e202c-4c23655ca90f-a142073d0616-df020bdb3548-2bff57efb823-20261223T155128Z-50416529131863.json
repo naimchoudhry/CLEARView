@@ -1,0 +1,100 @@
+{
+  "spec": "web-content-safety",
+  "tier": 2,
+  "clear": "0.8",
+  "command": "0.8.0",
+  "run": "20261223T155128Z-50416529131863",
+  "written_at": "2026-12-23T15:51:29Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "061d1c26064698370e97d055d76809c44a62ebe1",
+  "fingerprints": {
+    "spec": "c876f26e202c",
+    "contract": "4c23655ca90f",
+    "evidence": "a142073d0616",
+    "units": "df020bdb3548",
+    "environment": "2bff57efb823"
+  },
+  "seed": 50416529131863,
+  "provides": [
+    "display",
+    "network"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 8,
+      "notes": ""
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "NOT RUN",
+      "tests": 5,
+      "lines": 4,
+      "notes": "needs app; waits for a person: drawn from the auditor's observations for a person to check",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": "specs/policies/web-content-safety/observed/1.5.5-16.md"
+      }
+    },
+    {
+      "id": "2.2",
+      "result": "NOT RUN",
+      "tests": 4,
+      "lines": 3,
+      "notes": "needs app; waits for a person: drawn from the auditor's observations for a person to check",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": "specs/policies/web-content-safety/observed/1.5.5-16.md"
+      }
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.4",
+      "result": "NOT RUN",
+      "tests": 2,
+      "lines": 2,
+      "notes": "needs app; waits for a person: drawn from the auditor's observations for a person to check",
+      "product_check": {
+        "by": null,
+        "waits": "person",
+        "observation": "specs/policies/web-content-safety/observed/1.5.5-16.md"
+      }
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 7,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    }
+  ],
+  "findings": [
+    "CV-1.md"
+  ],
+  "verdict": "PASS \u00b7 NOT RUN \u00d73",
+  "release": "blocked until a person checks 2.1, 2.2, 2.4 on the built product, or they pass where their needs are met"
+}
