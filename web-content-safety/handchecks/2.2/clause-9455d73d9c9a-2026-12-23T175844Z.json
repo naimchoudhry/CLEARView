@@ -1,0 +1,15 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.2",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T17:58:44Z",
+  "note": "A link's menu had no Open Link in New Window; clicking a link opened no new window or tab",
+  "key": "clause-9455d73d9c9a",
+  "build": "1.5.6 (17)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift",
+    "units/markdown-view/src/Resources/view.js"
+  ],
+  "head": "3fb95288f05f009552293a8fea05926cfa688658"
+}
