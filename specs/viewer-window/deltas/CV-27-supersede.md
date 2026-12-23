@@ -58,3 +58,15 @@ Open questions for Gate 1:
 Changed after Gate 1 (2026-12-23), from the auditor's round: 3.3 is superseded too (3.8), 5.17 names every way a
 file comes to be shown (12.6 among them) and says which `#!` lines name Python and shell (a word of the line), and
 project-files 2.8 and 2.9 are superseded (2.16, 2.17).
+
+Answers to the backward check (`findings/CV-27.md`, 2026-12-23):
+
+- FLAG (no clause), CRLF: fixed. The first line now ends at any line break (`Character.isNewline`), so
+  `#!/bin/sh` with CRLF line ends is `bash`, as 5.17 says; the code was wrong, not the clause.
+- FLAG (untagged), `ViewerWindowUnit.swift`: tagged `viewer-window#5.17`.
+- FLAG (evidence weaker than clause), CRLF and Markdown characters in a name: the auditor adds a CRLF test and a
+  heading test with `__init__.py`.
+- Clauses that cite a superseded clause in passing (3.1, 5.15 and 8.7 cite project-files#2.6 or #2.8; 15.5 and
+  15.6's running-app Examples name 5.14's tests, now 5.16's) keep their text: each tombstone names the clause that
+  took its place, and changing their words would take a clarify delta, with hand checks, for no change in behaviour.
+  A departure from the rule that cross-references stay current, written here for the owner (input for CLEAR 0.9).

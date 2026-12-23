@@ -35,3 +35,10 @@ Version: CLEARView 1.5.5 (16) (project-files CV-27-supersede).
 Open questions for Gate 1:
 - As in CV-25, the new tags lapse the checks of every clause tagged in the files that hold them (`HelpUnit.swift`,
   `VersionHistory.swift` and `app/AppServices.swift`), across help, view-options and viewer-window.
+
+Answers to the backward check (`findings/CV-27.md`, 2026-12-23):
+
+- Clauses that cite a superseded clause in passing (2.9 cites viewer-window#5.14) keep their text: each tombstone
+  names the clause that took its place, and changing their words would take a clarify delta, with hand checks, for
+  no change in behaviour. A departure from the rule that cross-references stay current, written here for the owner
+  (input for CLEAR 0.9).

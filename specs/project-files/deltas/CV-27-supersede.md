@@ -54,3 +54,7 @@ Version: CLEARView 1.5.5 (16), as the owner chose (2026-12-23).
 Open questions for Gate 1:
 - The rule is by the folder's name, so any project with a top-level `clear` folder, CLEAR or not, lists its files.
   The alternative, only while the tree lists `clear/rules.md` (viewer-window#5.9), would tie the scanner to CLEAR.
+
+Answers to the backward check (`findings/CV-27.md`, 2026-12-23):
+
+- Open, `ProjectScanner.swift`'s comment citing 2.8: now cites 2.16.
