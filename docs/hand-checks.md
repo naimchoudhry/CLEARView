@@ -691,11 +691,11 @@ printf '# Notes\n\nA fixture of the audit.\n' > "$d/units/demo/tests/audit/fixtu
 **viewer-window#15.1: the Evidence list**
 - Check: open CLEARView's own folder and choose Evidence. It shows that it's reading, then lists evidence, help,
   markdown-view, project-files, view-options, viewer-window and web-content-safety, each closed.
-- Check: open viewer-window: its clauses are listed from 1.1. Open its 5.14: it shows that clause's five tests.
-  Choose Files, then Evidence again: viewer-window and 5.14 are still open, and the Files list's folders are as
+- Check: open viewer-window: its clauses are listed from 1.1. Open its 5.16: it shows that clause's five tests.
+  Choose Files, then Evidence again: viewer-window and 5.16 are still open, and the Files list's folders are as
   they were.
 - Check: quit CLEARView, open it on its own folder and choose Evidence. Open evidence and its 1.1, and click 1.1's
-  first test. Close evidence, open viewer-window and its 5.14, and scroll down and back up: no row is highlighted,
+  first test. Close evidence, open viewer-window and its 5.16, and scroll down and back up: no row is highlighted,
   and the page still shows the test. Open evidence again: the test is selected again.
 - Seen: in 1.2.2 (build 6) on 2026-12-08, CLEARView's folder listed those seven specs, each closed; the reading
   state passed too quickly to see. viewer-window listed its clauses from 1.1, without the superseded 5.3, 5.4 and
@@ -733,7 +733,7 @@ printf '# Notes\n\nA fixture of the audit.\n' > "$d/units/demo/tests/audit/fixtu
   showed the orange triangle and "No tests", with that help tag, and 1.1 no flag.
 
 **viewer-window#15.5: each test's row**
-- Check: in CLEARView's folder, open viewer-window's 5.14. Each test shows its name, and under it in grey "Needs
+- Check: in CLEARView's folder, open viewer-window's 5.16. Each test shows its name, and under it in grey "Needs
   app". These tests have no comment of their own.
 - Check: in `~/Desktop/EvidenceDemo`, open demo's 1.1. Its test "demo#1.1: shown" shows "The first clause,
   checked." under its name in grey, with no "Needs".
@@ -747,13 +747,13 @@ printf '# Notes\n\nA fixture of the audit.\n' > "$d/units/demo/tests/audit/fixtu
   while CLEARView's About window was in front.
 
 **viewer-window#15.6: showing a test**
-- Check: click a test of viewer-window's 5.14. The current tab, titled with the file's path, shows
+- Check: click a test of viewer-window's 5.16. The current tab, titled with the file's path, shows
   `ListKeyboardTests.swift` with the test's `func` line highlighted and in view, and the find bar shows its search,
   `func` and the test's function, and "1 of 1".
 - Check: click a clause: the tab shows its spec's `requirements.md` with the clause's `[id]` found. Click a spec:
   its `requirements.md`, with the find bar as it was.
 - Check: ⌘-click one test, then double-click another: each opens in a new tab.
-- Check: click one test of 5.14, then double-click another of 5.14, in the same file. The new tab shows the second
+- Check: click one test of 5.16, then double-click another of 5.16, in the same file. The new tab shows the second
   test. Click the first tab: it shows the first test highlighted, with that test's search in its find bar.
 - Seen: in 1.2.2 (build 6) on 2026-12-08, clicking 5.14's first test showed `ListKeyboardTests.swift` with `func
   filesClickThenDownByHand` highlighted and in view, and that search with "1 of 1" in the find bar. Clicking help's
@@ -840,7 +840,7 @@ git worktree remove ~/Desktop/CLEARView-worktree
 ```
 
 **viewer-window#15.16: a test file's page updates**
-- Check: in CLEARView's folder, click a test of viewer-window's 5.14 and scroll the page a little. Add a line to the
+- Check: in CLEARView's folder, click a test of viewer-window's 5.16 and scroll the page a little. Add a line to the
   end of `ListKeyboardTests.swift` in Xcode or another editor, and save: within 2 seconds the page shows it, still
   scrolled where it was, with the find bar as it was. Remove the line and save again.
 - Seen: in 1.3 (build 7) on 2026-12-08, in a copy of the demo with an 80-test file: with `long40` shown from the
