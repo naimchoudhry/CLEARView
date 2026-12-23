@@ -1,0 +1,14 @@
+{
+  "spec": "view-options",
+  "clause": "3.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T07:00:32Z",
+  "note": "1.5.4 (15): on lifting, the page settled at the new zoom, text sharp",
+  "key": "clause-3ec127c2c82d",
+  "build": "1.5.4 (15)",
+  "files": [
+    "units/view-options/src/PinchToZoom.swift"
+  ],
+  "head": "83bf8dd5d407204756b726041a4adb37f3e1a6bc"
+}
