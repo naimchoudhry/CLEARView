@@ -38,16 +38,9 @@ Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFile
 
 ### Requirement 2: Scanning a folder
 
-- [2.1] WHEN a folder is scanned, THE Project_Scanner SHALL list every Markdown file inside it, at any depth,
-  inside the folders that lead to it.
-  - Must not: list a file that isn't a Markdown file (1.1), or list a file anywhere but inside its own folder.
-  - Example: `README.md`, `notes.txt`, `specs/a/requirements.md`, `specs/a/deltas/CV-1-add.md` → lists
-    `README.md`, `specs`, `specs/a`, `specs/a/requirements.md`, `specs/a/deltas`, `specs/a/deltas/CV-1-add.md`.
+- [2.1] SUPERSEDED by 2.13 on 2026-12-23 (delta CV-27)
 
-- [2.2] WHEN a folder is scanned, THE Project_Scanner SHALL leave out every folder that has no Markdown file inside
-  it at any depth.
-  - Must not: list an empty folder, or one that holds only other files and such folders.
-  - Example: `src/main.swift`, `empty/`, `docs/images/a.png`, `docs/guide.md` → lists `docs`, `docs/guide.md`.
+- [2.2] SUPERSEDED by 2.14 on 2026-12-23 (delta CV-27)
 
 - [2.3] SUPERSEDED by 2.12 on 2026-12-03 (delta CV-2)
 
@@ -64,12 +57,7 @@ Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFile
   - Decided: 2026-12-02. Links are left out rather than followed, so a scan never loops and never lists a file
     from outside the folder the user chose.
 
-- [2.6] THE Project_Scanner SHALL list, within each folder, its Markdown files first and then its folders, each
-  group in Finder's name order (`localizedStandardCompare`: letter case ignored, numbers compared by value).
-  - Example: `b.md`, `A.md`, `z/x.md`, `a/y.md` → lists `A.md`, `b.md`, `a`, `a/y.md`, `z`, `z/x.md`.
-  - Example: `deltas/REV-10.md`, `deltas/REV-2.md` → lists `deltas`, `deltas/REV-2.md`, `deltas/REV-10.md`.
-  - Decided: 2026-12-02. Files before folders, so a folder's own documents (a spec's `requirements.md`) sit right
-    under it, above its `deltas` and `findings` folders.
+- [2.6] SUPERSEDED by 2.15 on 2026-12-23 (delta CV-27)
 
 - [2.7] THE Project_Scanner SHALL give each listed file and folder its name as the file system spells it and its
   path relative to the scanned folder, with `/` between names; a file's URL is the scanned folder's URL, as given,
@@ -78,15 +66,9 @@ Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFile
     named `my spec` at `specs/my spec`, and a file named `requirements.md` at `specs/my spec/requirements.md`, whose
     URL is `file:///tmp/P/specs/my%20spec/requirements.md`.
 
-- [2.8] THE Project_Scanner SHALL give the tree a first file: the first Markdown file in list order (2.6), or none
-  when it lists no files.
-  - Example: `README.md`, `specs/a/requirements.md` → `README.md`.
-  - Example: `specs/b/x.md`, `clear/rules.md` → `clear/rules.md`.
-  - Example: `notes.txt` only → none.
+- [2.8] SUPERSEDED by 2.16 on 2026-12-23 (delta CV-27)
 
-- [2.9] WHEN the scanned folder has no Markdown files, THE Project_Scanner SHALL return a folder tree with no items
-  and no first file, not an error.
-  - Example: an empty folder → no items, no first file.
+- [2.9] SUPERSEDED by 2.17 on 2026-12-23 (delta CV-27)
 
 - [2.10] WHEN a folder inside the scanned folder can't be read, THE Project_Scanner SHALL leave it out and list
   everything else.
@@ -110,6 +92,56 @@ Subjects: THE Project_Scanner (`ProjectScanning`), THE File_Reader (`ProjectFile
     the owner asked for them (2026-12-03). `.git` holds only Git's own files, and can be large.
   - Decided: 2026-12-03. The project's name (4.1) still never comes from a hidden entry: it comes from the files
     a project shows.
+
+- [2.13] WHEN a folder is scanned, THE Project_Scanner SHALL list every Markdown file inside it, at any depth, and
+  every other file inside its CLEAR folder, the folder named `clear`, in that letter case, directly inside the
+  scanned folder, at any depth, that isn't hidden: whose name, and the names of the folders between it and the
+  CLEAR folder, don't start with `.`; each inside the folders that lead to it.
+  - Must not: list a file that isn't a Markdown file (1.1) from anywhere but the CLEAR folder, list such a file that
+    is hidden there, or list a file anywhere but inside its own folder.
+  - Example: `README.md`, `notes.txt`, `specs/a/requirements.md`, `specs/a/deltas/CV-1-add.md` → lists
+    `README.md`, `specs`, `specs/a`, `specs/a/requirements.md`, `specs/a/deltas`, `specs/a/deltas/CV-1-add.md`.
+  - Example: `clear/rules.md`, `clear/VERSION`, `clear/models.yaml`, `clear/bin/clear`, `clear/.DS_Store`,
+    `specs/clear/x.yaml`, `docs/clear/y.json` → lists `clear`, `clear/models.yaml`, `clear/rules.md`,
+    `clear/VERSION`, `clear/bin`, `clear/bin/clear`.
+  - Example: `CLEAR/VERSION` and `a.md` → lists `a.md` (the folder's name is in another letter case).
+  - Example: `clear/.notes.md`, `clear/.cache/x.yaml`, `clear/.cache/y.md` → lists `clear`, `clear/.notes.md`,
+    `clear/.cache`, `clear/.cache/y.md` (Markdown files are listed hidden or not, 2.12).
+  - Decided: 2026-12-23. The owner asked (2026-12-22) for CLEARView to open every file in the `clear` folder, the
+    command's script among them, and chose (2026-12-23) that folder only: elsewhere, only Markdown files are
+    listed. Hidden files, such as Finder's `.DS_Store`, are left out of it.
+
+- [2.14] WHEN a folder is scanned, THE Project_Scanner SHALL leave out every folder that holds no file it lists
+  (2.13) at any depth.
+  - Must not: list an empty folder, or one that holds only files it doesn't list and such folders.
+  - Example: `src/main.swift`, `empty/`, `docs/images/a.png`, `docs/guide.md` → lists `docs`, `docs/guide.md`.
+  - Example: `clear/.DS_Store` and `clear/sandbox/` → lists nothing.
+
+- [2.15] THE Project_Scanner SHALL list, within each folder, its files first and then its folders, each group in
+  Finder's name order (`localizedStandardCompare`: letter case ignored, numbers compared by value).
+  - Example: `b.md`, `A.md`, `z/x.md`, `a/y.md` → lists `A.md`, `b.md`, `a`, `a/y.md`, `z`, `z/x.md`.
+  - Example: `deltas/REV-10.md`, `deltas/REV-2.md` → lists `deltas`, `deltas/REV-2.md`, `deltas/REV-10.md`.
+  - Example: `clear/VERSION`, `clear/todo.json`, `clear/rules.md`, `clear/dependencies.yaml` → lists `clear`,
+    `clear/dependencies.yaml`, `clear/rules.md`, `clear/todo.json`, `clear/VERSION`.
+  - Decided: 2026-12-02. Files before folders, so a folder's own documents (a spec's `requirements.md`) sit right
+    under it, above its `deltas` and `findings` folders. 2026-12-23 (delta CV-27): files, not only Markdown files,
+    as the CLEAR folder lists others (2.13).
+
+- [2.16] THE Project_Scanner SHALL give the tree a first file: the first Markdown file in list order (2.15), or none
+  when it lists no Markdown file.
+  - Example: `README.md`, `specs/a/requirements.md` → `README.md`.
+  - Example: `specs/b/x.md`, `clear/rules.md` → `clear/rules.md`.
+  - Example: `clear/VERSION`, `clear/rules.md` → `clear/rules.md` (`VERSION` comes after it in Finder's order, and
+    isn't Markdown); `clear/models.yaml`, `docs/a.md` → `docs/a.md`.
+  - Example: `notes.txt` only → none; `clear/VERSION` only → none, though the tree lists it.
+  - Decided: 2026-12-23 (delta CV-27). 2.8 with "no Markdown file" for "no files": the CLEAR folder's other files
+    are listed (2.13) but never shown first.
+
+- [2.17] WHEN the scan lists no files (2.13), THE Project_Scanner SHALL return a folder tree with no items and no
+  first file, not an error.
+  - Example: an empty folder → no items, no first file.
+  - Example: `notes.txt` and `clear/.DS_Store` → no items, no first file.
+  - Example: `clear/VERSION` only → the tree lists `clear` and `clear/VERSION`, with no first file (2.16).
 
 ### Requirement 3: What can be opened
 

@@ -734,6 +734,12 @@ public protocol ViewerWindowEntryPoint {
     static func folderPageDocument(_ page: ViewerFolderPage) -> MarkdownDocument
     /// The Markdown document an evidence file's page is shown as (viewer-window#15.8).
     static func evidenceFileDocument(_ file: EvidenceFile) -> MarkdownDocument
+    /// The Markdown document the page of a file that isn't a Markdown file is shown as: its name, its path and its
+    /// text, `text`, as a code block, at the file's path `relativePath` (viewer-window#5.17).
+    static func textFileDocument(relativePath: String, text: String) -> MarkdownDocument
+    /// The language that names the code block of `textFileDocument` for a file named `name` holding `text`, or nil
+    /// for none (viewer-window#5.17).
+    static func textFileLanguage(name: String, text: String) -> String?
     /// What a spec's row shows of its Gate 2 state, or nil for a Tier 3 spec (viewer-window#15.2).
     static func evidenceGate2Label(_ gate2: EvidenceGate2) -> ViewerEvidenceLabel?
     /// What a clause's row shows of its result in its spec's report (viewer-window#15.3).

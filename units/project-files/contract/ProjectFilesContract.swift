@@ -10,7 +10,7 @@ nonisolated public enum ProjectKind: Hashable, Sendable {
     case singleFile
 }
 
-/// A listed Markdown file.
+/// A listed file: a Markdown file, or any file of the CLEAR folder (project-files#2.13).
 nonisolated public struct ProjectFile: Hashable, Sendable, Identifiable {
     /// The name as the file system spells it, such as `requirements.md` (project-files#2.7).
     public let name: String
@@ -28,7 +28,7 @@ nonisolated public struct ProjectFile: Hashable, Sendable, Identifiable {
     }
 }
 
-/// A listed folder and what it holds, files first, then folders (project-files#2.6).
+/// A listed folder and what it holds, files first, then folders (project-files#2.15).
 nonisolated public struct ProjectFolder: Hashable, Sendable, Identifiable {
     public let name: String
     /// The path from the tree's root, with `/` between names, such as `specs/a`.
@@ -64,9 +64,9 @@ nonisolated public struct ProjectTree: Hashable, Sendable {
     public let root: URL
     /// The project's name (project-files, Requirement 4).
     public let name: String
-    /// The top level, in list order (project-files#2.6).
+    /// The top level, in list order (project-files#2.15).
     public let items: [ProjectItem]
-    /// The first Markdown file in list order, if any (project-files#2.8).
+    /// The first Markdown file in list order, if any (project-files#2.16).
     public let firstFile: ProjectFile?
 
     public init(kind: ProjectKind, root: URL, name: String, items: [ProjectItem], firstFile: ProjectFile?) {

@@ -32,6 +32,8 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
     public static func folderPurpose(_ relativePath: String, in tree: ProjectTree) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func folderPageDocument(_ page: ViewerFolderPage) -> MarkdownDocument { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceFileDocument(_ file: EvidenceFile) -> MarkdownDocument { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func textFileDocument(relativePath: String, text: String) -> MarkdownDocument { fatalError("stub: the auditor's sandbox has no implementation") }
+    public static func textFileLanguage(name: String, text: String) -> String? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceGate2Label(_ gate2: EvidenceGate2) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceResultLabel(_ clause: EvidenceClause) -> ViewerEvidenceLabel { fatalError("stub: the auditor's sandbox has no implementation") }
     public static func evidenceFlag(_ clause: EvidenceClause) -> ViewerEvidenceLabel? { fatalError("stub: the auditor's sandbox has no implementation") }

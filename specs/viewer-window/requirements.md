@@ -102,12 +102,7 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     `expandedFolders` → {`specs`, `specs/a`}.
   - Example: first file `README.md` → `expandedFolders` → {}.
 
-- [3.3] WHEN the opened folder has no Markdown files, THE Viewer SHALL select nothing and say so in the detail pane,
-  naming the folder by its own name, with an Open… button.
-  - Example: opening `/tmp/Empty`, whose scan returns no items → selection nil; `detail` is `.message` with title
-    "No Markdown Files", text "Empty has no .md or .markdown files.", and the Open… button.
-  - Example: the scan of `/tmp/Empty` returns no items and the name "Tools" (from `Tools.xcodeproj`) → the same
-    text, "Empty has no .md or .markdown files."; selecting nil then → the same message.
+- [3.3] SUPERSEDED by 3.8 on 2026-12-23 (delta CV-27)
 
 - [3.4] WHEN a folder or file can't be opened, THE Viewer SHALL show nothing in the sidebar and say why in the
   detail pane, naming it, with an Open… button.
@@ -151,6 +146,19 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Decided: 2026-12-06. The owner asked (2026-12-06) for a warning before opening, or a Cancel once opening takes
     longer than about 5 seconds, as opening a disk's top folder scans every folder on it. How long a folder takes
     isn't known until it has been scanned, so CLEARView offers Cancel.
+
+- [3.8] WHEN the opened folder's tree lists no files (project-files#2.17), THE Viewer SHALL select nothing and say so
+  in the detail pane, naming the folder by its own name, with an Open… button. WHEN it lists files but no first file,
+  as when its only files are the CLEAR folder's (project-files#2.16), THE Viewer SHALL select nothing and ask for a
+  file (5.12).
+  - Example: opening `/tmp/Empty`, whose scan returns no items → selection nil; `detail` is `.message` with title
+    "No Markdown Files", text "Empty has no .md or .markdown files.", and the Open… button.
+  - Example: the scan of `/tmp/Empty` returns no items and the name "Tools" (from `Tools.xcodeproj`) → the same
+    text, "Empty has no .md or .markdown files."; selecting nil then → the same message.
+  - Example: opening `/tmp/P`, whose scan lists `clear` and `clear/VERSION` and no first file → selection nil, and
+    `detail` is the message "No File Selected" (5.12).
+  - Decided: 2026-12-23 (delta CV-27). 3.3 with "lists no files" for "has no Markdown files", as a folder can now
+    list the CLEAR folder's files and no Markdown file.
 
 ### Requirement 4: Opening a single file
 
@@ -314,7 +322,9 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Decided: 2026-12-07. The owner asked (2026-12-07) for Show in Finder in the sidebar's shortcut menu, which held
     only Open in New Tab, opening a Finder window or tab that shows where the file is.
 
-- [5.14] WHEN the user clicks in the sidebar's Files list, THE Viewer SHALL give the list keyboard focus, wherever it
+- [5.14] SUPERSEDED by 5.16 on 2026-12-23 (delta CV-27)
+
+- [5.16] WHEN the user clicks in the sidebar's Files list, THE Viewer SHALL give the list keyboard focus, wherever it
   was before, as on the page or in a field. While the list has keyboard focus, Up and Down SHALL select the row above
   or below and show it in the current tab (5.10), Right SHALL open a closed folder (5.2), and Left SHALL close an
   open folder and, on a file or a closed folder that a folder holds, select that folder and show its page.
@@ -326,8 +336,8 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
   - Example: in the running app, with the page clicked last, clicking the selected row and then pressing Up → the
     row above is selected and shown. (Checked by hand in the running app.)
   - Example: in the running app, with `clear` closed and selected and the list focused: Right → `clear` opens; Down
-    → `clear/rules.md` is selected and shown; Left → `clear` is selected and its page shown; Left → `clear` closes.
-    (Checked by hand in the running app.)
+    → the first file `clear` holds, in list order (project-files#2.15), is selected and shown; Left → `clear` is
+    selected and its page shown; Left → `clear` closes. (Checked by hand in the running app.)
   - Example: in the running app, with the list focused: Up on the first row, Down on the last, and Left on
     `README.md` or on a closed `specs`, which no folder holds → nothing changes. (Checked by hand in the running
     app.)
@@ -335,6 +345,31 @@ Subjects: THE Viewer (a model and its window), THE Window_Set (the app's windows
     and folders, and asked for Right and Left to open and close a folder. Built with the macOS 27 SDK, a SwiftUI
     sidebar list doesn't take keyboard focus when clicked, as it did built with the macOS 15 SDK, so the page kept
     focus and the keys scrolled it. With focus, the keys are the list's own, macOS's outline view's, as in Finder.
+    2026-12-23 (delta CV-27): `clear` lists every file it holds (project-files#2.13), so the file after it is no
+    longer `clear/rules.md` in a CLEAR project.
+
+- [5.17] WHEN a tab is to show a listed file that isn't a Markdown file (project-files#1.1), whichever way it comes
+  to be shown (5.10, 5.11, 10.3, 10.4, 10.5, 12.6), THE Viewer SHALL show it as a page holding, in order: the file's name as a heading; its path; and then its whole
+  text as a code block, in fences longer than any run of backticks in the text, each line as it is in the file,
+  named for its language so the page colours it (markdown-view#2.3): `yaml` for a name ending in `.yaml` or `.yml`,
+  `json` for `.json`, `swift` for `.swift`, `python` for `.py`, and `bash` for `.sh`, in any letter case; for a name
+  with no extension, whose first line starts with `#!`, `python` when a word after the `#!` (the words between
+  spaces, tabs and `/`) starts with `python`, else `bash` when one is `sh`, `bash` or `zsh`; and no language
+  otherwise. The page is read-only, as every page is (markdown-view, Requirement
+  5), and it is read and watched as a Markdown file is (5.8).
+  - Must not: show such a file's text as Markdown, or change a line of it.
+  - Example: `textFileDocument` of `clear/models.yaml`, holding "pin: exact\n" → the document at that path whose
+    lines are `# models.yaml`, a blank line, the path between backticks, a blank line, three backticks and `yaml`,
+    `pin: exact`, and three backticks.
+  - Example: `clear/bin/clear` whose first line is `#!/usr/bin/env python3` → `python`; `run` whose first line is
+    `#!/bin/zsh` → `bash`; `#!/usr/bin/fish` → no language; `#!python3` → `python`; `#!/bin/sh python` → `python`;
+    `clear/VERSION` holding "clear: 0.8" → no language; `clear/todo.json` → `json`; `x.YAML` → `yaml`; a file holding a line of four backticks → fences of five.
+  - Example: in the running app, choosing `clear/models.yaml` in CLEARView's own folder shows the heading
+    models.yaml, its path, and its text in YAML's colours; `clear/bin/clear` shows the script in Python's colours.
+    (Checked by hand in the running app.)
+  - Decided: 2026-12-23. The owner asked (2026-12-22) for CLEARView to open the `clear` folder's files, the
+    command's script among them, as text. The page is an evidence file's page (15.8) without its "Uses:" line, so
+    every file that isn't Markdown is shown the same way.
 
 ### Requirement 6: Title
 
