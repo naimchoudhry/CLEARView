@@ -1,0 +1,14 @@
+{
+  "spec": "view-options",
+  "clause": "3.3",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T07:00:22Z",
+  "note": "1.5.4 (15): pinched out on a spec, the page grew smoothly while pinching",
+  "key": "clause-a864acb6e24f",
+  "build": "1.5.4 (15)",
+  "files": [
+    "units/view-options/src/PinchToZoom.swift"
+  ],
+  "head": "83bf8dd5d407204756b726041a4adb37f3e1a6bc"
+}
