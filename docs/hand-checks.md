@@ -1460,6 +1460,7 @@ rm -r ~/Desktop/TasksDemo/specs/demo/observed
 - Check: right-click a link, an image and plain text. The menu may offer Copy Link and similar commands.
 - Check: it offers none of Open Link, Open Link in New Window, Download Linked File, Open Image in New Window,
   Download Image or Reload.
+- Check: Control-click a word of plain text: the menu has no Search with Google (CV-28).
 - Seen: not tried.
 
 ## After the hand checks

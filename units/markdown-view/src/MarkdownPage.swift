@@ -361,6 +361,8 @@ private final class MarkdownWebView: WKWebView {
         "WKMenuItemIdentifierDownloadImage", "WKMenuItemIdentifierOpenFrameInNewWindow",
         "WKMenuItemIdentifierOpenMediaInNewWindow", "WKMenuItemIdentifierDownloadMedia",
         "WKMenuItemIdentifierReload", "WKMenuItemIdentifierGoBack", "WKMenuItemIdentifierGoForward",
+        // Search with Google, on selected text, opens the default browser (CV-28).
+        "WKMenuItemIdentifierSearchWeb",
     ]
 
     override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {

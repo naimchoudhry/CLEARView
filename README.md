@@ -30,6 +30,7 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
   command, `clear/bin/clear`, in Python's colours. Before, only the folder's Markdown files were listed.
 - **Loading.** A file that takes a moment to show, such as `clear/bin/clear`, now shows an empty page with
   "Loading…" and a spinner, not the file before it.
+- **Fixed:** Control-clicking a word on a page no longer offers Search with Google, which opened your browser.
 
 ### 1.5.4
 
