@@ -5,11 +5,11 @@
 // clear-implements: viewer-window#2.4
 // clear-implements: viewer-window#3.1
 // clear-implements: viewer-window#3.2
-// clear-implements: viewer-window#3.3
 // clear-implements: viewer-window#3.4
 // clear-implements: viewer-window#3.5
 // clear-implements: viewer-window#3.6
 // clear-implements: viewer-window#3.7
+// clear-implements: viewer-window#3.8
 // clear-implements: viewer-window#4.1
 // clear-implements: viewer-window#5.8
 // clear-implements: viewer-window#9.10

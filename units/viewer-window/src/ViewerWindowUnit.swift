@@ -157,6 +157,14 @@ public enum ViewerWindowUnit: ViewerWindowEntryPoint {
         ViewerEvidencePageMarkdown.document(for: file)
     }
 
+    public static func textFileDocument(relativePath: String, text: String) -> MarkdownDocument {
+        ViewerEvidencePageMarkdown.textDocument(relativePath: relativePath, text: text)
+    }
+
+    public static func textFileLanguage(name: String, text: String) -> String? {
+        ViewerEvidencePageMarkdown.language(name: name, text: text)
+    }
+
     public static func evidenceGate2Label(_ gate2: EvidenceGate2) -> ViewerEvidenceLabel? {
         ViewerEvidenceLabels.gate2(gate2)
     }

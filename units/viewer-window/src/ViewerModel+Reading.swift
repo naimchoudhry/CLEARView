@@ -2,6 +2,7 @@
 // clear-implements: viewer-window#5.6
 // clear-implements: viewer-window#5.8
 // clear-implements: viewer-window#5.10
+// clear-implements: viewer-window#5.17
 // clear-implements: viewer-window#8.4
 // clear-implements: viewer-window#14.1
 // clear-implements: viewer-window#14.5
@@ -37,7 +38,10 @@ extension ViewerModel {
             let detail: ViewerDetail
             do throws(ProjectFilesError) {
                 let text = try await reader.read(file.url)
-                detail = .document(MarkdownDocument(text: text, relativePath: file.relativePath))
+                // A file that isn't Markdown, such as the CLEAR folder's, is shown as its text on a page (5.17).
+                detail = .document(ViewerEvidencePageMarkdown.isMarkdown(file.name)
+                    ? MarkdownDocument(text: text, relativePath: file.relativePath)
+                    : ViewerEvidencePageMarkdown.textDocument(relativePath: file.relativePath, text: text))
             } catch {
                 detail = .message(ViewerMessages.cantRead(file, error))
             }

@@ -23,6 +23,12 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 
 ## What's new
 
+### 1.5.5
+
+- **The clear folder's files.** In a project's `clear` folder, the sidebar now lists every file, not only Markdown
+  ones, and shows each as a page of its text: `VERSION`, the YAML and JSON settings and records, and the CLEAR
+  command, `clear/bin/clear`, in Python's colours. Before, only the folder's Markdown files were listed.
+
 ### 1.5.4
 
 - **Faster hand checks in a row.** When you record several hand checks, or carry out other tasks, one after another,
@@ -209,8 +215,9 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 
 - **A whole project in one window.** Open a folder and the sidebar lists every `.md` and `.markdown` file in it, at
   any depth, inside the folders that lead to it. Hidden files and folders, such as Kiro's `.kiro` folder, are listed
-  like any others. Folders without Markdown files, the `.git` folder, packages (such as `.xcodeproj` and `.app`) and
-  symbolic links are left out.
+  like any others. In a project's `clear` folder, every file is listed, not only Markdown ones, and a file that isn't
+  Markdown shows as a page of its text, coloured for YAML, JSON, Swift, Python and shell scripts. Folders without
+  listed files, the `.git` folder, packages (such as `.xcodeproj` and `.app`) and symbolic links are left out.
 - **Collapsible folders.** Open and close any folder from its disclosure triangle. In each folder its files come
   first, then its subfolders, each in Finder's name order, so a spec's `requirements.md` sits right above its
   `deltas` and `findings`.

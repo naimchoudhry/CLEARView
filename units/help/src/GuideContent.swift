@@ -70,10 +70,11 @@ enum GuideContent {
 
     ## What's listed
 
-    The sidebar lists every Markdown file in the folder, at any depth, inside the folders that lead to it.
+    The sidebar lists every Markdown file in the folder, at any depth, inside the folders that lead to it. In a project's `clear` folder, it lists every file, not only Markdown ones: `VERSION`, the YAML and JSON files, and the CLEAR command itself, `clear/bin/clear`.
 
-    - Hidden files and folders, such as Kiro's `.kiro` and GitHub's `.github`, are listed like any others.
-    - The `.git` folder, folders without Markdown files, packages (such as `.xcodeproj` and `.app`) and symbolic links are left out.
+    - Hidden files and folders, such as Kiro's `.kiro` and GitHub's `.github`, are listed like any others, except hidden files in the `clear` folder, such as Finder's `.DS_Store`.
+    - A file that isn't Markdown shows as a page with its name, its path and its text, coloured for YAML, JSON, Swift, Python and shell scripts.
+    - The `.git` folder, folders without listed files, packages (such as `.xcodeproj` and `.app`) and symbolic links are left out.
     - In each folder, its files come first, then its folders, each in Finder's name order.
 
     ## The title bar

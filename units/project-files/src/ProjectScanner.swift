@@ -1,14 +1,14 @@
-// clear-implements: project-files#2.1
-// clear-implements: project-files#2.2
 // clear-implements: project-files#2.4
 // clear-implements: project-files#2.5
-// clear-implements: project-files#2.6
 // clear-implements: project-files#2.7
-// clear-implements: project-files#2.8
-// clear-implements: project-files#2.9
 // clear-implements: project-files#2.10
 // clear-implements: project-files#2.11
 // clear-implements: project-files#2.12
+// clear-implements: project-files#2.13
+// clear-implements: project-files#2.14
+// clear-implements: project-files#2.15
+// clear-implements: project-files#2.16
+// clear-implements: project-files#2.17
 // clear-implements: project-files#3.1
 // clear-implements: project-files#3.2
 // clear-implements: project-files#3.3
@@ -50,14 +50,16 @@ nonisolated struct ProjectScanner: ProjectScanning {
         guard let entries = ScanEntry.entries(in: root) else {
             throw .unreadable
         }
-        let items = try listedItems(of: entries, at: "")
+        let items = try listedItems(of: entries, at: "", inClearFolder: false)
         return ProjectTree(kind: .folder, root: root, name: ProjectNameFinder.name(of: root, entries: entries),
                            items: items, firstFile: firstFile(in: items))
     }
 
-    /// A folder's Markdown files, then its folders that hold any, each group in Finder's order.
-    private static func listedItems(of entries: [ScanEntry], at folderPath: String) throws(ProjectFilesError)
-        -> [ProjectItem]
+    /// A folder's listed files, then its folders that hold any, each group in Finder's order: Markdown files, and,
+    /// inside the CLEAR folder (`clear`, directly inside the scanned folder), every file that isn't hidden, nor in a
+    /// hidden folder there (2.13).
+    private static func listedItems(of entries: [ScanEntry], at folderPath: String, inClearFolder: Bool)
+        throws(ProjectFilesError) -> [ProjectItem]
     {
         try stopIfCancelled()
         var files: [ProjectItem] = []
@@ -68,25 +70,29 @@ nonisolated struct ProjectScanner: ProjectScanning {
             let path = folderPath.isEmpty ? entry.name : "\(folderPath)/\(entry.name)"
             if entry.isFolder {
                 // Packages show as one item in Finder, so their insides aren't the project's; a folder that can't
-                // be read is left out, and so is one with no Markdown file in it.
+                // be read is left out, and so is one with no listed file in it.
                 guard !entry.isPackage, let inner = ScanEntry.entries(in: entry.url) else { continue }
-                let items = try listedItems(of: inner, at: path)
+                let items = try listedItems(of: inner, at: path,
+                                            inClearFolder: (inClearFolder && !entry.name.hasPrefix("."))
+                                                || (folderPath.isEmpty && entry.name == "clear"))
                 if !items.isEmpty {
                     folders.append(.folder(ProjectFolder(name: entry.name, relativePath: path, items: items)))
                 }
-            } else if entry.isRegularFile && MarkdownFileName.matches(entry.name) {
+            } else if entry.isRegularFile
+                        && (MarkdownFileName.matches(entry.name) || (inClearFolder && !entry.name.hasPrefix("."))) {
                 files.append(.file(ProjectFile(name: entry.name, relativePath: path, url: entry.url)))
             }
         }
         return files + folders
     }
 
-    /// Files come before folders at every level, so the first file found depth first is the first in list order.
+    /// Files come before folders at every level, so the first Markdown file found depth first is the first in list
+    /// order (2.8); the CLEAR folder's other files never are.
     private static func firstFile(in items: [ProjectItem]) -> ProjectFile? {
         for item in items {
             switch item {
             case .file(let file):
-                return file
+                if MarkdownFileName.matches(file.name) { return file }
             case .folder(let folder):
                 if let file = firstFile(in: folder.items) { return file }
             }

@@ -1,7 +1,7 @@
-# CLEARView 1.5.4: hand checks
+# CLEARView 1.5.5: hand checks
 
 The release is held until a person records the checks below in the installed app, `/Applications/CLEARView.app`, on
-the build that will ship, 1.5.4 (15). Install it first with `./install.sh`.
+the build that will ship, 1.5.5 (16). Install it first with `./install.sh`.
 
 Since CLEAR 0.5 (PROC-16), a person checks by hand only the clauses that a release's spec deltas add or clarify, and,
 in the Tier 2 specs (evidence, project-files, viewer-window and web-content-safety), one in ten of the clauses the
@@ -563,6 +563,16 @@ mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDe
   `clear`, `docs`, `specs` and `vendor` were 20, 18, 21 and 16 points high, for four different symbols, and every
   row was 32 points tall. The window sat in the Stage Manager strip, so the symbols themselves were not seen there.
 
+**viewer-window#5.17: a file that isn't Markdown**
+- Check: in CLEARView's own folder, open `clear`: it lists `VERSION`, `dependencies.yaml`, `models.yaml`,
+  `todo.json` and the others beside `rules.md`, and `bin` with `clear` in it; no `.DS_Store`.
+- Check: choose `clear/models.yaml`: the page shows the heading models.yaml, the path `clear/models.yaml`, then the
+  file's text in a code block in YAML's colours, line for line as in the file.
+- Check: choose `clear/bin/clear`: the script shows in Python's colours. Choose `clear/VERSION`: its two lines show
+  uncoloured. Choose `clear/todo.json`: JSON's colours.
+- Check: with `clear/todo.json` shown, click Refresh in Tasks: the page shows the new list once it's written (5.8).
+- Check: ⌘F and type `exact` on `models.yaml`'s page: the match shows in yellow.
+
 **viewer-window#5.13: Show in Finder**
 - Check: Control-click a file in the sidebar. Its shortcut menu shows Open in New Tab, a divider, then Show in
   Finder. (macOS may add items of its own, such as Ask Siri.)
@@ -574,13 +584,13 @@ mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDe
   folder, `README.md` selected; for `specs`, Finder brought that window back with `specs` selected. Whether the
   tabs and open folders stayed as they were was not looked at.
 
-**viewer-window#5.14: the arrow keys in the Files list**
+**viewer-window#5.16: the arrow keys in the Files list**
 - Check: open a folder, click in the page, then click another row in the sidebar. The row shows selected in the
   accent colour, not grey. Press Down, then Up: the file or folder below, then above, is selected and shown in the
   current tab.
 - Check: click in the page, then click the row that's already selected, and press Up or Down: the selection moves.
 - Check: click a closed folder and press Right: it opens. Press Down: the first file or folder in it is selected and
-  shown. Press Left: the folder is selected again and its page shown. Press Left again: it closes.
+  shown; for CLEARView's own `clear`, that is `dependencies.yaml`, as its other files are listed now (5.17). Press Left: the folder is selected again and its page shown. Press Left again: it closes.
 - Check: Up on the first row, Down on the last, and Left on a file or a closed folder at the top of the tree change
   nothing.
 - Check: click in the page, then switch tabs with ⇧⌘]. The sidebar's highlight moves to that tab's file in grey,

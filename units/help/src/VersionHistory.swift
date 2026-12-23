@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.16
+// clear-implements: help#4.17
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.5.5 — December 2026
+
+    - **The clear folder's files:** In a project's `clear` folder, the sidebar now lists every file, not only Markdown ones, and shows each as a page of its text: `VERSION`, the YAML and JSON settings and records, and the CLEAR command, `clear/bin/clear`, in Python's colours. Before, only the folder's Markdown files were listed.
+
     ## 1.5.4 — December 2026
 
     - **Faster hand checks in a row:** When you record several hand checks, or carry out other tasks, one after another, the Tasks list is now brought up to date once, after the last, and each task leaves the list as soon as it's done. Before, each one waited for the list to be brought up to date after the one before.

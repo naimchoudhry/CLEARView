@@ -1,3 +1,4 @@
+// clear-implements: viewer-window#5.17
 // clear-implements: viewer-window#15.2
 // clear-implements: viewer-window#15.3
 // clear-implements: viewer-window#15.4
@@ -19,13 +20,56 @@ enum ViewerEvidencePageMarkdown {
         if !file.uses.isEmpty {
             text += "Uses: " + file.uses.map { link(to: $0, from: file.path) }.joined(separator: ", ") + "\n\n"
         }
-        let fence = String(repeating: "`", count: max(3, longestBacktickRun(in: file.text) + 1))
-        text += fence + "swift\n"
-        for line in lines(of: file.text) {
-            text += line + "\n"
-        }
-        text += fence + "\n"
+        text += codeBlock(file.text, language: "swift")
         return MarkdownDocument(text: text, relativePath: file.path)
+    }
+
+    /// The page of a file that isn't a Markdown file (5.17): an evidence file's page without its "Uses:" line, its
+    /// code block named for the file's language, or for none.
+    static func textDocument(relativePath: String, text fileText: String) -> MarkdownDocument {
+        let name = ViewerModel.name(of: relativePath)
+        var text = "# " + ViewerMarkdownEscaping.plain(name) + "\n\n"
+        text += codeSpan(relativePath) + "\n\n"
+        text += codeBlock(fileText, language: language(name: name, text: fileText) ?? "")
+        return MarkdownDocument(text: text, relativePath: relativePath)
+    }
+
+    /// Whether `name` is a Markdown file's name, as project-files#1.1 has it: `.md` or `.markdown`, in any letter case,
+    /// after at least one other character.
+    static func isMarkdown(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        return [".md", ".markdown"].contains { lower.hasSuffix($0) && lower.count > $0.count }
+    }
+
+    /// The language a file's code block is named for, by its extension, or, with none, by a `#!` first line (5.17).
+    static func language(name: String, text: String) -> String? {
+        // An extension follows the last dot, when that dot is neither the name's first character nor its last.
+        if let dot = name.lastIndex(of: "."), dot > name.startIndex, name.index(after: dot) < name.endIndex {
+            switch name[name.index(after: dot)...].lowercased() {
+            case "yaml", "yml": return "yaml"
+            case "json": return "json"
+            case "swift": return "swift"
+            case "py": return "python"
+            case "sh": return "bash"
+            default: return nil
+            }
+        }
+        let firstLine = text.prefix { $0 != "\n" }
+        guard firstLine.hasPrefix("#!") else { return nil }
+        let words = firstLine.dropFirst(2).split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "/" })
+        if words.contains(where: { $0.hasPrefix("python") }) { return "python" }
+        if words.contains(where: { ["sh", "bash", "zsh"].contains(String($0)) }) { return "bash" }
+        return nil
+    }
+
+    /// `text` as a code block named `language`, each line as it is, in fences longer than any run of backticks in it.
+    private static func codeBlock(_ text: String, language: String) -> String {
+        let fence = String(repeating: "`", count: max(3, longestBacktickRun(in: text) + 1))
+        var block = fence + language + "\n"
+        for line in lines(of: text) {
+            block += line + "\n"
+        }
+        return block + fence + "\n"
     }
 
     /// The file's lines as it has them: split at each line feed, the last line break ending the last line rather than
