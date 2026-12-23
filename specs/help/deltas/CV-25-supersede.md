@@ -34,3 +34,5 @@ Version: CLEARView 1.5.4 (15) (viewer-window CV-25-supersede).
 Open questions for Gate 1:
 - As in CV-15 to CV-21, the new tags lapse the checks of every clause tagged in the files that hold them
   (`HelpUnit.swift`, `VersionHistory.swift` and `app/AppServices.swift`), across help, view-options and viewer-window.
+
+Answers to the backward check (`findings/CV-25.md`, 2026-12-22): no flags and nothing open.

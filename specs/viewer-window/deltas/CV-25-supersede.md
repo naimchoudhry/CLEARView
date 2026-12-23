@@ -50,3 +50,14 @@ Open questions for Gate 1:
   which looks stuck when many are queued.
 - 16.13 is cited by 22 other clauses for running one command at a time; those citations stay as they are, as with
   earlier supersedes (5.1 in CV-19). Its evidence and its hand check move to 16.24.
+
+Answers to the backward check (`findings/CV-25.md`, 2026-12-22):
+- Flags 1 and 2, a put-off refresh after a run that couldn't start or lacked its subcommand, and a run stopped while
+  another waits: the auditor added tests for both to `TasksBatchTests.swift`.
+- Flag 3, hiding a finished task is in the view: the view only leaves out the tasks in `finishedTasks`, which the
+  tests check; the running app's step under 16.27 in `docs/hand-checks.md` checks the rest.
+- Flag 4: the tests and fixtures no longer cite 16.13. Comments in the source still name it, as the tombstone says
+  where its text went; they are not tags.
+- Flag 5: `docs/hand-checks.md` names 1.5.4 (15).
+- Open, a list written by a `clear/bin/clear todo` run elsewhere: 16.27 means the window's own run, the one that
+  follows the actions; left as it is.

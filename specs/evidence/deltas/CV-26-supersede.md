@@ -37,3 +37,6 @@ Hazards:
 - H10: doesn't apply, no screen.
 
 Version: CLEARView 1.5.4 (15), with CV-25, as the owner chose (2026-12-22).
+
+Answers to the backward check (`findings/CV-26.md`, 2026-12-22):
+- Flag 1: the contract's doc comments cite 6.6.

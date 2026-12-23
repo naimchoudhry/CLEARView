@@ -39,3 +39,7 @@ Version: CLEARView 1.5.4 (15) (viewer-window CV-26-supersede).
 
 Open questions for Gate 1:
 - As in CV-15 to CV-25, the new tags lapse the checks of every clause tagged in the files that hold them.
+
+Answers to the backward check (`findings/CV-26.md`, 2026-12-22):
+- Flag 1: the Guide says the page lists every command of CLEAR 0.8.
+- Open, `README.md` said CLEARView follows CLEAR 0.5: it says 0.8, in 1.5.4.

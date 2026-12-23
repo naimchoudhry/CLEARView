@@ -57,3 +57,9 @@ Open questions for Gate 1:
   evidence with it. The alternative, changing CV-25's delta, would lapse its three Gate 1 approvals as well.
 - The times are when the sheet appeared and when you confirmed. A sheet left open a long time records that, and the
   command refuses an answer more than six hours after it was shown: the run then fails with its message.
+
+Answers to the backward check (`findings/CV-26.md`, 2026-12-22):
+- Flag 1, the sheet's time of showing is passed by the view: the running app's step under 16.27 in
+  `docs/hand-checks.md` reads the record and checks `shown` comes before the click and `answered` after it.
+- Open, `--answered` is taken once the sheet has gone, a moment after the click: close enough. The gap is a fraction
+  of a second, and it can only make an answer look slower, never faster, against `clear status`'s 5 seconds.

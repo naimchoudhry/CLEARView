@@ -267,7 +267,7 @@ nonisolated public struct EvidenceTask: Hashable, Sendable, Identifiable {
     /// The command that clears it, such as "clear/bin/clear approve CV-12 --spec viewer-window --as product
     /// --gate 1", or nil.
     public let command: String?
-    /// The ways to carry it out by running `clear/bin/clear`, in the list's order (evidence#6.3).
+    /// The ways to carry it out by running `clear/bin/clear`, in the list's order (evidence#6.6).
     public let actions: [EvidenceTaskAction]
 
     public init(id: String, waitsOn: EvidenceTaskOwner, kind: EvidenceTaskKind, what: String, subject: String? = nil,
@@ -372,13 +372,13 @@ nonisolated public struct EvidenceClearRun: Hashable, Sendable {
 }
 
 /// Why the evidence or the remaining tasks list couldn't be read, or `clear/bin/clear` didn't run to its end
-/// (evidence#1.1, #4.1, #6.1, #6.3, #7.2, #7.3).
+/// (evidence#1.1, #4.1, #6.1, #6.6, #7.2, #7.3).
 nonisolated public enum EvidenceError: Error, Hashable, Sendable {
     /// The folder holds no `clear/rules.md`.
     case notACLEARProject
     /// The path isn't under a `units/<unit>/tests/audit/` folder.
     case notAnEvidenceFile
-    /// A file couldn't be read, or `clear/todo.json` isn't a list as evidence#6.5 and #6.3 read one, for the reason
+    /// A file couldn't be read, or `clear/todo.json` isn't a list as evidence#6.5 and #6.6 read one, for the reason
     /// given.
     case unreadable(String)
     /// The person doesn't allow the folder's `clear/bin/clear` to run, so nothing ran (evidence#7.1, #7.2).
