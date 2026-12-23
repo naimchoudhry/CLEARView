@@ -1,0 +1,15 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T16:00:01Z",
+  "note": "Control-clicked a word, a link and an image: no Search with Google, no Open Link/Reload/Back/Forward",
+  "key": "clause-f3abe3c94066",
+  "build": "1.5.5 (16)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift"
+  ],
+  "head": "061d1c26064698370e97d055d76809c44a62ebe1",
+  "sample": "061d1c26064698370e97d055d76809c44a62ebe1"
+}
