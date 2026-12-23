@@ -56,6 +56,8 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
     private var shownDocumentRoot: URL?
     private var hasShownDocument = false
     private var lastRequestedDocument: MarkdownDocument?
+    /// Counts the documents asked for, so the cover stays until the last of them has shown (markdown-view#1.12).
+    private var requestCount = 0
     private var lastRequestedRoot: URL?
     /// The last call asked for; the next one starts when it ends.
     private var lastOperation: Task<Void, Never>?
@@ -104,9 +106,20 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
 
     /// Shows documents in the order they were asked for, each once the page has loaded.
     @discardableResult private func enqueue(_ document: MarkdownDocument) -> Task<Void, Never> {
+        // Documents show in the order asked for, so this one is a new version of the shown one (1.9) exactly when it
+        // has the path and opened folder of the one asked for before it. Another one's cover timer starts now, while
+        // documents before it may still be showing (1.12).
+        let isNewVersion = lastRequestedDocument?.relativePath == document.relativePath
+            && lastRequestedRoot == configuration.root
         lastRequestedDocument = document
         lastRequestedRoot = configuration.root
-        return inOrder { await self.render(document) }
+        requestCount += 1
+        let request = requestCount
+        let askedAt = ContinuousClock.now
+        let coverTimer = isNewVersion ? nil : startCoverTimer(for: document, askedAt: askedAt)
+        return inOrder {
+            await self.render(document, request: request, askedAt: askedAt, coverTimer: coverTimer)
+        }
     }
 
     func find(_ search: MarkdownFindSearch?) async -> MarkdownFindResult {
@@ -178,13 +191,12 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
         if webView.pageZoom != pageZoom { webView.pageZoom = pageZoom }
     }
 
-    private func render(_ document: MarkdownDocument) async {
+    private func render(_ document: MarkdownDocument, request: Int, askedAt: ContinuousClock.Instant,
+                        coverTimer: Task<Void, Never>?) async {
         // The same file again, from the same folder, is a new version of it: the reader stays where they were.
         // Another file starts at the top, and is covered while it takes longer than the delay to show (1.12).
         let root = configuration.root
         let keepsPlace = hasShownDocument && document.relativePath == shownDocumentPath && root == shownDocumentRoot
-        let started = ContinuousClock.now
-        let coverTimer = keepsPlace ? nil : startCoverTimer(for: document)
         defer { coverTimer?.cancel() }
         await waitUntilLoaded()
         shownDocumentPath = document.relativePath
@@ -200,11 +212,11 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
         coverTimer?.cancel()
         // The timer may not have had its turn on the main actor while the page was busy: past the delay, the page
         // is covered all the same, if only until it is drawn.
-        if !keepsPlace, cover.text != Self.loadingText(for: document),
-           ContinuousClock.now - started >= configuration.loadingDelay {
+        if coverTimer != nil, request == requestCount, cover.text != Self.loadingText(for: document),
+           ContinuousClock.now - askedAt >= configuration.loadingDelay {
             setCover(Self.loadingText(for: document))
         }
-        if cover.text != nil, document == lastRequestedDocument {
+        if cover.text != nil, request == requestCount {
             // The page has the document; it is uncovered once WebKit has drawn it, or after a moment where it draws
             // nothing, as a web view outside a window doesn't.
             _ = try? await webView.callAsyncJavaScript(
@@ -223,12 +235,13 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
         }
     }
 
-    /// Covers the page with "Loading <name>…" once the configuration's delay has passed, unless cancelled first.
-    private func startCoverTimer(for document: MarkdownDocument) -> Task<Void, Never> {
-        let delay = configuration.loadingDelay
+    /// Covers the page with "Loading <name>…" once the configuration's delay has passed since the document was asked
+    /// for, unless cancelled first.
+    private func startCoverTimer(for document: MarkdownDocument, askedAt: ContinuousClock.Instant) -> Task<Void, Never> {
+        let deadline = askedAt + configuration.loadingDelay
         let text = Self.loadingText(for: document)
         return Task { [weak self] in
-            try? await Task.sleep(for: delay)
+            try? await Task.sleep(until: deadline)
             guard !Task.isCancelled else { return }
             self?.setCover(text)
         }
@@ -389,7 +402,8 @@ private final class MarkdownPageContainer: NSView {
 }
 
 /// An empty pane in the page's background colour with a spinning indicator and the loading text, hidden while its
-/// text is nil (markdown-view#1.12). It takes no clicks, so nothing under it changes while it shows.
+/// text is nil (markdown-view#1.12). While it shows, it takes the clicks and scrolls over it, so the page under it,
+/// still showing the document before, can't be clicked or scrolled.
 final class MarkdownLoadingCover: NSView {
     /// The page's `--bg`: white, or #1e1e1e in Dark Mode.
     private static let pageBackground = NSColor(name: nil) { appearance in
@@ -433,6 +447,4 @@ final class MarkdownLoadingCover: NSView {
             layer?.backgroundColor = Self.pageBackground.cgColor
         }
     }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
