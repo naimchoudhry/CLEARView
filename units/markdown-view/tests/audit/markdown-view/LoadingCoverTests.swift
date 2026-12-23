@@ -131,9 +131,9 @@ import MarkdownView
 
     // clear-clause: markdown-view#1.12
     // clear-needs: display
-    @Test("markdown-view#1.12: a slow document is covered only once the delay has passed, and uncovered once it has shown", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    @Test("markdown-view#1.12: a slow document is covered only once the delay has passed, well before show returns, and uncovered once it has shown", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
     func slowPastDelay() async throws {
-        let (rig, log) = await loadingPage(delay: .milliseconds(500))
+        let (rig, log) = await loadingPage(delay: .milliseconds(300))
         await rig.show("# One", at: "a.md")
         await slowConverter(rig, milliseconds: 2000)
         log.clear()
@@ -147,9 +147,65 @@ import MarkdownView
         guard log.times.count >= 2 else { return }
         let covered = log.times[0] - start
         let uncovered = log.times[1] - start
-        #expect(covered >= .milliseconds(490), "clause 1.12: expected the cover no sooner than 500 ms, got \(covered)")
-        #expect(log.times[0] < returned, "clause 1.12: expected the cover while the document was still being shown, got it \(covered) after a show that took \(returned - start)")
+        let ahead = returned - log.times[0]
+        #expect(covered >= .milliseconds(290), "clause 1.12: expected the cover no sooner than 300 ms after the show was asked for, got \(covered)")
+        #expect(ahead >= .milliseconds(500), "clause 1.12: expected the cover while the document was still being shown, at least 500 ms before show returned, got \(ahead) before (cover after \(covered))")
         #expect(uncovered >= .milliseconds(1900), "clause 1.12: expected the cover to stay until the document had shown (2 s), uncovered after \(uncovered)")
+    }
+
+    // clear-clause: markdown-view#1.12, markdown-view#6.11
+    // clear-needs: display
+    @Test("markdown-view#1.12: the delay counts from when the document was asked for, not from when the page gets to it", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    func delayFromAsking() async throws {
+        let (rig, log) = await loadingPage(delay: .milliseconds(300))
+        await rig.show("# One", at: "a.md")
+        await slowConverter(rig, milliseconds: 2000)
+        log.clear()
+        let start = ContinuousClock.now
+        // The same document with other text is never covered (1.9), and keeps the page busy while b.md waits.
+        let update = makeCall { await rig.show("# One\n\nTwo", at: "a.md") }
+        let next = makeCall { await rig.show("# Next", at: "b.md") }
+        await update.value
+        await next.value
+        let took = ContinuousClock.now - start
+        try #require(took >= .milliseconds(3900), "instrument fault: the slowed converter did not slow the two shows (they took \(took))")
+        _ = await waitFor("1.12", "onLoading to be told nil after the last document showed") { log.told.count >= 2 }
+        await pause(300)
+        #expect(log.told == ["Loading b.md…", nil], "clause 1.12: expected onLoading told [\"Loading b.md…\", nil], got \(log.told)")
+        guard let first = log.times.first else { return }
+        let covered = first - start
+        #expect(covered >= .milliseconds(290) && covered <= .milliseconds(1500), "clause 1.12: expected the cover about 300 ms after b.md was asked for, while the page was still showing the document before it (2 s), got \(covered)")
+    }
+
+    // clear-clause: markdown-view#1.12, markdown-view#6.11
+    // clear-needs: display
+    @Test("markdown-view#1.12: b.md, c.md and b.md again without waiting: the last thing told is nil, only once the second b.md has shown", .enabled(if: AuditEnvironment.provides("display")), .timeLimit(.minutes(1)))
+    func askedAgain() async throws {
+        let (rig, log) = await loadingPage(delay: .zero)
+        await rig.show("# One", at: "docs/a.md")
+        // Each show takes at least 600 ms, so a nil told sooner than all three shows take came before the last.
+        await slowConverter(rig, milliseconds: 600)
+        log.clear()
+        let start = ContinuousClock.now
+        let first = makeCall { await rig.show("# B", at: "docs/b.md") }
+        let second = makeCall { await rig.show("# C", at: "docs/c.md") }
+        let third = makeCall { await rig.show("# B", at: "docs/b.md") }
+        await first.value
+        await second.value
+        await third.value
+        let took = ContinuousClock.now - start
+        try #require(took >= .milliseconds(1700), "instrument fault: the slowed converter did not slow the three shows (they took \(took))")
+        _ = await waitFor("1.12", "onLoading to be told nil after the last document showed") { log.told.contains(nil) }
+        await pause(500)
+        let nils = log.told.indices.filter { log.told[$0] == nil }
+        #expect(nils == [log.told.count - 1], "clause 1.12: expected nil told once, as the last thing, got \(log.told)")
+        #expect(log.told.dropLast().last == "Loading b.md…", "clause 1.12: expected \"Loading b.md…\" to be the last text told, got \(log.told)")
+        if let index = nils.first {
+            let uncovered = log.times[index] - start
+            #expect(uncovered >= .milliseconds(1700), "clause 1.12: expected nil only once the second docs/b.md had shown (three shows of 600 ms), got it after \(uncovered)")
+        }
+        let text = await rig.documentText()
+        #expect(text == "B", "clause 1.12: expected the page to show \"B\", got \(text.debugDescription)")
     }
 
     // clear-clause: markdown-view#1.12
@@ -251,6 +307,6 @@ import MarkdownView
 
     // clear-clause: markdown-view#1.12
     // clear-needs: app
-    @Test("markdown-view#1.12: in the running app, a slow file shows an empty page with a spinner and its loading text, and a quick one doesn't", .disabled("NOT RUN: needs app: open CLEARView's own folder, choose README.md and then clear/bin/clear: after a moment the README is gone and an empty page in the page's background colour shows a spinning progress indicator and \"Loading clear…\", then the script appears. Choose README.md again: it shows with no empty page in between. Look in light and in dark appearance"), .timeLimit(.minutes(1)))
+    @Test("markdown-view#1.12: in the running app, a slow file shows an empty page with a spinner and its loading text, and a quick one doesn't", .disabled("NOT RUN: needs app: open CLEARView's own folder, choose README.md and then clear/bin/clear: after a moment the README is gone and an empty page in the page's background colour shows a spinning progress indicator and \"Loading clear…\", then the script appears. Choose README.md again: it shows with no empty page in between. Then choose clear/bin/clear again and, while the empty page is up, click, scroll and Control-click in it: nothing happens, no menu of the hidden document opens and no link is followed; once the script shows, it is at its top, and README.md never flashes back. Look in light and in dark appearance"), .timeLimit(.minutes(1)))
     func runningApp() {}
 }
