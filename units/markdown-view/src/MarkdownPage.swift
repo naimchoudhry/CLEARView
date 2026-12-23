@@ -209,6 +209,13 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
             arguments: ["markdown": document.text, "base": Self.baseAddress(forDocumentAt: document.relativePath),
                         "keepPlace": keepsPlace],
             in: nil, contentWorld: .page)
+        // The page has the document, but WebKit can take far longer to draw it than the script took, as with a code
+        // block of thousands of coloured spans: another document's timer runs on until it has been drawn (CV-29).
+        var isDrawn = false
+        if coverTimer != nil, request == requestCount {
+            await waitUntilDrawn()
+            isDrawn = true
+        }
         coverTimer?.cancel()
         // The timer may not have had its turn on the main actor while the page was busy: past the delay, the page
         // is covered all the same, if only until it is drawn.
@@ -217,12 +224,7 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
             setCover(Self.loadingText(for: document))
         }
         if cover.text != nil, request == requestCount {
-            // The page has the document; it is uncovered once WebKit has drawn it, or after a moment where it draws
-            // nothing, as a web view outside a window doesn't.
-            _ = try? await webView.callAsyncJavaScript(
-                "await Promise.race([new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))), "
-                    + "new Promise(done => setTimeout(done, 100))])",
-                arguments: [:], in: nil, contentWorld: .page)
+            if !isDrawn { await waitUntilDrawn() }
             setCover(nil)
         }
         if let result = Self.findResult(fromScript: searchedAgain as? String) {
@@ -233,6 +235,15 @@ final class MarkdownPage: NSObject, @MainActor MarkdownPageHosting {
             hasHandedOverFinder = true
             configuration.onFinderReady?(self)
         }
+    }
+
+    /// Waits until WebKit has drawn what the page holds, or a moment where it draws nothing, as a web view outside a
+    /// window doesn't (1.12).
+    private func waitUntilDrawn() async {
+        _ = try? await webView.callAsyncJavaScript(
+            "await Promise.race([new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))), "
+                + "new Promise(done => setTimeout(done, 100))])",
+            arguments: [:], in: nil, contentWorld: .page)
     }
 
     /// Covers the page with "Loading <name>…" once the configuration's delay has passed since the document was asked

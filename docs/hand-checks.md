@@ -1,7 +1,7 @@
-# CLEARView 1.5.5: hand checks
+# CLEARView 1.5.6: hand checks
 
 The release is held until a person records the checks below in the installed app, `/Applications/CLEARView.app`, on
-the build that will ship, 1.5.5 (16). Install it first with `./install.sh`.
+the build that will ship, 1.5.6 (17). Install it first with `./install.sh`.
 
 Since CLEAR 0.5 (PROC-16), a person checks by hand only the clauses that a release's spec deltas add or clarify, and,
 in the Tier 2 specs (evidence, project-files, viewer-window and web-content-safety), one in ten of the clauses the
@@ -566,6 +566,8 @@ mkdir -p ~/Desktop/NoSpecsDemo/clear && printf '# Rules\n' > ~/Desktop/NoSpecsDe
 **markdown-view#1.12: the loading page**
 - Check: in CLEARView's own folder, choose `README.md`, then `clear/bin/clear`. After a moment the page is empty,
   with a spinner and "Loading clear…" in the middle, not the README; then the script shows.
+- Check: choose `clear/VERSION`, then `clear/bin/clear`: within a moment `VERSION` is gone and the empty page shows,
+  and it stays until the script appears in its colours; `VERSION` never shows again in between (CV-29).
 - Check: choose `README.md` again, then `clear/models.yaml`: each shows with no empty page in between.
 - Check: in Dark Mode, the empty page is the page's own dark grey, not white.
 

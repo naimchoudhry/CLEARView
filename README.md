@@ -23,6 +23,11 @@ Worktree opening a linked worktree in a new window. ([MP4, 4.2 MB](docs/videos/d
 
 ## What's new
 
+### 1.5.6
+
+- **Fixed:** A file that takes a while to draw, such as `clear/bin/clear`, now shows the empty page with "Loading…"
+  and a spinner until it appears. Before, the file before it stayed on screen for a second or two.
+
 ### 1.5.5
 
 - **The clear folder's files.** In a project's `clear` folder, the sidebar now lists every file, not only Markdown

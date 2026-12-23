@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.5.6 — December 2026
+
+    - **Fixed:** A file that takes a while to draw, such as `clear/bin/clear`, now shows the empty page with "Loading…" and a spinner until it appears. Before, the file before it stayed on screen for a second or two.
+
     ## 1.5.5 — December 2026
 
     - **The clear folder's files:** In a project's `clear` folder, the sidebar now lists every file, not only Markdown ones, and shows each as a page of its text: `VERSION`, the YAML and JSON settings and records, and the CLEAR command, `clear/bin/clear`, in Python's colours. Before, only the folder's Markdown files were listed.
