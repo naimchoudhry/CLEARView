@@ -1,0 +1,19 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T16:08:03Z",
+  "note": "obverved ok",
+  "key": "clause-07b1adcd6539",
+  "build": "1.5.5 (16)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift",
+    "units/markdown-view/src/MarkdownViewUnit.swift",
+    "units/markdown-view/src/Resources/page.html"
+  ],
+  "head": "061d1c26064698370e97d055d76809c44a62ebe1",
+  "shown": "2026-12-23T16:07:59Z",
+  "answered": "2026-12-23T16:08:01Z",
+  "sample": "061d1c26064698370e97d055d76809c44a62ebe1"
+}
