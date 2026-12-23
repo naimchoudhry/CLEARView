@@ -307,6 +307,11 @@ import MarkdownView
 
     // clear-clause: markdown-view#1.12
     // clear-needs: app
+    @Test("markdown-view#1.12: in the running app, a document that takes long to draw stays covered until it is drawn", .disabled("NOT RUN: needs app: open CLEARView's own folder, choose clear/VERSION in the sidebar and then clear/bin/clear: within a moment VERSION is gone and an empty page in the page's background colour shows a spinning progress indicator and \"Loading clear…\". It stays until the script appears in its colours, which may take a few seconds; VERSION never shows in between, and neither does a blank page without the spinner before the script"), .timeLimit(.minutes(1)))
+    func runningAppSlowToDraw() {}
+
+    // clear-clause: markdown-view#1.12
+    // clear-needs: app
     @Test("markdown-view#1.12: in the running app, a slow file shows an empty page with a spinner and its loading text, and a quick one doesn't", .disabled("NOT RUN: needs app: open CLEARView's own folder, choose README.md and then clear/bin/clear: after a moment the README is gone and an empty page in the page's background colour shows a spinning progress indicator and \"Loading clear…\", then the script appears. Choose README.md again: it shows with no empty page in between. Then choose clear/bin/clear again and, while the empty page is up, click, scroll and Control-click in it: nothing happens, no menu of the hidden document opens and no link is followed; once the script shows, it is at its top, and README.md never flashes back. Look in light and in dark appearance"), .timeLimit(.minutes(1)))
     func runningApp() {}
 }
