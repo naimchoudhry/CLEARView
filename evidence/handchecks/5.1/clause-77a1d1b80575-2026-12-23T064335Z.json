@@ -1,0 +1,21 @@
+{
+  "spec": "evidence",
+  "clause": "5.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T06:43:35Z",
+  "note": "observed ok",
+  "key": "clause-77a1d1b80575",
+  "build": "1.5.4 (15)",
+  "files": [
+    "units/evidence/src/EvidenceReader.swift",
+    "units/evidence/src/EvidenceUnit.swift",
+    "units/evidence/src/GitRepository.swift",
+    "units/evidence/src/GitWorktrees.swift",
+    "units/evidence/src/TasksList.swift"
+  ],
+  "head": "c87dfb1ed1805f00eb9c65f2a2fadf50abdc1241",
+  "shown": "2026-12-23T06:43:25Z",
+  "answered": "2026-12-23T06:43:34Z",
+  "sample": "c87dfb1ed1805f00eb9c65f2a2fadf50abdc1241"
+}
