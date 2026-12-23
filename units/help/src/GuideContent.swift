@@ -445,7 +445,7 @@ enum GuideContent {
 
     While the window in front has a CLEAR project open, choose **Help ▸ CLEAR Command Help** to read about the project's `clear/bin/clear`: what it is and how to run it, then a table of its commands, grouped by what they're for, each with a one-line summary and what it changes. Click a command to go to its section, with how to run it, what it does, who runs it, how long it may take, its options and an example; **Back to top** returns to the table.
 
-    The window shows the project in the window in front, and follows it as you switch windows. Until you allow the project, the page lists every command of CLEAR 0.5; once you allow it, CLEARView asks its command what it offers, with `clear capabilities`, and lists only those, with any of its own after them and those it lacks at the end. The page follows the app's zoom and Dark Mode. The item isn't in the Help menu while the window in front has no CLEAR project open.
+    The window shows the project in the window in front, and follows it as you switch windows. Until you allow the project, the page lists every command of CLEAR 0.8; once you allow it, CLEARView asks its command what it offers, with `clear capabilities`, and lists only those, with any of its own after them and those it lacks at the end. The page follows the app's zoom and Dark Mode. The item isn't in the Help menu while the window in front has no CLEAR project open.
 
     ## Keeping up with changes
 
