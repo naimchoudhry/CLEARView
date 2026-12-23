@@ -1,0 +1,17 @@
+{
+  "spec": "markdown-view",
+  "clause": "1.12",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T16:07:16Z",
+  "note": "obverved ok",
+  "key": "clause-becdd30ce1ec",
+  "build": "1.5.5 (16)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift",
+    "units/markdown-view/src/MarkdownPageView.swift"
+  ],
+  "head": "061d1c26064698370e97d055d76809c44a62ebe1",
+  "shown": "2026-12-23T16:06:58Z",
+  "answered": "2026-12-23T16:07:16Z"
+}
