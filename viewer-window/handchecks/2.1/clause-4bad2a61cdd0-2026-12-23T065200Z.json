@@ -1,0 +1,18 @@
+{
+  "spec": "viewer-window",
+  "clause": "2.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T06:52:00Z",
+  "note": "observed ok",
+  "key": "clause-4bad2a61cdd0",
+  "build": "1.5.4 (15)",
+  "files": [
+    "units/viewer-window/src/ViewerWindowUnit.swift",
+    "units/viewer-window/src/ViewerWindowView.swift"
+  ],
+  "head": "83bf8dd5d407204756b726041a4adb37f3e1a6bc",
+  "shown": "2026-12-23T06:51:56Z",
+  "answered": "2026-12-23T06:51:59Z",
+  "sample": "83bf8dd5d407204756b726041a4adb37f3e1a6bc"
+}
