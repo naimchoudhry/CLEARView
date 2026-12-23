@@ -1,0 +1,15 @@
+{
+  "spec": "markdown-view",
+  "clause": "4.3",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T16:00:06Z",
+  "note": "<clicked a web link in a page; what happened>",
+  "key": "clause-ac33395240bd",
+  "build": "1.5.5 (16)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift",
+    "units/markdown-view/src/Resources/view.js"
+  ],
+  "head": "061d1c26064698370e97d055d76809c44a62ebe1"
+}
