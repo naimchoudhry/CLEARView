@@ -54,7 +54,8 @@ enum ViewerEvidencePageMarkdown {
             default: return nil
             }
         }
-        let firstLine = text.prefix { $0 != "\n" }
+        // The first line ends at any line break, a carriage return included, so a CRLF file has one too.
+        let firstLine = text.prefix { !$0.isNewline }
         guard firstLine.hasPrefix("#!") else { return nil }
         let words = firstLine.dropFirst(2).split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "/" })
         if words.contains(where: { $0.hasPrefix("python") }) { return "python" }

@@ -87,7 +87,7 @@ nonisolated struct ProjectScanner: ProjectScanning {
     }
 
     /// Files come before folders at every level, so the first Markdown file found depth first is the first in list
-    /// order (2.8); the CLEAR folder's other files never are.
+    /// order (2.16); the CLEAR folder's other files never are.
     private static func firstFile(in items: [ProjectItem]) -> ProjectFile? {
         for item in items {
             switch item {
