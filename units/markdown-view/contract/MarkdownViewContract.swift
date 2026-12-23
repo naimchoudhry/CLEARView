@@ -138,16 +138,24 @@ public struct MarkdownViewConfiguration {
     /// Told each find result the page comes to, in order: each `find`'s and `selectMatch`'s, and each search it runs
     /// again by itself after showing a document (markdown-view#6.8, #6.11).
     public var onFindResult: ((MarkdownFindResult) -> Void)?
+    /// How long another document may take to show before the page is covered with "Loading <name>…"
+    /// (markdown-view#1.12).
+    public var loadingDelay: Duration
+    /// Told the loading text when the page is covered, and nil when it is uncovered (markdown-view#1.12).
+    public var onLoading: ((String?) -> Void)?
 
     public init(root: URL?, opener: (any MarkdownLinkOpening)? = nil, onOpenLocalFile: @escaping (String) -> Void,
                 zoom: Double = 1, onFinderReady: ((any MarkdownFinding) -> Void)? = nil,
-                onFindResult: ((MarkdownFindResult) -> Void)? = nil) {
+                onFindResult: ((MarkdownFindResult) -> Void)? = nil, loadingDelay: Duration = .milliseconds(200),
+                onLoading: ((String?) -> Void)? = nil) {
         self.root = root
         self.opener = opener
         self.onOpenLocalFile = onOpenLocalFile
         self.zoom = zoom
         self.onFinderReady = onFinderReady
         self.onFindResult = onFindResult
+        self.loadingDelay = loadingDelay
+        self.onLoading = onLoading
     }
 }
 

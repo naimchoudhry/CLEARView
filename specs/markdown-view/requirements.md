@@ -126,6 +126,27 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
     made of it. Its text can be selected and copied like the rest of the page (1.3); Markdown Studio stops that only
     because its pane is edited.
 
+- [1.12] WHEN the page's first document, or a document at another path or from another opened folder (1.8), is
+  shown, and the page hasn't shown it within the configuration's `loadingDelay` (0.2 seconds unless it is set), THE
+  Markdown_View SHALL cover the page, until it has shown and drawn the last document asked for, with an empty pane in the page's background colour that shows a
+  spinning progress indicator and "Loading <name>…", `<name>` being the last part of the document's path; and it
+  SHALL tell the configuration's `onLoading` that text when it covers the page, and nil when it uncovers it.
+  - Must not: show the previous document once the delay has passed; cover the page when the shown document is
+    shown again with other text (1.9), or when the page shows the document within the delay.
+  - Example: with `loadingDelay` 0, after "# One" at `docs/a.md`, showing "# Next" at `docs/b.md` → `onLoading` is
+    told "Loading b.md…", then nil, both before `show` returns.
+  - Example: with `loadingDelay` 10 seconds, the same → `onLoading` is told nothing.
+  - Example: with `loadingDelay` 0, after "# One" at `docs/a.md`, showing "# One\n\nTwo" at `docs/a.md` → told
+    nothing (1.9); the first document a page shows, "# One" at `docs/a.md`, → told "Loading a.md…", then nil.
+  - Example: with `loadingDelay` 0, after "# One" at `docs/a.md`, showing "# B" at `docs/b.md` and "# C" at
+    `docs/c.md` one after the other, without waiting → told "Loading b.md…", "Loading c.md…", then nil.
+  - Example: in the running app, choosing `clear/bin/clear` in CLEARView's own folder after `README.md` shows, after
+    a moment, an empty page with a spinner and "Loading clear…", then the script; choosing `README.md` again shows
+    it with no empty page in between. (Checked by hand in the running app.)
+  - Decided: 2026-12-23 (delta CV-27). The owner found, trying 1.5.5 (16), that `clear/bin/clear` (about 3,800
+    lines, coloured as Python) took a while to show, the previous file staying on screen meanwhile. The delay keeps
+    quick documents from flashing an empty page on every click.
+
 ### Requirement 2: Look
 
 - [2.1] THE Markdown_View SHALL use Markdown Studio 2.0's rendered-pane stylesheet (its layout and its styles for
