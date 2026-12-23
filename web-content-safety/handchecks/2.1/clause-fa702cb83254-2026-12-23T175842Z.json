@@ -1,0 +1,16 @@
+{
+  "spec": "web-content-safety",
+  "clause": "2.1",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T17:58:42Z",
+  "note": "Clicked local and anchor links and pressed Cmd-R: the page never navigated away; no menu offered Open Link, Reload, Back or Forward",
+  "key": "clause-fa702cb83254",
+  "build": "1.5.6 (17)",
+  "files": [
+    "units/markdown-view/src/MarkdownPage.swift",
+    "units/markdown-view/src/MarkdownViewUnit.swift",
+    "units/markdown-view/src/Resources/page.html"
+  ],
+  "head": "3fb95288f05f009552293a8fea05926cfa688658"
+}
