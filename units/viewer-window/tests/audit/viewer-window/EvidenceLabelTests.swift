@@ -156,6 +156,6 @@ func evTestNoteProperty() {
 
 // clear-clause: viewer-window#15.5
 // clear-needs: app
-@Test("viewer-window#15.5: in the running app a test's row shows its comment under its name, and the tests of viewer-window#5.14 show Needs app",
-      .disabled("NOT RUN: needs app: with the CLEARView project open, Evidence shown, viewer-window and its clause 5.14 open: each test row shows its name and, under it in the secondary colour, its comment when it has one; the tests of 5.14 each show \"Needs app\" under their names"))
+@Test("viewer-window#15.5: in the running app a test's row shows its comment under its name, and the tests of viewer-window#5.16 show Needs app",
+      .disabled("NOT RUN: needs app: with the CLEARView project open, Evidence shown, viewer-window and its clause 5.16 open: each test row shows its name and, under it in the secondary colour, its comment when it has one; the tests of 5.16 each show \"Needs app\" under their names"))
 func evTestNoteInRunningApp() {}

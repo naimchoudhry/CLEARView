@@ -130,7 +130,7 @@ func appLook() {}
       .disabled("NOT RUN: needs app: at launch with nothing to open, and after File ▸ Open… or ⌘O, the open panel appears; it lets you choose one folder or one Markdown file, not several, and not a .txt file or an app; closing it without choosing leaves the window as it was and a second File ▸ Open… shows it again"))
 func windowPresentsOpenPanel() {}
 
-// clear-clause: viewer-window#1.3, viewer-window#3.3, viewer-window#3.4
+// clear-clause: viewer-window#1.3, viewer-window#3.8, viewer-window#3.4
 // clear-needs: app
 @Test("viewer-window#3.4: the Open… button shows on messages that offer it and shows the open panel when pressed",
       .disabled("NOT RUN: needs app: the Open… button shows under \"No Folder Open\", \"No Markdown Files\" and \"Can't Open …\" messages, and not under \"No File Selected\", \"Can't Read …\" or \"Opening …\"; pressing it shows the open panel"))

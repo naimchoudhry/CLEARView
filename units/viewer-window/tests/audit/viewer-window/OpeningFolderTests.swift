@@ -84,30 +84,47 @@ func startsOpenProperty() async {
     }
 }
 
-// clear-clause: viewer-window#3.3
-@Test("viewer-window#3.3: a folder with no Markdown files selects nothing and says so")
+// clear-clause: viewer-window#3.8
+@Test("viewer-window#3.8: a folder whose tree lists no files selects nothing and says so")
 func emptyFolder() async {
     let h = Harness()
     let root = url("/tmp/Empty")
     let tree = await h.openFolder(root, files: [])
-    #expect(h.model.state == .open(tree), "clause 3.3: expected open(empty tree), got \(describe(h.model.state))")
-    #expect(h.model.selection == nil, "clause 3.3: expected no selection, got \(describe(h.model.selection))")
+    #expect(h.model.state == .open(tree), "clause 3.8: expected open(empty tree), got \(describe(h.model.state))")
+    #expect(h.model.selection == nil, "clause 3.8: expected no selection, got \(describe(h.model.selection))")
     let expected = ViewerDetail.message(ViewerOracle.noMarkdownFiles(folderName: "Empty"))
-    #expect(h.model.detail == expected, "clause 3.3: expected \(describe(expected)), got \(describe(h.model.detail))")
-    #expect(h.reader.gate.calls.isEmpty, "clause 3.3: expected nothing read, got \(h.reader.gate.calls)")
+    #expect(h.model.detail == expected, "clause 3.8: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.reader.gate.calls.isEmpty, "clause 3.8: expected nothing read, got \(h.reader.gate.calls)")
 }
 
-// clear-clause: viewer-window#3.3
-@Test("viewer-window#3.3: the empty folder is named by its own name, not the tree's, and selecting nil keeps the message")
+// clear-clause: viewer-window#3.8
+@Test("viewer-window#3.8: the empty folder is named by its own name, not the tree's, and selecting nil keeps the message")
 func emptyFolderOwnName() async {
     let h = Harness()
     let root = url("/tmp/Empty")
     let tree = await h.openFolder(root, name: "Tools", files: [])
     let expected = ViewerDetail.message(ViewerOracle.noMarkdownFiles(folderName: "Empty"))
-    #expect(h.model.detail == expected, "clause 3.3: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.model.detail == expected, "clause 3.8: expected \(describe(expected)), got \(describe(h.model.detail))")
     await h.model.select(nil).value
-    #expect(h.model.detail == expected, "clause 3.3: expected the same message after select(nil), got \(describe(h.model.detail))")
-    #expect(h.model.state == .open(tree), "clause 3.3: expected the tree open, got \(describe(h.model.state))")
+    #expect(h.model.detail == expected, "clause 3.8: expected the same message after select(nil), got \(describe(h.model.detail))")
+    #expect(h.model.state == .open(tree), "clause 3.8: expected the tree open, got \(describe(h.model.state))")
+}
+
+// clear-clause: viewer-window#3.8, viewer-window#5.12
+@Test("viewer-window#3.8: example, a tree listing clear/VERSION and no first file selects nothing and asks for a file")
+func filesButNoFirstFile() async {
+    let h = Harness()
+    let root = url("/tmp/P")
+    let version = ProjectFile(name: "VERSION", relativePath: "clear/VERSION", url: root.appendingPathComponent("clear/VERSION"))
+    let folder = ProjectFolder(name: "clear", relativePath: "clear", items: [.file(version)])
+    let tree = ProjectTree(kind: .folder, root: root, name: "P", items: [.folder(folder)], firstFile: nil)
+    h.scanner.gate.set(root, .success(tree))
+    await h.model.open([root]).value
+    #expect(h.model.state == .open(tree), "clause 3.8: expected open(tree), got \(describe(h.model.state))")
+    #expect(h.model.selection == nil, "clause 3.8: expected no selection, got \(describe(h.model.selection))")
+    let expected = ViewerDetail.message(ViewerOracle.noFileSelected)
+    #expect(h.model.detail == expected, "clause 3.8: expected \(describe(expected)), got \(describe(h.model.detail))")
+    #expect(h.reader.gate.calls.isEmpty, "clause 3.8: expected nothing read, got \(h.reader.gate.calls)")
 }
 
 // clear-clause: viewer-window#3.4

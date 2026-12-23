@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a scan must list, written from clauses 1.1 and 2.1 to 2.8 and 2.12 and nothing else.
+/// What a scan must list, written from clauses 1.1, 2.4, 2.5, 2.7 and 2.12 to 2.16 and nothing else.
 enum Expected: Equatable {
     case file(name: String, path: String)
     case folder(name: String, path: String, items: [Expected])
@@ -14,21 +14,25 @@ enum ListingOracle {
         return false
     }
 
-    static func expected(_ nodes: [ModelNode], prefix: String = "") -> [Expected] {
+    /// `inClear` is true inside the CLEAR folder, the folder `clear` directly inside the scanned folder (2.13);
+    /// `hidden` is true below a hidden folder inside it, where other files than Markdown ones are not listed (2.13).
+    static func expected(_ nodes: [ModelNode], prefix: String = "", inClear: Bool = false, hidden: Bool = false) -> [Expected] {
         let visible = nodes                                                   // 2.12: hidden entries count like any others
         var files: [String] = []
         var folders: [(String, [Expected])] = []
         for node in visible {
             switch node {
-            case .markdown(let n) where isMarkdownName(n): files.append(n)    // 2.1
+            case .markdown(let n) where isMarkdownName(n): files.append(n)    // 2.13
+            case .other(let n) where inClear && !hidden && !n.hasPrefix("."): files.append(n)  // 2.13
             case .folder(".git", _): break                                    // 2.12: a `.git` folder, with all inside it
             case .folder(let n, let children):                                // not packages (2.4), not links (2.5)
-                let sub = expected(children, prefix: prefix + n + "/")
-                if !sub.isEmpty { folders.append((n, sub)) }                  // 2.2
+                let sub = expected(children, prefix: prefix + n + "/", inClear: inClear || (prefix.isEmpty && n == "clear"),
+                                   hidden: hidden || (inClear && n.hasPrefix(".")))
+                if !sub.isEmpty { folders.append((n, sub)) }                  // 2.14
             default: break
             }
         }
-        files.sort(by: finderLess)                                            // 2.6
+        files.sort(by: finderLess)                                            // 2.15
         folders.sort { finderLess($0.0, $1.0) }
         return files.map { .file(name: $0, path: prefix + $0) }
             + folders.map { .folder(name: $0.0, path: prefix + $0.0, items: $0.1) }
@@ -45,9 +49,9 @@ enum ListingOracle {
         return out
     }
 
-    /// 2.8: the first Markdown file in list order.
+    /// 2.16: the first Markdown file in list order.
     static func firstFile(_ items: [Expected]) -> String? {
-        filePaths(items).first
+        filePaths(items).first { isMarkdownName(String($0.split(separator: "/").last ?? "")) }
     }
 
     static func filePaths(_ items: [Expected]) -> [String] {

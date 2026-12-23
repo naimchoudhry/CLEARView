@@ -55,7 +55,7 @@ func toExpected(_ items: [ProjectItem]) -> [Expected] {
     }
 }
 
-/// Problems with names, relative paths and URLs (2.1 "inside the folders that lead to it", 2.7).
+/// Problems with names, relative paths and URLs (2.13 "inside the folders that lead to it", 2.7).
 func structureProblems(_ tree: ProjectTree) -> [String] {
     var out: [String] = []
     func walk(_ items: [ProjectItem], parent: String) {

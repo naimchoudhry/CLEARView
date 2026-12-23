@@ -159,8 +159,8 @@ func evShowTestDoubleClick() async {
 
 // clear-clause: viewer-window#15.6
 // clear-needs: app
-@Test("viewer-window#15.6: in the running app clicking a test of viewer-window#5.14 shows ListKeyboardTests.swift at the test's func line, 1 of 1",
-      .disabled("NOT RUN: needs app: with the CLEARView project open and Evidence shown, click a test of viewer-window#5.14: ListKeyboardTests.swift shows with the test's func line highlighted and in view, and the find bar reads \"1 of 1\""))
+@Test("viewer-window#15.6: in the running app clicking a test of viewer-window#5.16 shows ListKeyboardTests.swift at the test's func line, 1 of 1",
+      .disabled("NOT RUN: needs app: with the CLEARView project open and Evidence shown, click a test of viewer-window#5.16: ListKeyboardTests.swift shows with the test's func line highlighted and in view, and the find bar reads \"1 of 1\""))
 func evShowTestInRunningApp() {}
 
 // MARK: 15.7

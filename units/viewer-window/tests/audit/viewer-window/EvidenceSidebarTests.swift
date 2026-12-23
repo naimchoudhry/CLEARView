@@ -246,8 +246,8 @@ func evListFailed() async {
 
 // clear-clause: viewer-window#15.1
 // clear-needs: app
-@Test("viewer-window#15.1: in the running app the CLEARView project's specs list, and viewer-window's clauses and 5.14's five tests open",
-      .disabled("NOT RUN: needs app: with the CLEARView project open, choose Evidence: it lists evidence, help, markdown-view, project-files, view-options, viewer-window and web-content-safety, every row closed; open viewer-window: its clauses show from 1.1; open its 5.14: its five tests show"))
+@Test("viewer-window#15.1: in the running app the CLEARView project's specs list, and viewer-window's clauses and 5.16's five tests open",
+      .disabled("NOT RUN: needs app: with the CLEARView project open, choose Evidence: it lists evidence, help, markdown-view, project-files, view-options, viewer-window and web-content-safety, every row closed; open viewer-window: its clauses show from 1.1; open its 5.16: its five tests show"))
 func evListInRunningApp() {}
 
 // MARK: 15.11

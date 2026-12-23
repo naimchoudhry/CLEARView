@@ -21,7 +21,7 @@ func tabNewModel() {
 @Test("viewer-window#10.15: opening a folder gives one tab showing its first file")
 func tabOpenFolder() async {
     let h = FullHarness()
-    // README.md sorts before x.md, and files come before folders (project-files#2.6), so it is the first file (#2.8).
+    // README.md sorts before x.md, and files come before folders (project-files#2.15), so it is the first file (#2.16).
     let tree = await h.openFolder(files: ["README.md", "x.md", "specs/a/requirements.md"])
     #expect(tree.firstFile?.relativePath == "README.md", "clause 10.15: instrument fault: expected the staged tree's first file README.md, got \(describe(tree.firstFile?.relativePath))")
     #expect(h.tabsText == "[README.md*]", "clause 10.15: expected the tabs [README.md*], got \(h.tabsText)")

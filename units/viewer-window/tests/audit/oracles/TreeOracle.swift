@@ -1,9 +1,9 @@
 import Foundation
 import ProjectFilesContract
 
-/// Slow, obviously correct helpers over trees, written from project-files#2.6, #2.7 and #2.8 and viewer-window#3.2.
+/// Slow, obviously correct helpers over trees, written from project-files#2.15, #2.7 and #2.16 and viewer-window#3.2.
 nonisolated enum TreeOracle {
-    /// A folder tree for the given file paths (all Markdown files; names with `/` between), listed as project-files#2.6:
+    /// A folder tree for the given file paths (names with `/` between), listed as project-files#2.15:
     /// within each folder, files first, then folders, each group in `localizedStandardCompare` order.
     static func folderTree(root: URL, name: String, files: [String]) -> ProjectTree {
         let items = items(under: "", files: files, root: root)
@@ -44,7 +44,9 @@ nonisolated enum TreeOracle {
     static func first(in items: [ProjectItem]) -> ProjectFile? {
         for item in items {
             switch item {
-            case .file(let file): return file
+            case .file(let file):
+                let name = file.name.lowercased()
+                if name.hasSuffix(".md") || name.hasSuffix(".markdown") { return file }  // project-files#2.16
             case .folder(let folder): if let found = first(in: folder.items) { return found }
             }
         }

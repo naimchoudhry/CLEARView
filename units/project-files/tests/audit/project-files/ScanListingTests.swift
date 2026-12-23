@@ -6,63 +6,63 @@ import ProjectFiles
 @Suite("project-files#2: scanning a folder", .timeLimit(.minutes(1)))
 struct ScanListingTests {
 
-    // MARK: 2.1 Markdown files at any depth
+    // MARK: 2.13 Markdown files at any depth, and the CLEAR folder's files (see ClearFolderTests)
 
-    // clear-clause: project-files#2.1
-    @Test("project-files#2.1: lists every Markdown file at any depth, inside the folders that lead to it")
+    // clear-clause: project-files#2.13
+    @Test("project-files#2.13: lists every Markdown file at any depth, inside the folders that lead to it")
     func listsEveryMarkdownFile() async throws {
         try await expectListing(
             ["top.md", "a/b/c/d/deep.markdown", "a/mid.MD", "a/b/side.Markdown"],
             lists: ["top.md", "a", "a/mid.MD", "a/b", "a/b/side.Markdown", "a/b/c", "a/b/c/d", "a/b/c/d/deep.markdown"],
-            clause: "2.1")
+            clause: "2.13")
     }
 
-    // clear-clause: project-files#2.1
-    @Test("project-files#2.1: must not list a file that isn't a Markdown file, or a file anywhere but inside its own folder")
+    // clear-clause: project-files#2.13
+    @Test("project-files#2.13: must not list a file that isn't a Markdown file outside the CLEAR folder, or a file anywhere but inside its own folder")
     func doesNotListOtherFiles() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         try sandbox.make(["a.md", "b.mdx", "c.txt", "d", "e.md.txt", "docs/f.md", "docs/g.png", "docs/md", "docs/.md", "other/h.md"])
-        let tree = try await scanOK(sandbox.root, clause: "2.1")
+        let tree = try await scanOK(sandbox.root, clause: "2.13")
         let actual = flatten(tree.items)
         let expected = ["a.md", "docs", "docs/f.md", "other", "other/h.md"]
-        #expect(actual == expected, "clause 2.1: expected \(expected), got \(actual)")
-        #expect(structureProblems(tree).isEmpty, "clause 2.1: files not inside their own folders: \(structureProblems(tree))")
+        #expect(actual == expected, "clause 2.13: expected \(expected), got \(actual)")
+        #expect(structureProblems(tree).isEmpty, "clause 2.13: files not inside their own folders: \(structureProblems(tree))")
     }
 
-    // clear-clause: project-files#2.1
-    @Test("project-files#2.1: example, README, specs and deltas")
+    // clear-clause: project-files#2.13
+    @Test("project-files#2.13: example, README, specs and deltas")
     func example21() async throws {
         try await expectListing(
             ["README.md", "notes.txt", "specs/a/requirements.md", "specs/a/deltas/CV-1-add.md"],
             lists: ["README.md", "specs", "specs/a", "specs/a/requirements.md", "specs/a/deltas", "specs/a/deltas/CV-1-add.md"],
-            clause: "2.1")
+            clause: "2.13")
     }
 
-    // MARK: 2.2 folders without Markdown
+    // MARK: 2.14 folders holding no listed file
 
-    // clear-clause: project-files#2.2
-    @Test("project-files#2.2: leaves out every folder with no Markdown file inside it at any depth")
+    // clear-clause: project-files#2.14
+    @Test("project-files#2.14: leaves out every folder with no listed file inside it at any depth")
     func leavesOutFoldersWithoutMarkdown() async throws {
         try await expectListing(
             ["keep/deep/er/x.md", "keep/sibling/y.txt", "drop/a/b/z.txt"],
-            lists: ["keep", "keep/deep", "keep/deep/er", "keep/deep/er/x.md"], clause: "2.2")
+            lists: ["keep", "keep/deep", "keep/deep/er", "keep/deep/er/x.md"], clause: "2.14")
     }
 
-    // clear-clause: project-files#2.2
-    @Test("project-files#2.2: must not list an empty folder, or one holding only other files and such folders")
+    // clear-clause: project-files#2.14
+    @Test("project-files#2.14: must not list an empty folder, or one holding only other files and such folders")
     func doesNotListEmptyFolders() async throws {
         try await expectListing(
             ["empty/", "chain/a/b/c/", "mixed/img.png", "mixed/inner/", "mixed/inner2/data.json", "m.md"],
-            lists: ["m.md"], clause: "2.2")
+            lists: ["m.md"], clause: "2.14")
     }
 
-    // clear-clause: project-files#2.2
-    @Test("project-files#2.2: example, src, empty and docs")
+    // clear-clause: project-files#2.14
+    @Test("project-files#2.14: example, src, empty and docs")
     func example22() async throws {
         try await expectListing(
             ["src/main.swift", "empty/", "docs/images/a.png", "docs/guide.md"],
-            lists: ["docs", "docs/guide.md"], clause: "2.2")
+            lists: ["docs", "docs/guide.md"], clause: "2.14")
     }
 
     // MARK: 2.12 hidden files and folders, and .git
@@ -97,7 +97,7 @@ struct ScanListingTests {
     // clear-clause: project-files#2.12
     @Test("project-files#2.12: only a folder named exactly .git is skipped; similar names and a .git Markdown file are listed")
     func onlyExactlyGitIsSkipped() async throws {
-        // Finder's order (2.6) among these names is taken from the same comparison the clause names.
+        // Finder's order (2.15) among these names is taken from the same comparison the clause names.
         let files = [".git.md", ".gitmodules.md"].sorted(by: finderLess)
         let folders = [".github", ".gitx", ".git2", "x.git"].sorted(by: finderLess)
         let expected = files + folders.flatMap { [$0, $0 + "/\($0.hasPrefix(".github") ? "a" : $0 == ".gitx" ? "b" : $0 == ".git2" ? "c" : "d").md"] }
@@ -236,35 +236,35 @@ struct ScanListingTests {
             lists: ["docs", "docs/a.md"], clause: "2.5")
     }
 
-    // MARK: 2.6 order
+    // MARK: 2.15 order
 
-    // clear-clause: project-files#2.6
-    @Test("project-files#2.6: Markdown files first, then folders, each group in Finder's name order")
+    // clear-clause: project-files#2.15
+    @Test("project-files#2.15: files first, then folders, each group in Finder's name order")
     func filesBeforeFolders() async throws {
         try await expectListing(
             ["Zeta/z.md", "alpha/a.md", "beta.md", "Alpha.markdown", "Docs/d.md", "c1.md", "c10.md", "c2.md"],
             lists: ["Alpha.markdown", "beta.md", "c1.md", "c2.md", "c10.md", "alpha", "alpha/a.md", "Docs", "Docs/d.md", "Zeta", "Zeta/z.md"],
-            clause: "2.6")
+            clause: "2.15")
     }
 
-    // clear-clause: project-files#2.6
-    @Test("project-files#2.6: example, b.md, A.md, z and a")
+    // clear-clause: project-files#2.15
+    @Test("project-files#2.15: example, b.md, A.md, z and a")
     func example26a() async throws {
         try await expectListing(
             ["b.md", "A.md", "z/x.md", "a/y.md"],
-            lists: ["A.md", "b.md", "a", "a/y.md", "z", "z/x.md"], clause: "2.6")
+            lists: ["A.md", "b.md", "a", "a/y.md", "z", "z/x.md"], clause: "2.15")
     }
 
-    // clear-clause: project-files#2.6
-    @Test("project-files#2.6: example, REV-10 after REV-2")
+    // clear-clause: project-files#2.15
+    @Test("project-files#2.15: example, REV-10 after REV-2")
     func example26b() async throws {
         try await expectListing(
             ["deltas/REV-10.md", "deltas/REV-2.md"],
-            lists: ["deltas", "deltas/REV-2.md", "deltas/REV-10.md"], clause: "2.6")
+            lists: ["deltas", "deltas/REV-2.md", "deltas/REV-10.md"], clause: "2.15")
     }
 
-    // clear-clause: project-files#2.6
-    @Test("project-files#2.6: property: order, structure and first file agree with the oracle on 120 generated trees")
+    // clear-clause: project-files#2.15
+    @Test("project-files#2.15: property: order, structure and first file agree with the oracle on 120 generated trees")
     func propertyOrder() async {
         let seed = AuditSeed.current()
         let failures = await forGeneratedTrees(seed: seed) { c in
@@ -272,7 +272,7 @@ struct ScanListingTests {
             if actual == c.expected { return [] }
             return ["expected \(ListingOracle.flatten(c.expected)), got \(ListingOracle.flatten(actual))"]
         }
-        #expect(failures.isEmpty, "clause 2.6 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
+        #expect(failures.isEmpty, "clause 2.15 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
     }
 
     // MARK: 2.7 names, paths, URLs
@@ -387,53 +387,53 @@ struct ScanListingTests {
         #expect(failures.isEmpty, "clause 2.7 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
     }
 
-    // MARK: 2.8 first file
+    // MARK: 2.16 first file
 
-    // clear-clause: project-files#2.8
-    @Test("project-files#2.8: the first file is the first Markdown file in list order")
+    // clear-clause: project-files#2.16
+    @Test("project-files#2.16: the first file is the first Markdown file in list order")
     func firstFileInListOrder() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         try sandbox.make(["z/y/last.md", "a/b/q.md", "a/c.md", "m/c.md"])
         let tree = try await scanOK(sandbox.root, clause: "2.8")
         let expectedPath = "a/c.md"
-        #expect(tree.firstFile?.relativePath == expectedPath, "clause 2.8: expected first file \(expectedPath), got \(String(describing: tree.firstFile?.relativePath))")
-        #expect(tree.firstFile?.name == "c.md", "clause 2.8: expected name c.md, got \(String(describing: tree.firstFile?.name))")
-        #expect(tree.firstFile?.url.path == sandbox.root.path + "/" + expectedPath, "clause 2.8: expected URL path \(sandbox.root.path)/\(expectedPath), got \(String(describing: tree.firstFile?.url.path))")
+        #expect(tree.firstFile?.relativePath == expectedPath, "clause 2.16: expected first file \(expectedPath), got \(String(describing: tree.firstFile?.relativePath))")
+        #expect(tree.firstFile?.name == "c.md", "clause 2.16: expected name c.md, got \(String(describing: tree.firstFile?.name))")
+        #expect(tree.firstFile?.url.path == sandbox.root.path + "/" + expectedPath, "clause 2.16: expected URL path \(sandbox.root.path)/\(expectedPath), got \(String(describing: tree.firstFile?.url.path))")
     }
 
-    // clear-clause: project-files#2.8
-    @Test("project-files#2.8: example, README.md before specs")
-    func example28a() async throws {
+    // clear-clause: project-files#2.16
+    @Test("project-files#2.16: example, README.md before specs")
+    func example216a() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         try sandbox.make(["README.md", "specs/a/requirements.md"])
         let tree = try await scanOK(sandbox.root, clause: "2.8")
-        #expect(tree.firstFile?.relativePath == "README.md", "clause 2.8: expected README.md, got \(String(describing: tree.firstFile?.relativePath))")
+        #expect(tree.firstFile?.relativePath == "README.md", "clause 2.16: expected README.md, got \(String(describing: tree.firstFile?.relativePath))")
     }
 
-    // clear-clause: project-files#2.8
-    @Test("project-files#2.8: example, clear/rules.md before specs/b/x.md")
-    func example28b() async throws {
+    // clear-clause: project-files#2.16
+    @Test("project-files#2.16: example, clear/rules.md before specs/b/x.md")
+    func example216b() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         try sandbox.make(["specs/b/x.md", "clear/rules.md"])
         let tree = try await scanOK(sandbox.root, clause: "2.8")
-        #expect(tree.firstFile?.relativePath == "clear/rules.md", "clause 2.8: expected clear/rules.md, got \(String(describing: tree.firstFile?.relativePath))")
+        #expect(tree.firstFile?.relativePath == "clear/rules.md", "clause 2.16: expected clear/rules.md, got \(String(describing: tree.firstFile?.relativePath))")
     }
 
-    // clear-clause: project-files#2.8
-    @Test("project-files#2.8: example, notes.txt only gives no first file")
-    func example28c() async throws {
+    // clear-clause: project-files#2.16
+    @Test("project-files#2.16: example, notes.txt only gives no first file")
+    func example216c() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         try sandbox.make(["notes.txt"])
         let tree = try await scanOK(sandbox.root, clause: "2.8")
-        #expect(tree.firstFile == nil, "clause 2.8: expected none, got \(String(describing: tree.firstFile))")
+        #expect(tree.firstFile == nil, "clause 2.16: expected none, got \(String(describing: tree.firstFile))")
     }
 
-    // clear-clause: project-files#2.8
-    @Test("project-files#2.8: property: the first file agrees with the oracle on 120 generated trees")
+    // clear-clause: project-files#2.16
+    @Test("project-files#2.16: property: the first file agrees with the oracle on 120 generated trees")
     func propertyFirstFile() async {
         let seed = AuditSeed.current()
         let failures = await forGeneratedTrees(seed: seed) { c in
@@ -444,14 +444,14 @@ struct ScanListingTests {
             if let first = c.tree.firstFile, first.url.path != c.tree.root.path + "/" + first.relativePath { problems.append("first file URL \(first.url)") }
             return problems
         }
-        #expect(failures.isEmpty, "clause 2.8 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
+        #expect(failures.isEmpty, "clause 2.16 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
     }
 
     // MARK: property tests for the filters
 
-    // clear-clause: project-files#2.1
-    @Test("project-files#2.1: property: every Markdown file the oracle expects is listed, and nothing else, on 120 generated trees")
-    func propertyEveryMarkdownFile() async {
+    // clear-clause: project-files#2.13
+    @Test("project-files#2.13: property: every file the oracle expects is listed, and nothing else, on 120 generated trees")
+    func propertyEveryListedFile() async {
         let seed = AuditSeed.current()
         let failures = await forGeneratedTrees(seed: seed) { c in
             let expected = Set(ListingOracle.filePaths(c.expected))
@@ -464,11 +464,11 @@ struct ScanListingTests {
             walk(c.tree.items)
             return actual == expected ? [] : ["listed files differ: \(actual.symmetricDifference(expected))"]
         }
-        #expect(failures.isEmpty, "clause 2.1 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
+        #expect(failures.isEmpty, "clause 2.13 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
     }
 
-    // clear-clause: project-files#2.2
-    @Test("project-files#2.2: property: no listed folder lacks a Markdown file, and none with one is missing, on 120 generated trees")
+    // clear-clause: project-files#2.14
+    @Test("project-files#2.14: property: no listed folder lacks a listed file, and none with one is missing, on 120 generated trees")
     func propertyFolders() async {
         let seed = AuditSeed.current()
         let failures = await forGeneratedTrees(seed: seed) { c in
@@ -479,7 +479,7 @@ struct ScanListingTests {
                 }
             }
             func walk(_ items: [ProjectItem]) {
-                for item in items { if case .folder(let d) = item { if !hasFile(d.items) { problems.append("folder \(d.relativePath) holds no Markdown file") }; walk(d.items) } }
+                for item in items { if case .folder(let d) = item { if !hasFile(d.items) { problems.append("folder \(d.relativePath) holds no listed file") }; walk(d.items) } }
             }
             walk(c.tree.items)
             func folderPaths(_ items: [Expected]) -> Set<String> {
@@ -496,7 +496,7 @@ struct ScanListingTests {
             if !diff.isEmpty { problems.append("folders differ: \(diff)") }
             return problems
         }
-        #expect(failures.isEmpty, "clause 2.2 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
+        #expect(failures.isEmpty, "clause 2.14 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
     }
 
     // clear-clause: project-files#2.12
@@ -520,7 +520,7 @@ struct ScanListingTests {
             let extra = actualHidden.subtracting(expectedHidden).sorted()
             if !missing.isEmpty { problems.append("hidden entries not listed: \(missing)") }
             if !extra.isEmpty { problems.append("hidden entries listed that must not be: \(extra)") }
-            // The whole listing, with hidden entries among the others in Finder's order (2.6).
+            // The whole listing, with hidden entries among the others in Finder's order (2.15).
             let expectedList = ListingOracle.flatten(c.expected)
             if actual != expectedList { problems.append("listing differs: expected \(expectedList), got \(actual)") }
             if c.tree.firstFile?.relativePath != ListingOracle.firstFile(c.expected) {
@@ -563,28 +563,28 @@ struct ScanListingTests {
         #expect(failures.isEmpty, "clause 2.5 (CLEAR_SEED=\(seed)): \(failures.prefix(3))")
     }
 
-    // MARK: 2.9 no Markdown
+    // MARK: 2.17 no listed files
 
-    // clear-clause: project-files#2.9
-    @Test("project-files#2.9: a folder with no Markdown files gives a tree with no items and no first file, not an error")
-    func noMarkdownIsNotAnError() async throws {
+    // clear-clause: project-files#2.17
+    @Test("project-files#2.17: a folder that lists no files gives a tree with no items and no first file, not an error")
+    func noListedFilesIsNotAnError() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         try sandbox.make(["a.txt", "docs/b.png", "e/"])
         let tree = try await scanOK(sandbox.root, clause: "2.9")
-        #expect(tree.items.isEmpty, "clause 2.9: expected no items, got \(flatten(tree.items))")
-        #expect(tree.firstFile == nil, "clause 2.9: expected no first file, got \(String(describing: tree.firstFile))")
-        #expect(tree.kind == .folder, "clause 2.9: expected kind .folder, got \(tree.kind)")
+        #expect(tree.items.isEmpty, "clause 2.17: expected no items, got \(flatten(tree.items))")
+        #expect(tree.firstFile == nil, "clause 2.17: expected no first file, got \(String(describing: tree.firstFile))")
+        #expect(tree.kind == .folder, "clause 2.17: expected kind .folder, got \(tree.kind)")
     }
 
-    // clear-clause: project-files#2.9
-    @Test("project-files#2.9: example, an empty folder")
-    func example29() async throws {
+    // clear-clause: project-files#2.17
+    @Test("project-files#2.17: example, an empty folder")
+    func example217() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
         let tree = try await scanOK(sandbox.root, clause: "2.9")
-        #expect(tree.items.isEmpty, "clause 2.9: expected no items, got \(flatten(tree.items))")
-        #expect(tree.firstFile == nil, "clause 2.9: expected no first file, got \(String(describing: tree.firstFile))")
+        #expect(tree.items.isEmpty, "clause 2.17: expected no items, got \(flatten(tree.items))")
+        #expect(tree.firstFile == nil, "clause 2.17: expected no first file, got \(String(describing: tree.firstFile))")
     }
 
     // MARK: 2.10 unreadable subfolders
