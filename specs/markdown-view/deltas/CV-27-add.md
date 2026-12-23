@@ -42,3 +42,20 @@ Open questions for Gate 1:
 
 Changed after the auditor's round (2026-12-23): 1.12 names the page's first document in its WHEN, as its Example
 did, and says the cover stays until the last document asked for has shown, with an Example, as H9 said.
+
+Answers to the backward check (`findings/CV-27.md`, 2026-12-23):
+
+- FLAG (no clause), clicks reaching the hidden page: the code was wrong; the cover now takes the clicks and scrolls
+  over it, and 1.12's Must not says so. The page's own tests can't see the cover, so the hand check does.
+- FLAG (evidence weaker than clause), twice: the auditor adds a check that a slowed document is covered while `show`
+  is still running, at least the delay after it was asked for, and the Example of a document asked for again
+  (b, c, b). That the cover is drawn is checked by hand (Product checks line).
+- Open, the cover coming down early when a document is asked for again: fixed; the cover stays until the last
+  request has shown, counted by request, not by document, with an Example in 1.12.
+- Open, the delay counted from when rendering starts: fixed; it counts from when the document was asked for, as
+  1.12 now says.
+- Open, "Loading <digits>.md…" on Help pages: the Guide and Version History are short and show within the delay,
+  so they are never covered; their made-up paths stay as they are.
+- Open, the 100 ms wait for drawing: in a window, WebKit draws within a frame or two, well under it; the limit is
+  for a page outside a window, which draws nothing. The hand check looks for the old page flashing back.
+

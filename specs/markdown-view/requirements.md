@@ -131,8 +131,12 @@ Subjects: THE Markdown_View (the page and the view that hosts it).
   Markdown_View SHALL cover the page, until it has shown and drawn the last document asked for, with an empty pane in the page's background colour that shows a
   spinning progress indicator and "Loading <name>…", `<name>` being the last part of the document's path; and it
   SHALL tell the configuration's `onLoading` that text when it covers the page, and nil when it uncovers it.
-  - Must not: show the previous document once the delay has passed; cover the page when the shown document is
-    shown again with other text (1.9), or when the page shows the document within the delay.
+  - Must not: show the previous document once the delay has passed, or let it be clicked, scrolled or
+    Control-clicked under the cover; cover the page when the shown document is shown again with other text (1.9),
+    or when the page shows the document within the delay, counted from when it was asked for.
+  - Example: with `loadingDelay` 0, after "# One" at `docs/a.md`, showing `docs/b.md`, `docs/c.md` and `docs/b.md`
+    again one after the other, without waiting → the last thing `onLoading` is told is nil, only once the second
+    `docs/b.md` has shown.
   - Example: with `loadingDelay` 0, after "# One" at `docs/a.md`, showing "# Next" at `docs/b.md` → `onLoading` is
     told "Loading b.md…", then nil, both before `show` returns.
   - Example: with `loadingDelay` 10 seconds, the same → `onLoading` is told nothing.
